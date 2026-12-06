@@ -24,6 +24,9 @@ The app runs at http://localhost:5173.
 | `npm run build`        | Typecheck and build for production |
 | `npm run preview`      | Preview the production build       |
 | `npm run lint`         | Lint with Oxlint                   |
+| `npm run typecheck`    | Typecheck with TypeScript          |
+| `npm test`             | Run tests once (Vitest)            |
+| `npm run test:watch`   | Run tests in watch mode            |
 | `npm run format`       | Format all files with Prettier     |
 | `npm run format:check` | Check formatting without writing   |
 
