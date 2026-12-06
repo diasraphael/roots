@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# SPA fallback so client-side routes (React Router) work on refresh / deep links
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
