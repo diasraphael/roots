@@ -34,9 +34,24 @@ The app runs at http://localhost:5173.
 
 ```
 src/
-├── main.tsx   # entry point
-├── App.tsx    # root component
-└── index.css  # global styles
+├── main.tsx      # entry point
+├── App.tsx       # mounts the router
+├── router.tsx    # route definitions
+├── index.css     # Tailwind entry
+├── components/   # reusable UI (Layout, ...)
+├── pages/        # one component per route
+├── hooks/        # custom hooks
+└── test/         # test setup
 ```
 
-Use the `@/` alias for imports from `src`, e.g. `import { x } from '@/utils/x'`.
+Use the `@/` alias for imports from `src`, e.g. `import Layout from '@/components/Layout'`.
+
+## Stack
+
+- **Routing:** React Router (`src/router.tsx`)
+- **Styling:** Tailwind CSS v4 (utility classes, no config file)
+- **State:** React state and context first; add a library only when needed
+- **Testing:** Vitest and React Testing Library
+
+Not added yet, by design: TanStack Query (add it when there is an API) and
+React Hook Form with Zod (add them when there are real forms).
