@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves this project at https://<user>.github.io/roots/
+  base: '/roots/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

@@ -14,7 +14,8 @@ npm install
 npm run dev
 ```
 
-The app runs at http://localhost:5173.
+The app runs at http://localhost:5173/roots/ (the `/roots/` base path matches
+GitHub Pages).
 
 ## Scripts
 
@@ -55,3 +56,14 @@ Use the `@/` alias for imports from `src`, e.g. `import Layout from '@/component
 
 Not added yet, by design: TanStack Query (add it when there is an API) and
 React Hook Form with Zod (add them when there are real forms).
+
+## Deployment
+
+The site is deployed to GitHub Pages by `.github/workflows/ci.yml`: every push
+to `main` runs lint, format check, typecheck, tests and build, then publishes
+`dist`. It is served at https://diasraphael.github.io/roots/.
+
+- `vite.config.ts` sets `base: '/roots/'` and `src/router.tsx` uses it as the
+  router `basename`.
+- The workflow copies `index.html` to `404.html` so deep links and refreshes
+  work with client-side routing.
