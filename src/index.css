@@ -1,1 +1,72 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces/opsz.css';
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-serif: 'Fraunces Variable', Georgia, serif;
+
+  --color-night-950: #070b1e;
+  --color-night-900: #0b1129;
+  --color-night-800: #131a3a;
+
+  --color-gold-200: #f7dc9b;
+  --color-gold-300: #f2c96d;
+  --color-gold-400: #e9b44c;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-night-950);
+  font-family: var(--font-sans);
+}
+
+/* Starfield animations */
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: var(--star-min);
+  }
+  50% {
+    opacity: var(--star-max);
+  }
+}
+
+@keyframes shooting-star {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  7% {
+    opacity: 0;
+    translate: 260px 182px;
+  }
+  100% {
+    opacity: 0;
+    translate: 260px 182px;
+  }
+}
+
+.star-twinkle {
+  animation: star-twinkle ease-in-out infinite;
+}
+
+.shooting-star {
+  background: linear-gradient(90deg, transparent, white);
+  opacity: 0;
+  rotate: 35deg;
+  animation: shooting-star linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-twinkle {
+    animation: none;
+  }
+
+  .shooting-star {
+    display: none;
+  }
+}

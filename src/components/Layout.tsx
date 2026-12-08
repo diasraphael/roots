@@ -1,14 +1,17 @@
-import { Link, Outlet } from 'react-router'
+import { Outlet } from 'react-router'
+import Header from '@/components/Header'
+import Starfield from '@/components/Starfield'
 
 export default function Layout() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <header className="border-b border-slate-200 px-6 py-4">
-        <Link to="/" className="text-lg font-semibold">
-          roots
-        </Link>
-      </header>
-      <main className="px-6 py-8">
+    <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-night-950 text-white">
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_45%,var(--color-night-800)_0%,transparent_60%)]"
+        aria-hidden="true"
+      />
+      <Starfield />
+      <Header />
+      <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
     </div>
