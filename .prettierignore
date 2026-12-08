@@ -1,3 +1,6 @@
 dist
 node_modules
 package-lock.json
+
+# Vendored third-party skill (kept verbatim from upstream)
+.cursor/skills
