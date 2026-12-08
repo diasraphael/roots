@@ -29,7 +29,12 @@ export const wideLayout: MapLayout = {
   width: 500,
   height: 400,
   center: [250, 200],
-  pill: { height: 22, fontSize: 6.6, letterSpacing: 0.6, width: () => 88 },
+  pill: {
+    height: 26,
+    fontSize: 9,
+    letterSpacing: 0.7,
+    width: (label) => label.length * 7 + 22,
+  },
   placements: {
     spirituality: { position: [185, 16], side: 'bottom' },
     purpose: { position: [310, 16], side: 'bottom' },
@@ -39,8 +44,8 @@ export const wideLayout: MapLayout = {
     happiness: { position: [450, 195], side: 'left' },
     health: { position: [83, 306], side: 'right' },
     relationships: { position: [412, 306], side: 'left' },
-    'personal-growth': { position: [186, 374], side: 'top' },
-    'financial-freedom': { position: [310, 374], side: 'top' },
+    'personal-growth': { position: [174, 374], side: 'top' },
+    'financial-freedom': { position: [320, 374], side: 'top' },
   },
 }
 

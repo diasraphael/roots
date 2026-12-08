@@ -103,4 +103,29 @@ describe('layouts', () => {
       expect(y + halfHeight).toBeLessThanOrEqual(layout.height)
     }
   })
+
+  it.each([
+    ['wide', wideLayout],
+    ['compact', compactLayout],
+  ])('%s layout keeps label pills from overlapping', (_name, layout) => {
+    const boxes = topics.map((topic) => {
+      const [x, y] = layout.placements[topic.id].position
+      return {
+        id: topic.id,
+        x,
+        y,
+        width: layout.pill.width(topic.label),
+        height: layout.pill.height,
+      }
+    })
+
+    for (const [i, a] of boxes.entries()) {
+      for (const b of boxes.slice(i + 1)) {
+        const overlaps =
+          Math.abs(a.x - b.x) < (a.width + b.width) / 2 &&
+          Math.abs(a.y - b.y) < (a.height + b.height) / 2
+        expect(overlaps, `${a.id} overlaps ${b.id}`).toBe(false)
+      }
+    }
+  })
 })
