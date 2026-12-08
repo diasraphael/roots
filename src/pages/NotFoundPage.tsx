@@ -1,12 +1,13 @@
-import { Link } from 'react-router'
+import Button from '@/components/Button'
+import Hero from '@/components/Hero'
 
 export default function NotFoundPage() {
   return (
-    <div>
-      <h1 className="text-3xl font-bold">Page not found</h1>
-      <Link to="/" className="mt-4 inline-block text-blue-600 underline">
-        Back home
-      </Link>
-    </div>
+    <Hero
+      eyebrow="404"
+      title="Page not found"
+      description="This branch doesn't lead anywhere yet."
+      actions={<Button to="/">Back home</Button>}
+    />
   )
 }
