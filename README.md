@@ -35,14 +35,20 @@ GitHub Pages).
 
 ```
 src/
-├── main.tsx      # entry point
-├── App.tsx       # mounts the router
-├── router.tsx    # route definitions
-├── index.css     # Tailwind entry
-├── components/   # reusable UI (Layout, ...)
-├── pages/        # one component per route
-├── hooks/        # custom hooks
-└── test/         # test setup
+├── main.tsx          # entry point
+├── App.tsx           # mounts the router
+├── router.tsx        # route definitions
+├── index.css         # Tailwind entry + theme tokens
+├── components/       # reusable UI
+│   ├── Button.tsx    # link or button, primary / secondary
+│   ├── Header.tsx, Logo.tsx, Hero.tsx, Eyebrow.tsx, Starfield.tsx
+│   ├── Layout.tsx    # app shell (header + page outlet)
+│   └── mind-map/     # SVG mind map (wide + compact layouts)
+├── data/             # static content (mind-map topics)
+├── pages/            # one component per route
+├── hooks/            # custom hooks (useMediaQuery)
+├── utils/            # small helpers (cn)
+└── test/             # test setup
 ```
 
 Use the `@/` alias for imports from `src`, e.g. `import Layout from '@/components/Layout'`.
@@ -51,6 +57,8 @@ Use the `@/` alias for imports from `src`, e.g. `import Layout from '@/component
 
 - **Routing:** React Router (`src/router.tsx`)
 - **Styling:** Tailwind CSS v4 (utility classes, no config file)
+- **Fonts:** self-hosted via Fontsource (Inter, Fraunces), no third-party requests
+- **Icons:** `lucide-react` for UI icons; the logo and mind map are custom SVG
 - **State:** React state and context first; add a library only when needed
 - **Testing:** Vitest and React Testing Library
 

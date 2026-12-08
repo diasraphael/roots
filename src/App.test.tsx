@@ -9,11 +9,17 @@ function renderAt(path: string) {
 }
 
 describe('routing', () => {
-  it('renders the home page at /', () => {
+  it('renders the landing page at /', () => {
     renderAt('/')
     expect(
-      screen.getByRole('heading', { name: /welcome to roots/i }),
+      screen.getByRole('heading', {
+        name: /every thought has a place to grow/i,
+      }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /start your universe/i }),
+    ).toHaveAttribute('href', '/start')
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument()
   })
 
   it('renders the not found page for unknown routes', () => {
