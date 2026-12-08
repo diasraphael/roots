@@ -12,7 +12,7 @@ export default function HomePage() {
       actions={
         <>
           <Button
-            to="/start"
+            to="/trees/new"
             icon={
               <Sparkle className="size-3" fill="currentColor" aria-hidden />
             }
