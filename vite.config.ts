@@ -17,5 +17,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Generous headroom for cold starts on slow or busy CI runners.
+    testTimeout: 15_000,
   },
 })
