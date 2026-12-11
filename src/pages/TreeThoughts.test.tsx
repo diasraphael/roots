@@ -154,13 +154,32 @@ describe('thoughts on the canvas', () => {
     await addBranch(user, 'Career')
 
     await user.click(getThought('Career'))
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Kind of thought' }),
-      'Goal',
-    )
+    await user.click(screen.getByRole('combobox', { name: 'Kind of thought' }))
+    await user.click(screen.getByRole('option', { name: 'Goal' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(getThought('Career')).toHaveAttribute('title', 'Goal: click to edit')
+  })
+
+  it('closes only the kind list when Escape is pressed inside it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.click(screen.getByRole('combobox', { name: 'Kind of thought' }))
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: 'Thought text' }),
+    ).toBeInTheDocument()
+
+    // Pressing it again, with the list closed, closes the panel.
+    await user.keyboard('{Escape}')
+    expect(
+      screen.queryByRole('textbox', { name: 'Thought text' }),
+    ).not.toBeInTheDocument()
   })
 
   it('deletes a thought together with everything under it', async () => {

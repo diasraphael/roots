@@ -9,6 +9,7 @@ import { Trash2 } from 'lucide-react'
 import { childKinds } from '@/data/nodeKinds'
 import type { ChildNodeKind } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
+import Dropdown, { type DropdownOption } from '@/components/forms/Dropdown'
 import { floatingPanelClasses } from './styles'
 import { cn } from '@/utils/cn'
 
@@ -22,6 +23,11 @@ type NodeEditorProps = {
   /** Called when editing is over, whether or not the text was kept. */
   onClose: () => void
 }
+
+/** The choices of the kind menu, with the icon and color of each kind. */
+const kindOptions: DropdownOption<ChildNodeKind>[] = childKinds.map(
+  ({ kind, label, icon, color }) => ({ value: kind, label, icon, color }),
+)
 
 /** A small panel to rename a thought, change its kind or delete it. */
 export default function NodeEditor({
@@ -81,6 +87,11 @@ export default function NodeEditor({
       ref={formRef}
       onSubmit={submit}
       onBlur={saveWhenFocusMovesAway}
+      // Escape anywhere in the panel closes it without saving. An open
+      // dropdown handles its own Escape first, so it closes only the list.
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose()
+      }}
       className={cn(
         floatingPanelClasses,
         'absolute z-20 flex w-64 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 p-2.5',
@@ -92,28 +103,18 @@ export default function NodeEditor({
         aria-label="Thought text"
         value={draftTitle}
         onChange={(event) => setDraftTitle(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose()
-        }}
         className="rounded-lg border border-gold-300/50 bg-white/5 px-3 py-2 text-xs text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
       />
       <div className="flex items-center justify-end gap-2">
         {!isFirstQuestion && (
           <>
-            <select
-              aria-label="Kind of thought"
-              value={node.kind}
-              onChange={(event) =>
-                onChangeKind(event.target.value as ChildNodeKind)
-              }
-              className="min-w-0 flex-1 rounded-lg border border-white/10 bg-night-800 px-2 py-1.5 text-xs text-white"
-            >
-              {childKinds.map(({ kind, label }) => (
-                <option key={kind} value={kind}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              label="Kind of thought"
+              value={node.kind as ChildNodeKind}
+              options={kindOptions}
+              onChange={onChangeKind}
+              className="min-w-0 flex-1"
+            />
             <button
               type="button"
               onClick={onDelete}
