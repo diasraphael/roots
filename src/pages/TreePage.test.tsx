@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { addChildNode, createTree } from '@/models/treeOperations'
@@ -167,7 +167,7 @@ describe('TreePage', () => {
     await plantTree(user)
 
     expect(screen.getByRole('button', { name: 'Share' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Show map' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Deep' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Universe' })).toHaveAttribute(
       'aria-pressed',
@@ -179,13 +179,67 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    for (const name of ['Share', 'Zoom in', 'Deep', 'Templates']) {
+    for (const name of ['Share', 'Show map', 'Deep', 'Templates']) {
       const control = screen.getByRole('button', { name })
       expect(control.parentElement).toHaveAttribute(
         'title',
         expect.stringMatching(/\(coming soon\)$/),
       )
     }
+  })
+
+  it('zooms in, zooms out and fits the tree to the screen', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    const toolbar = screen.getByRole('toolbar', { name: 'Canvas tools' })
+    expect(toolbar).toHaveTextContent('100%')
+
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(toolbar).toHaveTextContent('120%')
+
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    expect(toolbar).toHaveTextContent('83%')
+
+    await user.click(screen.getByRole('button', { name: 'Fit tree to screen' }))
+    expect(toolbar).toHaveTextContent('100%')
+  })
+
+  it('zooms when pinching on a trackpad, and a plain scroll does not', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    const toolbar = screen.getByRole('toolbar', { name: 'Canvas tools' })
+
+    // Browsers send a pinch as a wheel with Ctrl held. Fingers spreading
+    // apart send a negative amount.
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: -20 })
+    expect(toolbar).toHaveTextContent('122%')
+
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: 20 })
+    expect(toolbar).toHaveTextContent('100%')
+
+    fireEvent.wheel(document.body, { deltaY: 40 })
+    expect(toolbar).toHaveTextContent('100%')
+  })
+
+  it('zooms only a little for each notch of a mouse wheel', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    // A mouse wheel sends one big amount per notch.
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: -100 })
+    expect(screen.getByRole('toolbar')).toHaveTextContent('122%')
+  })
+
+  it('stops zooming at the limits', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    for (let press = 0; press < 20; press++) {
+      await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    }
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
+    expect(screen.getByRole('toolbar')).toHaveTextContent('25%')
   })
 
   it('links the rail to the trees list and the new tree form', async () => {

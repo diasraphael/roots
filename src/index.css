@@ -21,6 +21,67 @@ body {
   font-family: var(--font-sans);
 }
 
+/*
+ * Every button answers a click: colors ease, and it dips a little while
+ * pressed. This is a base style, so a class on one button can still change it.
+ * Buttons that set their own `transition-*` or `scale` must also list the
+ * properties they want to keep moving.
+ */
+@layer base {
+  button,
+  .pressable {
+    transition-property:
+      color, background-color, border-color, box-shadow, filter, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button,
+    .pressable {
+      transition-property:
+        color, background-color, border-color, box-shadow, filter, opacity,
+        scale;
+    }
+
+    button:not(:disabled):active,
+    .pressable:active {
+      scale: 0.94;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* New thoughts, panels and lists grow in from their spot. */
+  .pop-in {
+    animation: pop-in 220ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  }
+
+  .link-draw {
+    animation: link-draw 480ms ease-out backwards;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+/* The path is measured as 1 long (pathLength), so one dash can slide in. */
+@keyframes link-draw {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+
 /* Starfield animations */
 @keyframes star-twinkle {
   0%,

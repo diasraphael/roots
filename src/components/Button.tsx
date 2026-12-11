@@ -20,7 +20,7 @@ type NativeButtonProps = BaseProps &
 export type ButtonProps = LinkButtonProps | NativeButtonProps
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold sm:py-2 sm:text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold sm:py-2 sm:text-[11px] pressable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-gold-300 text-night-950 hover:bg-gold-200',

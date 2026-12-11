@@ -20,7 +20,7 @@ type RailItemProps = {
 }
 
 const itemClasses =
-  'flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'pressable flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
 
 function RailItem({ label, icon, to, isActive = false }: RailItemProps) {
   if (!to) {

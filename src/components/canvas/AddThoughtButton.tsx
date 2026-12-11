@@ -19,11 +19,13 @@ export default function AddThoughtButton({
       title={label}
       className={smallRoundButtonClasses}
     >
-      <Plus className="size-3" aria-hidden />
+      <Plus
+        className="size-3 transition-transform duration-200 group-hover:rotate-90 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+        aria-hidden
+      />
     </button>
   )
 }
 
-/** Shared by the small round buttons next to a thought. */
-export const smallRoundButtonClasses =
-  'flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full border border-white/15 bg-night-900 px-1 text-[10px] font-semibold text-slate-300 transition-colors hover:border-white/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+const smallRoundButtonClasses =
+  'group grid size-6 place-items-center rounded-full border border-white/20 bg-night-900 text-slate-300 hover:border-gold-300/70 hover:bg-night-800 hover:text-gold-200 motion-safe:hover:scale-125 motion-safe:active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'

@@ -30,10 +30,11 @@ export const wideLayout: MapLayout = {
   height: 400,
   center: [250, 200],
   pill: {
-    height: 32,
-    fontSize: 12,
-    letterSpacing: 0.8,
-    width: (label) => label.length * 9.2 + 26,
+    height: 22,
+    fontSize: 7.2,
+    letterSpacing: 0.6,
+    // Every label has the same width, as in the design.
+    width: () => 90,
   },
   placements: {
     spirituality: { position: [185, 18], side: 'bottom' },

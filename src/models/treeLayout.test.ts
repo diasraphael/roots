@@ -256,8 +256,9 @@ describe('layoutTree', () => {
       }
     }
 
-    // Just under the spacing, to allow for rounding in the straight-line distance.
-    expect(closestPair).toBeGreaterThan(140)
+    // A little under the spacing, because the straight line between two
+    // neighbours on a curve is shorter than the curve itself.
+    expect(closestPair).toBeGreaterThan(90)
   })
 
   it('handles a very deep tree', () => {

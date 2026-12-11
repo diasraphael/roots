@@ -33,6 +33,24 @@ export type PlacedNode = {
   y: number
 }
 
+/**
+ * The rings are ovals, a little wider than tall, to suit a wide screen and
+ * the wide cards. A radius is the height of the oval, and it is stretched
+ * sideways by this much.
+ */
+export const RING_WIDTH_STRETCH = 1.9
+
+/** The point on the oval ring with this radius, in this direction. */
+export function getPointOnRing(
+  radius: number,
+  angle: number,
+): { x: number; y: number } {
+  return {
+    x: radius * RING_WIDTH_STRETCH * Math.cos(angle),
+    y: radius * Math.sin(angle),
+  }
+}
+
 export type TreeLayout = {
   /** Every visible node, with parents before their children. */
   placedNodes: PlacedNode[]
@@ -40,12 +58,12 @@ export type TreeLayout = {
   outerRadius: number
 }
 
-/** The first ring is far enough out to clear the figure and its question. */
-const FIRST_RING_RADIUS = 320
+/** The first ring is far enough out to clear the figure. */
+const FIRST_RING_RADIUS = 175
 /** The gap between one ring and the next. */
-const RING_GAP = 230
+const RING_GAP = 105
 /** Nodes on the same ring are pushed apart until they are this far apart. */
-const MIN_DISTANCE_BETWEEN_NODES = 150
+const MIN_DISTANCE_BETWEEN_NODES = 100
 
 const FULL_CIRCLE = Math.PI * 2
 /**
@@ -77,8 +95,7 @@ export function layoutTree(tree: Tree): TreeLayout {
     branchIndex,
     radius: radii[depth],
     angle: angles[node.id],
-    x: radii[depth] * Math.cos(angles[node.id]),
-    y: radii[depth] * Math.sin(angles[node.id]),
+    ...getPointOnRing(radii[depth], angles[node.id]),
   }))
 
   return { placedNodes, outerRadius: radii[radii.length - 1] }
