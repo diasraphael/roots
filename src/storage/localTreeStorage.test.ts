@@ -77,4 +77,25 @@ describe('localTreeStorage', () => {
 
     await expect(localTreeStorage.save(makeSavedTree('a'))).rejects.toThrow()
   })
+
+  describe('hearing about changes from another tab', () => {
+    it('tells a listener about changes to trees, and to nothing else', () => {
+      const listener = vi.fn()
+      const stopListening = localTreeStorage.subscribe!(listener)
+
+      window.dispatchEvent(new StorageEvent('storage', { key: 'roots.tree.a' }))
+      expect(listener).toHaveBeenCalledTimes(1)
+
+      // Everything was cleared.
+      window.dispatchEvent(new StorageEvent('storage', { key: null }))
+      expect(listener).toHaveBeenCalledTimes(2)
+
+      window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated' }))
+      expect(listener).toHaveBeenCalledTimes(2)
+
+      stopListening()
+      window.dispatchEvent(new StorageEvent('storage', { key: 'roots.tree.a' }))
+      expect(listener).toHaveBeenCalledTimes(2)
+    })
+  })
 })

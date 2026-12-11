@@ -39,6 +39,17 @@ export const localTreeStorage: TreeStorage = {
   async remove(treeId: string): Promise<void> {
     getBrowserStorage().removeItem(KEY_PREFIX + treeId)
   },
+
+  // The browser tells every other tab when `localStorage` changes, and never
+  // the tab that changed it. A key of null means everything was cleared.
+  subscribe(listener) {
+    function listenToChange(event: StorageEvent) {
+      if (event.key === null || event.key.startsWith(KEY_PREFIX)) listener()
+    }
+
+    window.addEventListener('storage', listenToChange)
+    return () => window.removeEventListener('storage', listenToChange)
+  },
 }
 
 /** Some browsers refuse even to look at `localStorage`, such as in private mode. */

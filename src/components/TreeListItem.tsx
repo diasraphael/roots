@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { cn } from '@/utils/cn'
@@ -22,6 +22,21 @@ export default function TreeListItem({
   onDelete,
 }: TreeListItemProps) {
   const [isAsking, setIsAsking] = useState(false)
+  const deleteButtonRef = useRef<HTMLButtonElement>(null)
+  const shouldRestoreFocusRef = useRef(false)
+
+  // Cancelling removes the button that had the focus, so give it back to
+  // the one that opened the question.
+  useEffect(() => {
+    if (isAsking || !shouldRestoreFocusRef.current) return
+    shouldRestoreFocusRef.current = false
+    deleteButtonRef.current?.focus()
+  }, [isAsking])
+
+  function cancel() {
+    shouldRestoreFocusRef.current = true
+    setIsAsking(false)
+  }
 
   if (isAsking) {
     return (
@@ -29,7 +44,7 @@ export default function TreeListItem({
         role="group"
         aria-label={`Delete ${treeName}?`}
         // Escape means "never mind", like in the editor on the canvas.
-        onKeyDown={(event) => event.key === 'Escape' && setIsAsking(false)}
+        onKeyDown={(event) => event.key === 'Escape' && cancel()}
         className="flex items-center gap-3 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2.5"
       >
         <p className="min-w-0 flex-1 text-sm text-slate-200">
@@ -49,7 +64,7 @@ export default function TreeListItem({
           type="button"
           // The safe choice has the focus, so a stray Enter keeps the tree.
           autoFocus
-          onClick={() => setIsAsking(false)}
+          onClick={cancel}
           className={cn(
             'rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10',
             focusRing,
@@ -73,6 +88,7 @@ export default function TreeListItem({
         {treeName}
       </Link>
       <button
+        ref={deleteButtonRef}
         type="button"
         onClick={() => setIsAsking(true)}
         aria-label={`Delete ${treeName}`}

@@ -345,6 +345,22 @@ describe('TreesPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('gives the focus back to the trash button when told to keep the tree', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const trashButton = () =>
+      screen.getByRole('button', { name: 'Delete My Life Universe' })
+
+    await user.click(trashButton())
+    await user.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(trashButton()).toHaveFocus()
+
+    await user.click(trashButton())
+    await user.keyboard('{Escape}')
+    expect(trashButton()).toHaveFocus()
+  })
+
   it('deletes a tree for good, even after a reload', async () => {
     const user = userEvent.setup()
     const storage = createMemoryTreeStorage()

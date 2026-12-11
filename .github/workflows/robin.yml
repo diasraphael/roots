@@ -27,9 +27,10 @@ jobs:
     with:
       # Free OpenRouter models are weaker and may not support tool calls, so
       # review the diff only and cap its size to stay within rate limits.
+      # 60000 fits a feature PR with its tests. Bigger ones should be split.
       agent-mode: 'off'
-      max-diff-size: '25000'
-      agent-max-diff-size: '25000'
+      max-diff-size: '60000'
+      agent-max-diff-size: '60000'
     secrets:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}

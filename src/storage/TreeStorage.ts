@@ -17,4 +17,10 @@ export type TreeStorage = {
   /** Saves a tree, replacing the one with the same id. Rejects if it fails. */
   save(savedTree: SavedTree): Promise<void>
   remove(treeId: string): Promise<void>
+  /**
+   * Calls the listener when the trees were changed by someone else, such as
+   * this app open in another tab. Changes made through this storage do not
+   * call it. Returns a function that stops listening.
+   */
+  subscribe?(listener: () => void): () => void
 }

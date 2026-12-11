@@ -197,4 +197,81 @@ describe('treesReducer', () => {
     state = treesReducer(state, { type: 'undone', treeId: 'a' })
     expect(getFirstQuestionText(findTree(state, 'a')!)).toBe('')
   })
+
+  describe('trees read from storage', () => {
+    it('adds saved trees after the ones already here', () => {
+      const state = applyActions(
+        { type: 'treeCreated', tree: makeTree('new') },
+        {
+          type: 'treesLoaded',
+          trees: [makeTree('saved-1'), makeTree('saved-2')],
+        },
+      )
+
+      expect(state.treeIds).toEqual(['new', 'saved-1', 'saved-2'])
+    })
+
+    it('keeps the tree already here when a saved one has the same id', () => {
+      const current = makeTree('same')
+      const state = applyActions(
+        { type: 'treeCreated', tree: current },
+        {
+          type: 'nodeRenamed',
+          treeId: 'same',
+          nodeId: current.centerNodeId,
+          title: 'Changed',
+        },
+        { type: 'treesLoaded', trees: [makeTree('same')] },
+      )
+
+      expect(state.treeIds).toEqual(['same'])
+      expect(
+        findTree(state, 'same')!.nodesById[current.centerNodeId].title,
+      ).toBe('Changed')
+    })
+  })
+
+  describe('trees changed in another tab', () => {
+    it('adds new trees first, replaces changed ones and removes deleted ones', () => {
+      const old = makeTree('changed')
+      const replacement = { ...makeTree('changed'), name: 'Changed elsewhere' }
+      let state = applyActions(
+        { type: 'treeCreated', tree: old },
+        { type: 'treeCreated', tree: makeTree('deleted') },
+        { type: 'treeCreated', tree: makeTree('kept') },
+      )
+
+      state = treesReducer(state, {
+        type: 'treesSynced',
+        changedTrees: [replacement, makeTree('added')],
+        removedTreeIds: ['deleted'],
+      })
+
+      expect(state.treeIds).toEqual(['added', 'kept', 'changed'])
+      expect(findTree(state, 'changed')!.name).toBe('Changed elsewhere')
+      expect(findTree(state, 'deleted')).toBeUndefined()
+    })
+
+    it('starts the undo history of a replaced tree again', () => {
+      const tree = makeTree('a')
+      let state = applyActions(
+        { type: 'treeCreated', tree },
+        {
+          type: 'nodeRenamed',
+          treeId: 'a',
+          nodeId: tree.centerNodeId,
+          title: 'Mine',
+        },
+      )
+      expect(canUndoTree(state, 'a')).toBe(true)
+
+      state = treesReducer(state, {
+        type: 'treesSynced',
+        changedTrees: [makeTree('a')],
+        removedTreeIds: [],
+      })
+
+      expect(canUndoTree(state, 'a')).toBe(false)
+    })
+  })
 })
