@@ -18,7 +18,7 @@ describe('routing', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: /start your universe/i }),
-    ).toHaveAttribute('href', '/start')
+    ).toHaveAttribute('href', '/trees/new')
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument()
   })
 
