@@ -45,7 +45,7 @@ src/
 │   ├── Layout.tsx    # app shell (header + page outlet)
 │   └── mind-map/     # SVG mind map (wide + compact layouts)
 ├── data/             # static content (mind-map topics, form options)
-├── models/           # tree types and pure functions to change a tree
+├── models/           # tree types, pure functions to change a tree, JSON export/import
 ├── store/            # in-memory trees with undo/redo (reducer + provider)
 ├── pages/            # one component per route
 ├── hooks/            # custom hooks (useMediaQuery)

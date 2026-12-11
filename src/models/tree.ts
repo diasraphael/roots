@@ -4,15 +4,21 @@
  * - `branch`: a topic that grows out of the center, like "Career".
  * - the rest are thoughts that hang off a branch or off another thought.
  */
-export type NodeKind =
-  | 'center'
-  | 'branch'
-  | 'question'
-  | 'answer'
-  | 'goal'
-  | 'idea'
-  | 'note'
-  | 'unresolved'
+export const NODE_KINDS = [
+  'center',
+  'branch',
+  'question',
+  'answer',
+  'goal',
+  'idea',
+  'note',
+  'unresolved',
+] as const
+
+export type NodeKind = (typeof NODE_KINDS)[number]
+
+/** Every kind except `center`, which only the first node of a tree can be. */
+export type ChildNodeKind = Exclude<NodeKind, 'center'>
 
 export type TreeNode = {
   id: string

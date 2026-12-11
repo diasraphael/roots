@@ -1,7 +1,8 @@
-import type { NodeKind, Tree } from '@/models/tree'
+import type { ChildNodeKind, Tree } from '@/models/tree'
 import {
   addChildNode,
   changeNodeKind,
+  copyCollapsedStates,
   deleteNode,
   renameNode,
   toggleNodeCollapsed,
@@ -40,7 +41,12 @@ export type TreesAction =
       newNode: NewNodeDetails
     }
   | { type: 'nodeRenamed'; treeId: string; nodeId: string; title: string }
-  | { type: 'nodeKindChanged'; treeId: string; nodeId: string; kind: NodeKind }
+  | {
+      type: 'nodeKindChanged'
+      treeId: string
+      nodeId: string
+      kind: ChildNodeKind
+    }
   | { type: 'nodeCollapseToggled'; treeId: string; nodeId: string }
   | { type: 'nodeDeleted'; treeId: string; nodeId: string }
   | { type: 'undone'; treeId: string }
@@ -52,6 +58,9 @@ export function treesReducer(
 ): TreesState {
   switch (action.type) {
     case 'treeCreated':
+      // A tree with this id is already stored, so there is nothing to add.
+      if (findHistory(state, action.tree.id)) return state
+
       return {
         treeIds: [action.tree.id, ...state.treeIds],
         historiesByTreeId: {
@@ -100,21 +109,46 @@ export function treesReducer(
       )
 
     case 'undone':
-      return changeHistory(state, action.treeId, undo)
+      return changeHistory(state, action.treeId, (history) =>
+        stepThroughHistory(history, undo),
+      )
 
     case 'redone':
-      return changeHistory(state, action.treeId, redo)
+      return changeHistory(state, action.treeId, (history) =>
+        stepThroughHistory(history, redo),
+      )
   }
 }
 
-/** Applies a change to one tree and saves it as a step that can be undone. */
+/**
+ * Applies a change to one tree and saves it as a step that can be undone.
+ * If the change did nothing (for example, deleting a node that is already
+ * gone), no undo step is added.
+ */
 function recordTreeChange(
   state: TreesState,
   treeId: string,
   change: (tree: Tree) => Tree,
 ): TreesState {
-  return changeHistory(state, treeId, (history) =>
-    recordChange(history, change(history.present)),
+  return changeHistory(state, treeId, (history) => {
+    const changedTree = change(history.present)
+    if (changedTree === history.present) return history
+
+    return recordChange(history, changedTree)
+  })
+}
+
+/** Goes back or forward in a tree's history, keeping collapsed nodes as they are now. */
+function stepThroughHistory(
+  history: History<Tree>,
+  step: (history: History<Tree>) => History<Tree>,
+): History<Tree> {
+  const steppedHistory = step(history)
+  if (steppedHistory === history) return history
+
+  return replacePresent(
+    steppedHistory,
+    copyCollapsedStates(history.present, steppedHistory.present),
   )
 }
 
@@ -124,16 +158,30 @@ function changeHistory(
   treeId: string,
   update: (history: History<Tree>) => History<Tree>,
 ): TreesState {
-  const history = state.historiesByTreeId[treeId]
+  const history = findHistory(state, treeId)
   if (!history) return state
+
+  const updatedHistory = update(history)
+  if (updatedHistory === history) return state
 
   return {
     ...state,
     historiesByTreeId: {
       ...state.historiesByTreeId,
-      [treeId]: update(history),
+      [treeId]: updatedHistory,
     },
   }
+}
+
+/** Finds a tree's history, or undefined if there is no such tree. */
+function findHistory(
+  state: TreesState,
+  treeId: string,
+): History<Tree> | undefined {
+  // `hasOwn` stops ids like "constructor" from matching built-in properties.
+  return Object.hasOwn(state.historiesByTreeId, treeId)
+    ? state.historiesByTreeId[treeId]
+    : undefined
 }
 
 // ---------- Reading the state ----------
@@ -144,15 +192,15 @@ export function getAllTrees(state: TreesState): Tree[] {
 }
 
 export function findTree(state: TreesState, treeId: string): Tree | undefined {
-  return state.historiesByTreeId[treeId]?.present
+  return findHistory(state, treeId)?.present
 }
 
 export function canUndoTree(state: TreesState, treeId: string): boolean {
-  const history = state.historiesByTreeId[treeId]
+  const history = findHistory(state, treeId)
   return history !== undefined && canUndo(history)
 }
 
 export function canRedoTree(state: TreesState, treeId: string): boolean {
-  const history = state.historiesByTreeId[treeId]
+  const history = findHistory(state, treeId)
   return history !== undefined && canRedo(history)
 }

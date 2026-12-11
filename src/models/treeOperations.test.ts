@@ -3,10 +3,12 @@ import type { Tree } from '@/models/tree'
 import {
   addChildNode,
   changeNodeKind,
+  copyCollapsedStates,
   createTree,
   deleteNode,
   getChildren,
   getDescendantIds,
+  findNode,
   getNode,
   renameNode,
   toggleNodeCollapsed,
@@ -82,9 +84,16 @@ describe('addChildNode', () => {
     expect(getDescendantIds(tree, tree.centerNodeId)).toHaveLength(1000)
   })
 
-  it('throws when the parent does not exist', () => {
+  it('leaves the tree unchanged when the parent does not exist', () => {
     const tree = makeTree()
-    expect(() => addChild(tree, 'missing', 'Career')).toThrow(/missing/)
+    expect(addChild(tree, 'missing', 'Career')).toBe(tree)
+  })
+
+  it('throws when the new node id is already used', () => {
+    const tree = addChild(makeTree(), makeTree().centerNodeId, 'Career')
+    expect(() => addChild(tree, tree.centerNodeId, 'Career')).toThrow(
+      /already exists/,
+    )
   })
 })
 
@@ -157,5 +166,50 @@ describe('deleteNode', () => {
   it('leaves the center node alone', () => {
     const tree = makeTree()
     expect(deleteNode(tree, tree.centerNodeId)).toBe(tree)
+  })
+})
+
+describe('changing a node that is not there', () => {
+  it('leaves the tree unchanged for every kind of change', () => {
+    const tree = makeTree()
+
+    expect(renameNode(tree, 'gone', 'x')).toBe(tree)
+    expect(changeNodeKind(tree, 'gone', 'goal')).toBe(tree)
+    expect(toggleNodeCollapsed(tree, 'gone')).toBe(tree)
+    expect(deleteNode(tree, 'gone')).toBe(tree)
+  })
+
+  it('does not mistake built-in property names for nodes', () => {
+    const tree = makeTree()
+
+    expect(findNode(tree, 'constructor')).toBeUndefined()
+    expect(deleteNode(tree, 'constructor')).toBe(tree)
+  })
+})
+
+describe('the center node', () => {
+  it('keeps its kind when asked to change', () => {
+    const tree = makeTree()
+    expect(changeNodeKind(tree, tree.centerNodeId, 'idea')).toBe(tree)
+  })
+
+  it('can be renamed', () => {
+    const tree = renameNode(makeTree(), makeTree().centerNodeId, 'I')
+    expect(getNode(tree, tree.centerNodeId).title).toBe('I')
+  })
+})
+
+describe('copyCollapsedStates', () => {
+  it('takes collapsed states from one tree and keeps everything else', () => {
+    const base = addChild(makeTree(), makeTree().centerNodeId, 'Career')
+    const collapsed = toggleNodeCollapsed(base, 'Career')
+    const renamed = renameNode(base, 'Career', 'Work')
+
+    const result = copyCollapsedStates(collapsed, renamed)
+
+    expect(getNode(result, 'Career')).toMatchObject({
+      title: 'Work',
+      isCollapsed: true,
+    })
   })
 })

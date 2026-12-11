@@ -115,4 +115,70 @@ describe('treesReducer', () => {
     const next = treesReducer(state, { type: 'undone', treeId: 'missing' })
     expect(next).toBe(state)
   })
+
+  it('keeps the collapsed state when undoing an earlier change', () => {
+    const tree = makeTree('a')
+    const centerId = tree.centerNodeId
+    const state = applyActions(
+      { type: 'treeCreated', tree },
+      {
+        type: 'nodeAdded',
+        treeId: 'a',
+        parentId: centerId,
+        newNode: { id: 'career', kind: 'branch', title: 'Career' },
+      },
+      {
+        type: 'nodeAdded',
+        treeId: 'a',
+        parentId: 'career',
+        newNode: { id: 'q1', kind: 'question', title: 'What do I want?' },
+      },
+      { type: 'nodeCollapseToggled', treeId: 'a', nodeId: 'career' },
+      { type: 'undone', treeId: 'a' },
+    )
+
+    const careerNode = findTree(state, 'a')!.nodesById['career']
+    expect(careerNode.isCollapsed).toBe(true)
+    expect(findTree(state, 'a')!.nodesById['q1']).toBeUndefined()
+  })
+
+  it('ignores a second delete of the same node and adds no undo step', () => {
+    const tree = makeTree('a')
+    const deleteCareer: TreesAction = {
+      type: 'nodeDeleted',
+      treeId: 'a',
+      nodeId: 'career',
+    }
+    const afterFirstDelete = applyActions(
+      { type: 'treeCreated', tree },
+      {
+        type: 'nodeAdded',
+        treeId: 'a',
+        parentId: tree.centerNodeId,
+        newNode: { id: 'career', kind: 'branch', title: 'Career' },
+      },
+      deleteCareer,
+    )
+
+    const afterSecondDelete = treesReducer(afterFirstDelete, deleteCareer)
+
+    expect(afterSecondDelete).toBe(afterFirstDelete)
+  })
+
+  it('does not mistake built-in property names for trees', () => {
+    const state = applyActions({ type: 'treeCreated', tree: makeTree('a') })
+
+    expect(findTree(state, 'constructor')).toBeUndefined()
+    expect(canUndoTree(state, 'constructor')).toBe(false)
+    expect(canRedoTree(state, 'constructor')).toBe(false)
+  })
+
+  it('ignores creating a tree whose id is already used', () => {
+    const tree = makeTree('a')
+    const state = applyActions({ type: 'treeCreated', tree })
+    const next = treesReducer(state, { type: 'treeCreated', tree })
+
+    expect(next).toBe(state)
+    expect(next.treeIds).toEqual(['a'])
+  })
 })
