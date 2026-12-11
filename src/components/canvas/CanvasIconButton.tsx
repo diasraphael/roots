@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/utils/cn'
+import ComingSoonHint from './ComingSoonHint'
 
 type CanvasIconButtonProps = {
   /** Read by screen readers, and shown as a tooltip. */
@@ -21,16 +22,24 @@ export default function CanvasIconButton({
   isDisabled = false,
   isComingSoon = false,
 }: CanvasIconButtonProps) {
-  return (
+  const button = (
     <button
       type="button"
       aria-label={label}
-      title={isComingSoon ? `${label} (coming soon)` : label}
+      title={isComingSoon ? undefined : label}
       disabled={isDisabled || isComingSoon}
       onClick={onClick}
-      className={cn(buttonClasses)}
+      className={cn(buttonClasses, isComingSoon && 'pointer-events-none')}
     >
       {icon}
     </button>
+  )
+
+  return isComingSoon ? (
+    <ComingSoonHint label={label} className="inline-flex">
+      {button}
+    </ComingSoonHint>
+  ) : (
+    button
   )
 }

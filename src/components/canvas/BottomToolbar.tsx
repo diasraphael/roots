@@ -9,6 +9,7 @@ import {
 import Button from '@/components/Button'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
+import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
 
 /**
@@ -44,14 +45,15 @@ export default function BottomToolbar() {
         isComingSoon
       />
 
-      <Button
-        disabled
-        title="Add branch (coming soon)"
-        icon={<GitBranch className="size-3.5" aria-hidden />}
-        className="mx-1 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Add branch
-      </Button>
+      <ComingSoonHint label="Add branch" className="mx-1 inline-flex">
+        <Button
+          disabled
+          icon={<GitBranch className="size-3.5" aria-hidden />}
+          className="pointer-events-none whitespace-nowrap disabled:opacity-50"
+        >
+          Add branch
+        </Button>
+      </ComingSoonHint>
 
       <CanvasIconButton
         label="Center the tree"

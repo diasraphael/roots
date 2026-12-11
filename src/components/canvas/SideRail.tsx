@@ -8,6 +8,7 @@ import {
   TreeDeciduous,
 } from 'lucide-react'
 import { cn } from '@/utils/cn'
+import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
 
 type RailItemProps = {
@@ -24,22 +25,24 @@ const itemClasses =
 function RailItem({ label, icon, to, isActive = false }: RailItemProps) {
   if (!to) {
     return (
-      <button
-        type="button"
-        disabled
-        title={`${label} (coming soon)`}
-        className={cn(itemClasses, 'cursor-not-allowed text-slate-500')}
-      >
-        {icon}
-        {label}
-      </button>
+      <ComingSoonHint label={label} className="flex w-full">
+        <button
+          type="button"
+          disabled
+          className={cn(itemClasses, 'pointer-events-none text-slate-500')}
+        >
+          {icon}
+          {label}
+        </button>
+      </ComingSoonHint>
     )
   }
 
   return (
     <Link
       to={to}
-      aria-current={isActive ? 'page' : undefined}
+      // "true" because this marks the section you are in, not the exact page.
+      aria-current={isActive ? 'true' : undefined}
       className={cn(
         itemClasses,
         isActive

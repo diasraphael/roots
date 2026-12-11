@@ -1,7 +1,16 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { addChildNode, createTree } from '@/models/treeOperations'
+import { exportTreeToJson } from '@/models/treeFile'
 import { renderRoute } from '@/test/renderRoute'
+import { downloadTextFile } from '@/utils/downloadTextFile'
+
+// Saving a real file is not possible in tests, so only check what is sent.
+vi.mock('@/utils/downloadTextFile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/downloadTextFile')>()),
+  downloadTextFile: vi.fn(),
+}))
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -20,12 +29,37 @@ async function plantTree(user: User, options: { firstQuestion?: string } = {}) {
   return router
 }
 
-afterEach(() => {
-  vi.restoreAllMocks()
-  // The download test adds these to `URL`, which jsdom does not provide.
-  Reflect.deleteProperty(URL, 'createObjectURL')
-  Reflect.deleteProperty(URL, 'revokeObjectURL')
-})
+/** Imports a tree file through the form, and lands on its canvas. */
+async function importTree(
+  user: User,
+  options: { glowColorId: string; thoughtCount: number },
+) {
+  let tree = createTree({
+    id: 'old',
+    name: 'Imported',
+    centerLabel: 'Me',
+    firstQuestion: '',
+    glowColorId: options.glowColorId,
+  })
+  for (let number = 1; number <= options.thoughtCount; number++) {
+    tree = addChildNode(tree, tree.centerNodeId, {
+      id: `thought-${number}`,
+      kind: 'idea',
+      title: `Thought ${number}`,
+    })
+  }
+
+  renderRoute('/trees/new')
+  await user.click(screen.getByRole('radio', { name: /import/i }))
+  await user.upload(
+    screen.getByLabelText(/tree file/i),
+    new File([exportTreeToJson(tree)], 'tree.json', {
+      type: 'application/json',
+    }),
+  )
+  await user.click(screen.getByRole('button', { name: /import tree/i }))
+  await screen.findByRole('heading', { name: 'Imported' })
+}
 
 describe('TreePage', () => {
   it('shows the tree name, the center and the first question', async () => {
@@ -132,23 +166,14 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    const createObjectURL = vi.fn(() => 'blob:tree')
-    URL.createObjectURL = createObjectURL
-    URL.revokeObjectURL = vi.fn()
-    const clickedLinks: HTMLAnchorElement[] = []
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      clickedLinks.push(this)
-    })
-
     await user.click(
       screen.getByRole('button', { name: /download tree as json/i }),
     )
 
-    expect(clickedLinks).toHaveLength(1)
-    expect(clickedLinks[0].download).toBe('my-life-universe.roots.json')
-    expect(createObjectURL).toHaveBeenCalledTimes(1)
+    expect(downloadTextFile).toHaveBeenCalledTimes(1)
+    const [fileName, fileText] = vi.mocked(downloadTextFile).mock.calls[0]
+    expect(fileName).toBe('my-life-universe.roots.json')
+    expect(JSON.parse(fileText).tree.name).toBe('My Life Universe')
   })
 
   it('shows controls that are not built yet as disabled', async () => {
@@ -165,6 +190,25 @@ describe('TreePage', () => {
     )
   })
 
+  it('shows a "coming soon" note on the wrapper of each disabled control', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    for (const name of [
+      'Share',
+      'Zoom in',
+      'Add branch',
+      'Deep',
+      'Templates',
+    ]) {
+      const control = screen.getByRole('button', { name })
+      expect(control.parentElement).toHaveAttribute(
+        'title',
+        expect.stringMatching(/\(coming soon\)$/),
+      )
+    }
+  })
+
   it('links the rail to the trees list and the new tree form', async () => {
     const user = userEvent.setup()
     await plantTree(user)
@@ -173,10 +217,36 @@ describe('TreePage', () => {
       'href',
       '/trees',
     )
+    // It marks the section you are in, not the exact page.
+    expect(screen.getByRole('link', { name: 'My Trees' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
     expect(screen.getByRole('link', { name: 'New Tree' })).toHaveAttribute(
       'href',
       '/trees/new',
     )
+  })
+
+  it('mentions the thoughts of an imported tree', async () => {
+    const user = userEvent.setup()
+    await importTree(user, { glowColorId: 'blue', thoughtCount: 2 })
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /this tree has 2 thoughts/i,
+    )
+  })
+
+  it('shows a tree whose glow color is unknown', async () => {
+    const user = userEvent.setup()
+    await importTree(user, { glowColorId: 'not-a-color', thoughtCount: 0 })
+
+    expect(
+      screen.getByRole('heading', { name: 'Imported' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /me, at the center/i }),
+    ).toBeInTheDocument()
   })
 
   it('explains when the tree is not in memory', () => {

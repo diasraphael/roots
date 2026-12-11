@@ -1,4 +1,5 @@
 import { cn } from '@/utils/cn'
+import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
 
 const viewModes = ['Universe', 'Deep', 'Focus']
@@ -17,23 +18,32 @@ export default function ViewModeSwitch() {
     >
       {viewModes.map((viewMode) => {
         const isCurrent = viewMode === currentViewMode
-
-        return (
+        const button = (
           <button
-            key={viewMode}
             type="button"
             aria-pressed={isCurrent}
             disabled={!isCurrent}
-            title={isCurrent ? undefined : `${viewMode} view (coming soon)`}
             className={cn(
               'rounded-lg px-3 py-1 text-[11px] font-semibold',
               isCurrent
                 ? 'bg-gold-300 text-night-950'
-                : 'cursor-not-allowed text-slate-500',
+                : 'pointer-events-none text-slate-500',
             )}
           >
             {viewMode}
           </button>
+        )
+
+        return isCurrent ? (
+          <span key={viewMode}>{button}</span>
+        ) : (
+          <ComingSoonHint
+            key={viewMode}
+            label={`${viewMode} view`}
+            className="inline-flex"
+          >
+            {button}
+          </ComingSoonHint>
         )
       })}
     </div>

@@ -9,6 +9,20 @@ function renderPage() {
   return renderRoute('/trees/new')
 }
 
+/** A downloaded tree file, as the file picker would give it. */
+function makeTreeFile() {
+  const savedTree = createTree({
+    id: 'old',
+    name: 'Imported Universe',
+    centerLabel: 'Me',
+    firstQuestion: '',
+    glowColorId: 'blue',
+  })
+  return new File([exportTreeToJson(savedTree)], 'tree.json', {
+    type: 'application/json',
+  })
+}
+
 describe('NewTreePage', () => {
   it('renders the form with sensible defaults', () => {
     renderPage()
@@ -142,5 +156,54 @@ describe('NewTreePage import', () => {
       await screen.findByRole('heading', { name: 'Imported Universe' }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toMatch(/^\/trees\/.+/)
+  })
+
+  it('forgets the chosen file when you switch to another start option', async () => {
+    const user = userEvent.setup()
+    const router = renderPage()
+    await chooseImport(user)
+    await user.upload(screen.getByLabelText(/tree file/i), makeTreeFile())
+
+    await user.click(screen.getByRole('radio', { name: /blank tree/i }))
+    await chooseImport(user)
+    await user.click(screen.getByRole('button', { name: /import tree/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /choose a roots tree file/i,
+    )
+    expect(router.state.location.pathname).toBe('/trees/new')
+  })
+
+  it('creates only one tree when the button is clicked twice', async () => {
+    const user = userEvent.setup()
+    const router = renderPage()
+    await chooseImport(user)
+    await user.upload(screen.getByLabelText(/tree file/i), makeTreeFile())
+
+    await user.dblClick(screen.getByRole('button', { name: /import tree/i }))
+    await screen.findByRole('heading', { name: 'Imported Universe' })
+    await router.navigate('/trees')
+
+    expect(
+      await screen.findAllByRole('link', { name: 'Imported Universe' }),
+    ).toHaveLength(1)
+  })
+
+  it('shows an error when the file cannot be read', async () => {
+    const user = userEvent.setup()
+    const router = renderPage()
+    await chooseImport(user)
+    const unreadableFile = makeTreeFile()
+    Object.defineProperty(unreadableFile, 'text', {
+      value: () => Promise.reject(new Error('read failed')),
+    })
+    await user.upload(screen.getByLabelText(/tree file/i), unreadableFile)
+    await user.click(screen.getByRole('button', { name: /import tree/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /could not read that file/i,
+    )
+    expect(router.state.location.pathname).toBe('/trees/new')
+    expect(screen.getByRole('button', { name: /import tree/i })).toBeEnabled()
   })
 })

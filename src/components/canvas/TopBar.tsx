@@ -2,6 +2,7 @@ import { Download, Redo2, Search, Share2, Undo2 } from 'lucide-react'
 import Logo from '@/components/Logo'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
+import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
 
 type TopBarProps = {
@@ -32,20 +33,24 @@ export default function TopBar({
       <span className="h-5 w-px bg-white/10" aria-hidden="true" />
       <h1 className="truncate text-xs font-semibold text-white">{treeName}</h1>
 
-      <div
-        role="search"
-        className="mx-auto hidden w-full max-w-sm items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 md:flex"
+      <ComingSoonHint
+        label="Search thoughts"
+        className="mx-auto hidden w-full max-w-sm md:flex"
       >
-        <Search className="size-3.5 text-slate-400" aria-hidden />
-        <input
-          type="search"
-          disabled
-          aria-label="Search thoughts (coming soon)"
-          title="Search thoughts (coming soon)"
-          placeholder="Search thoughts"
-          className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-500 disabled:cursor-not-allowed"
-        />
-      </div>
+        <div
+          role="search"
+          className="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5"
+        >
+          <Search className="size-3.5 text-slate-400" aria-hidden />
+          <input
+            type="search"
+            disabled
+            aria-label="Search thoughts"
+            placeholder="Search thoughts"
+            className="pointer-events-none min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-500"
+          />
+        </div>
+      </ComingSoonHint>
 
       <p className="ml-auto hidden text-[11px] text-slate-400 lg:block md:ml-0">
         Stored in this tab

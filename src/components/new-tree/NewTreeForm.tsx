@@ -52,8 +52,18 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
   const [glowColorId, setGlowColorId] = useState(glowColors[0].id)
   const [fileToImport, setFileToImport] = useState<File | null>(null)
   const [errors, setErrors] = useState<FormErrors>({})
+  // True from the moment an import starts, so a second click does nothing.
+  const [isReadingFile, setIsReadingFile] = useState(false)
 
-  const isImporting = startOptionId === 'import'
+  const isImportSelected = startOptionId === 'import'
+
+  function chooseStartOption(optionId: string) {
+    setStartOptionId(optionId)
+    // The file picker is rebuilt when you come back to it, so forget the old
+    // file and any old error. Otherwise a file you can no longer see is used.
+    setFileToImport(null)
+    setErrors({})
+  }
 
   function createBlankTree() {
     const foundErrors = findBlankTreeErrors(treeName, centerLabel)
@@ -72,6 +82,8 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
   }
 
   async function importTreeFromFile() {
+    if (isReadingFile) return
+
     if (!fileToImport) {
       setErrors({ importFile: 'Choose a Roots tree file to import.' })
       return
@@ -81,21 +93,34 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
       return
     }
 
-    const result = loadTreeFromJson(await fileToImport.text(), createId())
-    if (!result.ok) {
-      setErrors({ importFile: result.errorMessage })
+    setIsReadingFile(true)
+    const fileText = await readFileText(fileToImport)
+    if (fileText === null) {
+      showImportError('We could not read that file. Try choosing it again.')
       return
     }
 
+    const result = loadTreeFromJson(fileText, createId())
+    if (!result.ok) {
+      showImportError(result.errorMessage)
+      return
+    }
+
+    // On success the page moves on to the new tree, so the form stays locked.
     setErrors({})
     onTreeReady(result.tree)
+  }
+
+  function showImportError(message: string) {
+    setErrors({ importFile: message })
+    setIsReadingFile(false)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // Stop the browser from reloading the page.
     event.preventDefault()
 
-    if (isImporting) {
+    if (isImportSelected) {
       await importTreeFromFile()
     } else {
       createBlankTree()
@@ -113,7 +138,7 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
         </p>
       </div>
 
-      {isImporting ? (
+      {isImportSelected ? (
         <FileField
           label="Tree file"
           accept=".json,application/json"
@@ -154,9 +179,9 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
         legend="Start from"
         options={startOptions}
         selectedId={startOptionId}
-        onSelect={setStartOptionId}
+        onSelect={chooseStartOption}
       />
-      {!isImporting && (
+      {!isImportSelected && (
         <GlowPicker
           label="Glow"
           colors={glowColors}
@@ -171,11 +196,22 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
         </Button>
         <Button
           type="submit"
+          disabled={isReadingFile}
+          className="disabled:cursor-not-allowed disabled:opacity-50"
           icon={<Sparkle className="size-3" fill="currentColor" aria-hidden />}
         >
-          {isImporting ? 'Import tree' : 'Create tree'}
+          {isImportSelected ? 'Import tree' : 'Create tree'}
         </Button>
       </div>
     </form>
   )
+}
+
+/** Reads a file as text. Gives back null if the file cannot be read. */
+async function readFileText(file: File): Promise<string | null> {
+  try {
+    return await file.text()
+  } catch {
+    return null
+  }
 }
