@@ -34,17 +34,11 @@ export function useTreeEditing(tree: Tree) {
     setEditingNodeId(newThought.id)
   }
 
-  /** Adds a branch under the first question, or under the center if none. */
-  function addBranch() {
-    addThought(tree.firstQuestionNodeId ?? tree.centerNodeId)
-  }
-
   return {
     editingNodeId,
     startEditing: setEditingNodeId,
     stopEditing: () => setEditingNodeId(null),
     addThought,
-    addBranch,
     renameNode: (nodeId: string, title: string) =>
       dispatch({ type: 'nodeRenamed', treeId, nodeId, title }),
     changeKind: (nodeId: string, kind: ChildNodeKind) =>

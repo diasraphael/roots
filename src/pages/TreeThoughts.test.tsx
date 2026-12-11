@@ -261,6 +261,53 @@ describe('thoughts on the canvas', () => {
     expect(getThought('Career')).toBeInTheDocument()
   })
 
+  it('adds a branch straight from Me, next to the first question', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'From Me')
+
+    // One branch under the question, one straight from Me.
+    await user.click(
+      screen.getByRole('button', {
+        name: /^add a thought under who am i, and what is my purpose/i,
+      }),
+    )
+    await user.keyboard('From the question{Enter}')
+
+    // Hiding what is under the question hides only its own branch.
+    await user.click(
+      screen.getByRole('button', {
+        name: /^hide everything under who am i, and what is my purpose/i,
+      }),
+    )
+
+    expect(
+      screen.queryByRole('button', { name: 'From the question' }),
+    ).not.toBeInTheDocument()
+    expect(getThought('From Me')).toBeInTheDocument()
+  })
+
+  it('adds a branch from the plus beside Me', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Add a branch from Me' }),
+    )
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'New branch',
+    )
+    await user.keyboard('Health{Enter}')
+
+    expect(getThought('Health')).toBeInTheDocument()
+    // The first question is still there as a separate branch.
+    expect(
+      screen.getByRole('button', {
+        name: /^who am i, and what is my purpose/i,
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('keeps the branches when the first question is asked afterwards', async () => {
     const user = userEvent.setup()
     await plantTree(user, { firstQuestion: '' })

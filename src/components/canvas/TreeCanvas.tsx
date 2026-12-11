@@ -3,6 +3,7 @@ import { glowColors } from '@/data/newTree'
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import { layoutTree } from '@/models/treeLayout'
 import { getDescendantIds } from '@/models/treeOperations'
+import AddThoughtButton from './AddThoughtButton'
 import CanvasLinks from './CanvasLinks'
 import CenterFigure from './CenterFigure'
 import FirstQuestionPill from './FirstQuestionPill'
@@ -93,7 +94,16 @@ export default function TreeCanvas({
             className="absolute left-1/2 z-10 flex w-72 -translate-x-1/2 flex-col items-center gap-4"
             style={{ top: `calc(50% - ${CENTER_FIGURE_RADIUS}px)` }}
           >
-            <CenterFigure label={centerNode.title} glowColor={glowColor} />
+            <CenterFigure
+              label={centerNode.title}
+              glowColor={glowColor}
+              nameAction={
+                <AddThoughtButton
+                  label={`Add a branch from ${centerNode.title}`}
+                  onClick={() => onAddThought(tree.centerNodeId)}
+                />
+              }
+            />
             {/* Once asked, the question is the first branch, drawn like the others. */}
             {!hasFirstQuestion && (
               <FirstQuestionPill onQuestionChange={onFirstQuestionChange} />

@@ -116,17 +116,24 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
 }
 
 /**
- * Which top-level branch a child belongs to. The children of the center and
- * the children of the first question each start a branch of their own, and
- * deeper nodes join the branch they grow from.
+ * Which top-level branch a child belongs to, as a number that picks its color.
+ * The children of the center and the children of the first question each
+ * start a branch of their own, and deeper nodes join the branch they grow from.
+ *
+ * Branches under the question count up from 1 (the question is 0). Branches
+ * straight from the center count down from -1. That way the two kinds do not
+ * share colors, and adding one kind never changes the colors of the other.
  */
 function chooseBranchIndex(
   tree: Tree,
   parent: VisibleNode,
   childPosition: number,
 ): number | null {
-  if (parent.depth === 0) return childPosition
-  // The question is branch 0, so its children continue from branch 1.
+  if (parent.depth === 0) {
+    // The question, when there is one, is always the first child of the center.
+    const hasQuestion = tree.firstQuestionNodeId !== null
+    return hasQuestion && childPosition > 0 ? -childPosition : childPosition
+  }
   if (parent.node.id === tree.firstQuestionNodeId) return childPosition + 1
   return parent.branchIndex
 }

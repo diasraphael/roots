@@ -85,6 +85,29 @@ describe('layoutTree', () => {
     expect(findPlaced(placedNodes, 'Sleep').branchIndex).toBe(2)
   })
 
+  it('keeps branches from Me and branches from the question apart in color', () => {
+    let tree = createTree({
+      id: 'tree-2',
+      name: 'Asking',
+      centerLabel: 'Me',
+      firstQuestion: 'Who am I?',
+      glowColorId: 'gold',
+    })
+    tree = addChild(tree, tree.firstQuestionNodeId!, 'Career')
+    tree = addChild(tree, tree.centerNodeId, 'Health')
+    tree = addChild(tree, tree.centerNodeId, 'Family')
+    tree = addChild(tree, 'Health', 'Sleep')
+    const { placedNodes } = layoutTree(tree)
+
+    // Next to the question on the first ring, so straight from Me.
+    expect(findPlaced(placedNodes, 'Health').depth).toBe(1)
+    expect(findPlaced(placedNodes, 'Career').depth).toBe(2)
+    expect(findPlaced(placedNodes, 'Career').branchIndex).toBe(1)
+    expect(findPlaced(placedNodes, 'Health').branchIndex).toBe(-1)
+    expect(findPlaced(placedNodes, 'Family').branchIndex).toBe(-2)
+    expect(findPlaced(placedNodes, 'Sleep').branchIndex).toBe(-1)
+  })
+
   it('fans the children of a lone branch out on its own side of the center', () => {
     let tree = createTree({
       id: 'tree-2',

@@ -77,7 +77,10 @@ export default function NodePill({
             )}
           </button>
         )}
-        <AddThoughtButton parentTitle={node.title} onClick={onAddThought} />
+        <AddThoughtButton
+          label={`Add a thought under ${node.title}`}
+          onClick={onAddThought}
+        />
       </div>
     </div>
   )

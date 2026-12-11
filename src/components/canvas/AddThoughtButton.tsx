@@ -1,22 +1,22 @@
 import { Plus } from 'lucide-react'
 
 type AddThoughtButtonProps = {
-  /** The text of the thought the new one will go under. */
-  parentTitle: string
+  /** Read by screen readers, like "Add a thought under Career". */
+  label: string
   onClick: () => void
 }
 
 /** The small round "+" beside a thought, for adding something under it. */
 export default function AddThoughtButton({
-  parentTitle,
+  label,
   onClick,
 }: AddThoughtButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Add a thought under ${parentTitle}`}
-      title="Add a thought"
+      aria-label={label}
+      title={label}
       className={smallRoundButtonClasses}
     >
       <Plus className="size-3" aria-hidden />
