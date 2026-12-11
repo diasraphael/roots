@@ -1,0 +1,120 @@
+import { useState, type FormEvent } from 'react'
+import { Sparkle } from 'lucide-react'
+import Button from '@/components/Button'
+import GlowPicker from '@/components/forms/GlowPicker'
+import RadioCards from '@/components/forms/RadioCards'
+import TextField from '@/components/forms/TextField'
+import { glowColors, startOptions } from '@/data/newTree'
+
+const DEFAULT_TREE_NAME = 'My Life Universe'
+const DEFAULT_CENTER_LABEL = 'Me'
+const DEFAULT_FIRST_QUESTION = 'Who am I, and what is my purpose in life?'
+const CENTER_LABEL_MAX_LENGTH = 24
+
+type FormErrors = {
+  treeName?: string
+  centerLabel?: string
+}
+
+function findFormErrors(treeName: string, centerLabel: string): FormErrors {
+  const errors: FormErrors = {}
+
+  if (treeName.trim() === '') {
+    errors.treeName = 'Give your tree a name.'
+  }
+  if (centerLabel.trim() === '') {
+    errors.centerLabel = 'Add a short label for the center.'
+  }
+
+  return errors
+}
+
+type NewTreeFormProps = {
+  /** Called with the tree's name once the form is submitted and valid. */
+  onTreePlanted: (treeName: string) => void
+}
+
+export default function NewTreeForm({ onTreePlanted }: NewTreeFormProps) {
+  const [treeName, setTreeName] = useState(DEFAULT_TREE_NAME)
+  const [centerLabel, setCenterLabel] = useState(DEFAULT_CENTER_LABEL)
+  const [firstQuestion, setFirstQuestion] = useState(DEFAULT_FIRST_QUESTION)
+  const [startOptionId, setStartOptionId] = useState(startOptions[0].id)
+  const [glowColorId, setGlowColorId] = useState(glowColors[0].id)
+  const [errors, setErrors] = useState<FormErrors>({})
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // Stop the browser from reloading the page.
+    event.preventDefault()
+
+    const foundErrors = findFormErrors(treeName, centerLabel)
+    setErrors(foundErrors)
+
+    const formIsValid = !foundErrors.treeName && !foundErrors.centerLabel
+    if (formIsValid) {
+      onTreePlanted(treeName.trim())
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="pr-10">
+        <h1 className="font-serif text-2xl font-semibold text-white">
+          Plant a new tree
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-300/80 sm:text-[11px]">
+          Every tree begins with someone at the center.
+        </p>
+      </div>
+
+      <TextField
+        label="Tree name"
+        value={treeName}
+        onChange={(event) => setTreeName(event.target.value)}
+        error={errors.treeName}
+        autoComplete="off"
+        required
+      />
+      <TextField
+        label="Center label"
+        hint="Keep it short. The center is a label, not the topic. A tree can hold any number of questions."
+        value={centerLabel}
+        onChange={(event) => setCenterLabel(event.target.value)}
+        error={errors.centerLabel}
+        maxLength={CENTER_LABEL_MAX_LENGTH}
+        autoComplete="off"
+        required
+      />
+      <TextField
+        label="First question (optional)"
+        value={firstQuestion}
+        onChange={(event) => setFirstQuestion(event.target.value)}
+        autoComplete="off"
+      />
+
+      <RadioCards
+        legend="Start from"
+        options={startOptions}
+        selectedId={startOptionId}
+        onSelect={setStartOptionId}
+      />
+      <GlowPicker
+        label="Glow"
+        colors={glowColors}
+        selectedId={glowColorId}
+        onSelect={setGlowColorId}
+      />
+
+      <div className="flex justify-end gap-3 pt-2">
+        <Button to="/" variant="secondary" className="px-5">
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          icon={<Sparkle className="size-3" fill="currentColor" aria-hidden />}
+        >
+          Create tree
+        </Button>
+      </div>
+    </form>
+  )
+}
