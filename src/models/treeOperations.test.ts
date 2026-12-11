@@ -11,6 +11,7 @@ import {
   findNode,
   getNode,
   renameNode,
+  setFirstQuestion,
   toggleNodeCollapsed,
 } from '@/models/treeOperations'
 
@@ -211,5 +212,17 @@ describe('copyCollapsedStates', () => {
       title: 'Work',
       isCollapsed: true,
     })
+  })
+})
+
+describe('setFirstQuestion', () => {
+  it('changes the question under the center', () => {
+    const tree = setFirstQuestion(makeTree(), 'What do I want next year?')
+    expect(tree.firstQuestion).toBe('What do I want next year?')
+  })
+
+  it('returns the same tree when nothing changes', () => {
+    const tree = makeTree()
+    expect(setFirstQuestion(tree, tree.firstQuestion)).toBe(tree)
   })
 })

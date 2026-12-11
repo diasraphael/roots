@@ -1,0 +1,66 @@
+import { useId } from 'react'
+import Figure from '@/components/mind-map/Figure'
+import { createMapIds } from '@/components/mind-map/ids'
+
+type CenterFigureProps = {
+  /** The name shown under the figure, like "Me". */
+  label: string
+  /** Color of the soft glow behind the figure, like "#e9b44c". */
+  glowColor: string
+}
+
+/** The glowing figure at the middle of the canvas, with its name below. */
+export default function CenterFigure({ label, glowColor }: CenterFigureProps) {
+  const ids = createMapIds(useId())
+
+  return (
+    <div className="flex flex-col items-center">
+      <div
+        className="grid size-72 place-items-center"
+        // A soft halo in the tree's glow color, fading to nothing at the edge.
+        style={{
+          background: `radial-gradient(circle, ${glowColor}33 0%, transparent 65%)`,
+        }}
+      >
+        <svg
+          viewBox="20 20 160 160"
+          className="size-60"
+          role="img"
+          aria-label={`${label}, at the center of the tree`}
+        >
+          <defs>
+            <filter
+              id={ids.softGlow}
+              x="-50%"
+              y="-50%"
+              width="200%"
+              height="200%"
+            >
+              <feGaussianBlur stdDeviation={1.2} result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <radialGradient id={ids.aura}>
+              <stop offset="0%" stopColor="#f2c96d" stopOpacity={0.7} />
+              <stop offset="55%" stopColor="#f2c96d" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="#f2c96d" stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          <Figure
+            center={[100, 100]}
+            auraId={ids.aura}
+            softGlowId={ids.softGlow}
+          />
+        </svg>
+      </div>
+      <p
+        className="-mt-6 font-serif text-xl font-semibold tracking-[0.3em] text-gold-200 uppercase"
+        style={{ filter: `drop-shadow(0 0 8px ${glowColor}88)` }}
+      >
+        {label}
+      </p>
+    </div>
+  )
+}

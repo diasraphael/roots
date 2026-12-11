@@ -43,11 +43,14 @@ src/
 │   ├── Button.tsx    # link or button, primary / secondary
 │   ├── Header.tsx, Logo.tsx, Hero.tsx, Eyebrow.tsx, Starfield.tsx
 │   ├── Layout.tsx    # app shell (header + page outlet)
+│   ├── canvas/       # tree screen: top bar, side rail, toolbar, center figure
+│   ├── forms/        # text, file, radio-card and color-picker fields
+│   ├── new-tree/     # the "Plant a new tree" form
 │   └── mind-map/     # SVG mind map (wide + compact layouts)
 ├── data/             # static content (mind-map topics, form options)
 ├── models/           # tree types, pure functions to change a tree, JSON export/import
 ├── store/            # in-memory trees with undo/redo (reducer + provider)
-├── pages/            # one component per route
+├── pages/            # one component per route (home, new tree, trees list, tree canvas)
 ├── hooks/            # custom hooks (useMediaQuery)
 ├── utils/            # small helpers (cn, createId, history)
 └── test/             # test setup

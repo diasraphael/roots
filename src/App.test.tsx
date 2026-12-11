@@ -1,12 +1,8 @@
-import { render, screen } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { routes } from '@/router'
+import { renderRoute } from '@/test/renderRoute'
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
-}
+const renderAt = renderRoute
 
 describe('routing', () => {
   it('renders the landing page at /', () => {
