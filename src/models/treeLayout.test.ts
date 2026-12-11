@@ -40,6 +40,30 @@ function distanceFromCenter({ x, y }: PlacedNode): number {
 }
 
 describe('layoutTree', () => {
+  it('draws the first question at the center and what grows from it on the first ring', () => {
+    let tree = createTree({
+      id: 'tree-2',
+      name: 'Asking',
+      centerLabel: 'Me',
+      firstQuestion: 'Who am I?',
+      glowColorId: 'gold',
+    })
+    tree = addChild(tree, tree.firstQuestionNodeId!, 'Career')
+    tree = addChild(tree, 'Career', 'Pay')
+    const { placedNodes } = layoutTree(tree)
+
+    expect(placedNodes.map(({ node }) => node.id)).toEqual([
+      'tree-2-center',
+      'Career',
+      'Pay',
+    ])
+    expect(findPlaced(placedNodes, 'Career')).toMatchObject({
+      depth: 1,
+      branchIndex: 0,
+    })
+    expect(findPlaced(placedNodes, 'Pay').depth).toBe(2)
+  })
+
   it('places a tree with only a center at the middle', () => {
     const tree = makeTree()
     const layout = layoutTree(tree)

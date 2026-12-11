@@ -19,7 +19,10 @@ export type NewTreeDetails = {
   glowColorId: string
 }
 
-/** Makes a tree that has only the center node in it. */
+/**
+ * Makes a new tree. It has the center node and, if there is a first
+ * question, a question node under the center.
+ */
 export function createTree(details: NewTreeDetails): Tree {
   const centerNode: TreeNode = {
     id: `${details.id}-center`,
@@ -30,14 +33,16 @@ export function createTree(details: NewTreeDetails): Tree {
     childIds: [],
   }
 
-  return {
+  const tree: Tree = {
     id: details.id,
     name: details.name,
     glowColorId: details.glowColorId,
-    firstQuestion: details.firstQuestion,
+    firstQuestionNodeId: null,
     centerNodeId: centerNode.id,
     nodesById: { [centerNode.id]: centerNode },
   }
+
+  return setFirstQuestion(tree, details.firstQuestion, `${details.id}-question`)
 }
 
 // ---------- Looking things up ----------
@@ -121,18 +126,62 @@ export function addChildNode(
   }
 }
 
-/** Sets the question shown under the center. An empty text clears it. */
-export function setFirstQuestion(tree: Tree, question: string): Tree {
-  if (question === tree.firstQuestion) return tree
+/** The text of the first question, or an empty text if there is none yet. */
+export function getFirstQuestionText(tree: Tree): string {
+  const questionNode = findNode(tree, tree.firstQuestionNodeId ?? '')
+  return questionNode ? questionNode.title : ''
+}
 
-  return { ...tree, firstQuestion: question }
+/**
+ * Sets the first question. The first time, this adds a question node under
+ * the center, using `newNodeId`, and moves any branches the center already
+ * has under that question. After that it changes the question's text.
+ * An empty text changes nothing, because a question needs words.
+ */
+export function setFirstQuestion(
+  tree: Tree,
+  question: string,
+  newNodeId: string,
+): Tree {
+  if (question === '' || question === getFirstQuestionText(tree)) return tree
+
+  if (tree.firstQuestionNodeId !== null) {
+    return renameNode(tree, tree.firstQuestionNodeId, question)
+  }
+
+  if (findNode(tree, newNodeId)) {
+    throw new Error(`A node with id "${newNodeId}" already exists.`)
+  }
+
+  const centerNode = getNode(tree, tree.centerNodeId)
+  const questionNode: TreeNode = {
+    id: newNodeId,
+    parentId: centerNode.id,
+    kind: 'question',
+    title: question,
+    isCollapsed: false,
+    childIds: centerNode.childIds,
+  }
+
+  const nodesById = { ...tree.nodesById }
+  // The center's branches now grow out of the question instead.
+  for (const branchId of centerNode.childIds) {
+    nodesById[branchId] = { ...getNode(tree, branchId), parentId: newNodeId }
+  }
+  nodesById[newNodeId] = questionNode
+  nodesById[centerNode.id] = { ...centerNode, childIds: [newNodeId] }
+
+  return { ...tree, firstQuestionNodeId: newNodeId, nodesById }
 }
 
 export function renameNode(tree: Tree, nodeId: string, title: string): Tree {
   return updateNode(tree, nodeId, { title })
 }
 
-/** Changes what kind of node this is. The center node's kind never changes. */
+/**
+ * Changes what kind of node this is. The kind of the center and of the
+ * first question never changes.
+ */
 export function changeNodeKind(
   tree: Tree,
   nodeId: string,
@@ -140,6 +189,7 @@ export function changeNodeKind(
 ): Tree {
   const node = findNode(tree, nodeId)
   if (!node || node.kind === 'center') return tree
+  if (nodeId === tree.firstQuestionNodeId) return tree
 
   return updateNode(tree, nodeId, { kind })
 }
@@ -154,11 +204,13 @@ export function toggleNodeCollapsed(tree: Tree, nodeId: string): Tree {
 
 /**
  * Removes a node and everything below it.
- * The center node cannot be deleted, so asking to do so changes nothing.
+ * The center and the first question cannot be deleted, so asking to do so
+ * changes nothing.
  */
 export function deleteNode(tree: Tree, nodeId: string): Tree {
   const node = findNode(tree, nodeId)
   if (!node || node.parentId === null) return tree
+  if (nodeId === tree.firstQuestionNodeId) return tree
 
   const parent = getNode(tree, node.parentId)
   const idsToRemove = [nodeId, ...getDescendantIds(tree, nodeId)]

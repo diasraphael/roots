@@ -45,9 +45,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       />
       <SideRail />
       <ViewModeSwitch />
-      <BottomToolbar
-        onAddBranch={() => editing.addThought(tree.centerNodeId)}
-      />
+      <BottomToolbar onAddBranch={editing.addBranch} />
     </>
   )
 }

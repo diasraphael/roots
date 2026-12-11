@@ -2,7 +2,8 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { glowColors } from '@/data/newTree'
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import { layoutTree } from '@/models/treeLayout'
-import { getDescendantIds } from '@/models/treeOperations'
+import { getDescendantIds, getFirstQuestionText } from '@/models/treeOperations'
+import AddThoughtButton from './AddThoughtButton'
 import CanvasLinks from './CanvasLinks'
 import CenterFigure from './CenterFigure'
 import FirstQuestionPill from './FirstQuestionPill'
@@ -58,8 +59,9 @@ export default function TreeCanvas({
   ).hex
 
   const centerNode = tree.nodesById[tree.centerNodeId]
-  const thoughtCount = Object.keys(tree.nodesById).length - 1
-  const hasThoughts = thoughtCount > 0
+  const firstQuestion = getFirstQuestionText(tree)
+  // The first question is drawn at the center, so only the rest are thoughts.
+  const hasThoughts = placedNodes.length > 1
 
   const width = 2 * (outerRadius + SIDE_MARGIN)
   const height =
@@ -93,10 +95,20 @@ export default function TreeCanvas({
             style={{ top: `calc(50% - ${CENTER_FIGURE_RADIUS}px)` }}
           >
             <CenterFigure label={centerNode.title} glowColor={glowColor} />
-            <FirstQuestionPill
-              question={tree.firstQuestion}
-              onQuestionChange={onFirstQuestionChange}
-            />
+            <div className="relative">
+              <FirstQuestionPill
+                question={firstQuestion}
+                onQuestionChange={onFirstQuestionChange}
+              />
+              {tree.firstQuestionNodeId !== null && (
+                <div className="absolute top-1/2 left-full ml-1 -translate-y-1/2">
+                  <AddThoughtButton
+                    parentTitle={firstQuestion}
+                    onClick={() => onAddThought(tree.firstQuestionNodeId ?? '')}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Thoughts are placed from the middle of the canvas, like the links. */}
@@ -139,7 +151,7 @@ export default function TreeCanvas({
       </div>
 
       {/* Pinned near the bottom, so the figure does not move when it goes away. */}
-      {!hasThoughts && tree.firstQuestion === '' && (
+      {!hasThoughts && firstQuestion === '' && (
         <div className="absolute inset-x-4 bottom-20 flex justify-center">
           <FirstQuestionSuggestions onPick={onFirstQuestionChange} />
         </div>
