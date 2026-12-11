@@ -1,0 +1,236 @@
+import {
+  NODE_KINDS,
+  type NodeKind,
+  type Tree,
+  type TreeNode,
+} from '@/models/tree'
+import { findNode, getDescendantIds } from '@/models/treeOperations'
+
+/*
+ * Saving a tree to a file, and loading one back.
+ *
+ * A file is untrusted: it may be old, edited by hand, or not ours at all.
+ * So loading checks everything before it builds a tree, and says in plain
+ * words what is wrong when a check fails.
+ */
+
+const FILE_APP_NAME = 'roots'
+const FILE_FORMAT_VERSION = 1
+
+// ---------- Saving ----------
+
+/** Turns a tree into the text of a JSON file the user can download. */
+export function exportTreeToJson(tree: Tree): string {
+  const file = {
+    app: FILE_APP_NAME,
+    formatVersion: FILE_FORMAT_VERSION,
+    // The id is left out on purpose. Loading gives the tree a fresh id,
+    // so the same file can be loaded many times without clashing.
+    tree: {
+      name: tree.name,
+      glowColorId: tree.glowColorId,
+      firstQuestion: tree.firstQuestion,
+      centerNodeId: tree.centerNodeId,
+      nodesById: tree.nodesById,
+    },
+  }
+
+  return JSON.stringify(file, null, 2)
+}
+
+// ---------- Loading ----------
+
+export type LoadTreeResult =
+  { ok: true; tree: Tree } | { ok: false; errorMessage: string }
+
+/**
+ * Turns the text of a tree file back into a tree with the given id.
+ * Never throws for a bad file. It returns an error message instead.
+ */
+export function loadTreeFromJson(
+  fileText: string,
+  newTreeId: string,
+): LoadTreeResult {
+  try {
+    return { ok: true, tree: readTreeFile(fileText, newTreeId) }
+  } catch (error) {
+    if (error instanceof InvalidTreeFileError) {
+      return { ok: false, errorMessage: error.message }
+    }
+    throw error
+  }
+}
+
+/** Thrown inside this file when something in the file is wrong. */
+class InvalidTreeFileError extends Error {}
+
+function readTreeFile(fileText: string, newTreeId: string): Tree {
+  let file: unknown
+  try {
+    file = JSON.parse(fileText)
+  } catch {
+    throw new InvalidTreeFileError('This file is not valid JSON.')
+  }
+
+  if (!isPlainObject(file) || file.app !== FILE_APP_NAME) {
+    throw new InvalidTreeFileError('This is not a Roots tree file.')
+  }
+  if (file.formatVersion !== FILE_FORMAT_VERSION) {
+    throw new InvalidTreeFileError(
+      `This file uses format version ${String(file.formatVersion)}, which this app cannot read.`,
+    )
+  }
+  if (!isPlainObject(file.tree)) {
+    throw new InvalidTreeFileError('The file has no tree in it.')
+  }
+
+  const treeData = file.tree
+  const tree: Tree = {
+    id: newTreeId,
+    name: readText(treeData.name, 'the tree name'),
+    glowColorId: readText(treeData.glowColorId, 'the glow color'),
+    firstQuestion: readText(treeData.firstQuestion, 'the first question'),
+    centerNodeId: readText(treeData.centerNodeId, 'the center node id'),
+    nodesById: readNodes(treeData.nodesById),
+  }
+
+  checkNodesFormOneTree(tree)
+  return tree
+}
+
+/** Reads every node, keeping only the fields we know about. */
+function readNodes(rawNodes: unknown): Record<string, TreeNode> {
+  if (!isPlainObject(rawNodes)) {
+    throw new InvalidTreeFileError('The tree has no nodes.')
+  }
+
+  // `fromEntries` makes plain own properties, even for odd ids like "__proto__".
+  return Object.fromEntries(
+    Object.entries(rawNodes).map(([nodeId, rawNode]) => [
+      nodeId,
+      readNode(nodeId, rawNode),
+    ]),
+  )
+}
+
+function readNode(nodeId: string, rawNode: unknown): TreeNode {
+  if (!isPlainObject(rawNode)) {
+    throw new InvalidTreeFileError(`Node "${nodeId}" is not an object.`)
+  }
+  if (rawNode.id !== nodeId) {
+    throw new InvalidTreeFileError(
+      `Node "${nodeId}" has a different id inside it.`,
+    )
+  }
+
+  const { parentId, kind, isCollapsed, childIds } = rawNode
+  if (parentId !== null && typeof parentId !== 'string') {
+    throw new InvalidTreeFileError(`Node "${nodeId}" has an invalid parent.`)
+  }
+  if (!isNodeKind(kind)) {
+    throw new InvalidTreeFileError(`Node "${nodeId}" has an unknown kind.`)
+  }
+  if (typeof isCollapsed !== 'boolean') {
+    throw new InvalidTreeFileError(
+      `Node "${nodeId}" has an invalid collapsed value.`,
+    )
+  }
+  if (!Array.isArray(childIds) || !childIds.every(isString)) {
+    throw new InvalidTreeFileError(
+      `Node "${nodeId}" has an invalid list of children.`,
+    )
+  }
+
+  return {
+    id: nodeId,
+    parentId,
+    kind,
+    title: readText(rawNode.title, `the title of node "${nodeId}"`),
+    isCollapsed,
+    childIds,
+  }
+}
+
+/**
+ * Checks that the nodes really make one tree: one center, every child
+ * pointing back at its parent, and nothing left over or going in circles.
+ */
+function checkNodesFormOneTree(tree: Tree): void {
+  const nodes = Object.values(tree.nodesById)
+
+  const centerNode = findNode(tree, tree.centerNodeId)
+  if (!centerNode) {
+    throw new InvalidTreeFileError('The center node is missing.')
+  }
+  if (centerNode.kind !== 'center' || centerNode.parentId !== null) {
+    throw new InvalidTreeFileError(
+      'The center node is not set up as the center.',
+    )
+  }
+
+  const otherCenters = nodes.filter(
+    (node) => node.kind === 'center' && node.id !== centerNode.id,
+  )
+  if (otherCenters.length > 0) {
+    throw new InvalidTreeFileError('The tree has more than one center node.')
+  }
+
+  const idsSeenAsChildren = new Set<string>()
+  for (const node of nodes) {
+    for (const childId of node.childIds) {
+      const child = findNode(tree, childId)
+      if (!child) {
+        throw new InvalidTreeFileError(
+          `Node "${node.id}" lists a child "${childId}" that does not exist.`,
+        )
+      }
+      if (child.parentId !== node.id) {
+        throw new InvalidTreeFileError(
+          `Node "${childId}" is listed under "${node.id}" but names a different parent.`,
+        )
+      }
+      if (idsSeenAsChildren.has(childId)) {
+        throw new InvalidTreeFileError(
+          `Node "${childId}" is listed as a child twice.`,
+        )
+      }
+      idsSeenAsChildren.add(childId)
+    }
+  }
+
+  // Every node except the center must be a child of something.
+  const nodesReachableFromCenter =
+    1 + getDescendantIds(tree, centerNode.id).length
+  if (nodesReachableFromCenter !== nodes.length) {
+    throw new InvalidTreeFileError(
+      'Some nodes are not connected to the center.',
+    )
+  }
+}
+
+// ---------- Small checks ----------
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
+}
+
+function isNodeKind(value: unknown): value is NodeKind {
+  return NODE_KINDS.some((kind) => kind === value)
+}
+
+function readText(value: unknown, whatItIs: string): string {
+  if (typeof value !== 'string') {
+    throw new InvalidTreeFileError(
+      `${capitalize(whatItIs)} is missing or not text.`,
+    )
+  }
+  return value
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
