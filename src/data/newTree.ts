@@ -11,7 +11,7 @@ export const startOptions = [
 
 export type GlowColor = {
   id: string
-  /** Name read by screen readers, since the swatch is only a color. */
+  /** Name read by screen readers, since the color circle has no text. */
   label: string
   hex: string
 }
