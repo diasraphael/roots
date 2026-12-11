@@ -34,6 +34,7 @@ export const emptyTreesState: TreesState = {
 
 export type TreesAction =
   | { type: 'treeCreated'; tree: Tree }
+  | { type: 'treesLoaded'; trees: Tree[] }
   | { type: 'treeDeleted'; treeId: string }
   | {
       type: 'firstQuestionSet'
@@ -76,6 +77,22 @@ export function treesReducer(
           [action.tree.id]: createHistory(action.tree),
         },
       }
+
+    // Trees read back from storage. A tree already here is newer, so it stays.
+    case 'treesLoaded': {
+      const newTrees = action.trees.filter(
+        (tree) => !findHistory(state, tree.id),
+      )
+      return {
+        treeIds: [...state.treeIds, ...newTrees.map((tree) => tree.id)],
+        historiesByTreeId: {
+          ...state.historiesByTreeId,
+          ...Object.fromEntries(
+            newTrees.map((tree) => [tree.id, createHistory(tree)]),
+          ),
+        },
+      }
+    }
 
     case 'treeDeleted': {
       const remainingHistories = { ...state.historiesByTreeId }

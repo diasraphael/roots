@@ -33,7 +33,7 @@ async function importTree(
     })
   }
 
-  renderRoute('/trees/new')
+  await renderRoute('/trees/new')
   await user.click(screen.getByRole('radio', { name: /import/i }))
   await user.upload(
     screen.getByLabelText(/tree file/i),
@@ -285,8 +285,8 @@ describe('TreePage', () => {
     ).toBeInTheDocument()
   })
 
-  it('explains when the tree is not in memory', () => {
-    renderRoute('/trees/missing')
+  it('explains when the tree is not saved in this browser', async () => {
+    await renderRoute('/trees/missing')
 
     expect(
       screen.getByRole('heading', { name: /this tree isn’t here/i }),
@@ -299,8 +299,8 @@ describe('TreePage', () => {
 })
 
 describe('TreesPage', () => {
-  it('says there are no trees yet', () => {
-    renderRoute('/trees')
+  it('says there are no trees yet', async () => {
+    await renderRoute('/trees')
     expect(screen.getByText(/you have no trees yet/i)).toBeInTheDocument()
   })
 

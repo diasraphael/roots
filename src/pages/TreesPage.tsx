@@ -5,7 +5,7 @@ import { useTrees } from '@/store/TreesContext'
 import { getAllTrees } from '@/store/treesReducer'
 
 export default function TreesPage() {
-  const { state } = useTrees()
+  const { state, isLoaded, unreadableTreeCount } = useTrees()
   const trees = getAllTrees(state)
 
   return (
@@ -15,11 +15,20 @@ export default function TreesPage() {
         Your trees
       </h1>
       <p className="mt-2 text-sm text-slate-300/80">
-        Trees are kept in this browser tab only, so reloading the page clears
-        them. Download a tree to keep it.
+        Trees are saved in this browser, so they are still here after a reload.
+        They do not follow you to other browsers yet, so download a tree to keep
+        a copy.
       </p>
 
-      {trees.length === 0 ? (
+      {unreadableTreeCount > 0 && (
+        <p role="status" className="mt-4 text-sm text-red-300">
+          {unreadableTreeCount === 1
+            ? '1 saved tree could not be read and was left out.'
+            : `${unreadableTreeCount} saved trees could not be read and were left out.`}
+        </p>
+      )}
+
+      {!isLoaded ? null : trees.length === 0 ? (
         <p className="mt-8 text-sm text-slate-400">You have no trees yet.</p>
       ) : (
         <ul className="mt-8 space-y-2">

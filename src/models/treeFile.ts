@@ -28,8 +28,12 @@ const OLD_FILE_FORMAT_VERSION = 1
 
 // ---------- Saving ----------
 
-/** Turns a tree into the text of a JSON file the user can download. */
-export function exportTreeToJson(tree: Tree): string {
+/**
+ * Turns a tree into the text of a JSON file. The text is spread over lines
+ * so a person can read it. Saving inside the browser asks for no indent,
+ * to take less room.
+ */
+export function exportTreeToJson(tree: Tree, indent = 2): string {
   const file = {
     app: FILE_APP_NAME,
     formatVersion: FILE_FORMAT_VERSION,
@@ -44,7 +48,7 @@ export function exportTreeToJson(tree: Tree): string {
     },
   }
 
-  return JSON.stringify(file, null, 2)
+  return JSON.stringify(file, null, indent)
 }
 
 // ---------- Loading ----------

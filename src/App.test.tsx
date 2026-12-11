@@ -5,8 +5,8 @@ import { renderRoute } from '@/test/renderRoute'
 const renderAt = renderRoute
 
 describe('routing', () => {
-  it('renders the landing page at /', () => {
-    renderAt('/')
+  it('renders the landing page at /', async () => {
+    await renderAt('/')
     expect(
       screen.getByRole('heading', {
         name: /every thought has a place to grow/i,
@@ -18,8 +18,8 @@ describe('routing', () => {
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument()
   })
 
-  it('renders the not found page for unknown routes', () => {
-    renderAt('/does-not-exist')
+  it('renders the not found page for unknown routes', async () => {
+    await renderAt('/does-not-exist')
     expect(
       screen.getByRole('heading', { name: /page not found/i }),
     ).toBeInTheDocument()

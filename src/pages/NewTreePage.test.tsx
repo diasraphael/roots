@@ -5,7 +5,7 @@ import { exportTreeToJson } from '@/models/treeFile'
 import { createTree } from '@/models/treeOperations'
 import { renderRoute } from '@/test/renderRoute'
 
-function renderPage() {
+async function renderPage() {
   return renderRoute('/trees/new')
 }
 
@@ -24,8 +24,8 @@ function makeTreeFile() {
 }
 
 describe('NewTreePage', () => {
-  it('renders the form with sensible defaults', () => {
-    renderPage()
+  it('renders the form with sensible defaults', async () => {
+    await renderPage()
     expect(
       screen.getByRole('heading', { name: /plant a new tree/i }),
     ).toBeInTheDocument()
@@ -35,8 +35,8 @@ describe('NewTreePage', () => {
     expect(screen.getByRole('radio', { name: 'Gold' })).toBeChecked()
   })
 
-  it('shows the template option as not available yet', () => {
-    renderPage()
+  it('shows the template option as not available yet', async () => {
+    await renderPage()
     expect(
       screen.getByRole('radio', { name: /from a template/i }),
     ).toBeDisabled()
@@ -44,7 +44,7 @@ describe('NewTreePage', () => {
 
   it('lets the user choose a glow color', async () => {
     const user = userEvent.setup()
-    renderPage()
+    await renderPage()
     await user.click(screen.getByRole('radio', { name: 'Pink' }))
     expect(screen.getByRole('radio', { name: 'Pink' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Gold' })).not.toBeChecked()
@@ -52,7 +52,7 @@ describe('NewTreePage', () => {
 
   it('shows errors and blocks submit when required fields are empty', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     await user.clear(screen.getByLabelText(/tree name/i))
     await user.clear(screen.getByLabelText(/center label/i))
     await user.click(screen.getByRole('button', { name: /create tree/i }))
@@ -67,7 +67,7 @@ describe('NewTreePage', () => {
 
   it('creates the tree and opens it on the canvas', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     await user.click(screen.getByRole('button', { name: /create tree/i }))
 
     expect(router.state.location.pathname).toMatch(/^\/trees\/.+/)
@@ -79,7 +79,7 @@ describe('NewTreePage', () => {
 
   it('closes and cancels back to the landing page', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     expect(screen.getByRole('link', { name: 'Close' })).toHaveAttribute(
       'href',
       '/',
@@ -96,7 +96,7 @@ describe('NewTreePage import', () => {
 
   it('asks for a file instead of the name fields', async () => {
     const user = userEvent.setup()
-    renderPage()
+    await renderPage()
     await chooseImport(user)
 
     expect(screen.getByLabelText(/tree file/i)).toBeInTheDocument()
@@ -108,7 +108,7 @@ describe('NewTreePage import', () => {
 
   it('shows an error when no file is chosen', async () => {
     const user = userEvent.setup()
-    renderPage()
+    await renderPage()
     await chooseImport(user)
     await user.click(screen.getByRole('button', { name: /import tree/i }))
 
@@ -119,7 +119,7 @@ describe('NewTreePage import', () => {
 
   it('shows what is wrong with a bad file', async () => {
     const user = userEvent.setup()
-    renderPage()
+    await renderPage()
     await chooseImport(user)
     await user.upload(
       screen.getByLabelText(/tree file/i),
@@ -134,7 +134,7 @@ describe('NewTreePage import', () => {
 
   it('opens an imported tree on the canvas', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     const savedTree = createTree({
       id: 'old',
       name: 'Imported Universe',
@@ -160,7 +160,7 @@ describe('NewTreePage import', () => {
 
   it('forgets the chosen file when you switch to another start option', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     await chooseImport(user)
     await user.upload(screen.getByLabelText(/tree file/i), makeTreeFile())
 
@@ -176,7 +176,7 @@ describe('NewTreePage import', () => {
 
   it('creates only one tree when the button is clicked twice', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     await chooseImport(user)
     await user.upload(screen.getByLabelText(/tree file/i), makeTreeFile())
 
@@ -191,7 +191,7 @@ describe('NewTreePage import', () => {
 
   it('shows an error when the file cannot be read', async () => {
     const user = userEvent.setup()
-    const router = renderPage()
+    const router = await renderPage()
     await chooseImport(user)
     const unreadableFile = makeTreeFile()
     Object.defineProperty(unreadableFile, 'text', {
