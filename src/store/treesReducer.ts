@@ -5,6 +5,7 @@ import {
   copyCollapsedStates,
   deleteNode,
   renameNode,
+  setFirstQuestion,
   toggleNodeCollapsed,
   type NewNodeDetails,
 } from '@/models/treeOperations'
@@ -34,6 +35,7 @@ export const emptyTreesState: TreesState = {
 export type TreesAction =
   | { type: 'treeCreated'; tree: Tree }
   | { type: 'treeDeleted'; treeId: string }
+  | { type: 'firstQuestionSet'; treeId: string; question: string }
   | {
       type: 'nodeAdded'
       treeId: string
@@ -77,6 +79,11 @@ export function treesReducer(
         historiesByTreeId: remainingHistories,
       }
     }
+
+    case 'firstQuestionSet':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        setFirstQuestion(tree, action.question),
+      )
 
     case 'nodeAdded':
       return recordTreeChange(state, action.treeId, (tree) =>

@@ -121,6 +121,13 @@ export function addChildNode(
   }
 }
 
+/** Sets the question shown under the center. An empty text clears it. */
+export function setFirstQuestion(tree: Tree, question: string): Tree {
+  if (question === tree.firstQuestion) return tree
+
+  return { ...tree, firstQuestion: question }
+}
+
 export function renameNode(tree: Tree, nodeId: string, title: string): Tree {
   return updateNode(tree, nodeId, { title })
 }

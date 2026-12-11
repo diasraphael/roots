@@ -1,15 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { routes } from '@/router'
+import { exportTreeToJson } from '@/models/treeFile'
+import { createTree } from '@/models/treeOperations'
+import { renderRoute } from '@/test/renderRoute'
 
 function renderPage() {
-  const router = createMemoryRouter(routes, {
-    initialEntries: ['/trees/new'],
-  })
-  render(<RouterProvider router={router} />)
-  return router
+  return renderRoute('/trees/new')
 }
 
 describe('NewTreePage', () => {
@@ -24,21 +21,24 @@ describe('NewTreePage', () => {
     expect(screen.getByRole('radio', { name: 'Gold' })).toBeChecked()
   })
 
-  it('lets the user choose a start option and glow', async () => {
-    const user = userEvent.setup()
+  it('shows the template option as not available yet', () => {
     renderPage()
-    await user.click(screen.getByRole('radio', { name: /from a template/i }))
-    await user.click(screen.getByRole('radio', { name: 'Pink' }))
     expect(
       screen.getByRole('radio', { name: /from a template/i }),
-    ).toBeChecked()
+    ).toBeDisabled()
+  })
+
+  it('lets the user choose a glow color', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('radio', { name: 'Pink' }))
     expect(screen.getByRole('radio', { name: 'Pink' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Gold' })).not.toBeChecked()
   })
 
   it('shows errors and blocks submit when required fields are empty', async () => {
     const user = userEvent.setup()
-    renderPage()
+    const router = renderPage()
     await user.clear(screen.getByLabelText(/tree name/i))
     await user.clear(screen.getByLabelText(/center label/i))
     await user.click(screen.getByRole('button', { name: /create tree/i }))
@@ -48,13 +48,19 @@ describe('NewTreePage', () => {
       'aria-invalid',
       'true',
     )
+    expect(router.state.location.pathname).toBe('/trees/new')
   })
 
-  it('confirms when the form is valid', async () => {
+  it('creates the tree and opens it on the canvas', async () => {
     const user = userEvent.setup()
-    renderPage()
+    const router = renderPage()
     await user.click(screen.getByRole('button', { name: /create tree/i }))
-    expect(screen.getByRole('status')).toHaveTextContent(/my life universe/i)
+
+    expect(router.state.location.pathname).toMatch(/^\/trees\/.+/)
+    expect(router.state.location.pathname).not.toBe('/trees/new')
+    expect(
+      screen.getByRole('heading', { name: 'My Life Universe' }),
+    ).toBeInTheDocument()
   })
 
   it('closes and cancels back to the landing page', async () => {
@@ -66,5 +72,75 @@ describe('NewTreePage', () => {
     )
     await user.click(screen.getByRole('link', { name: 'Cancel' }))
     expect(router.state.location.pathname).toBe('/')
+  })
+})
+
+describe('NewTreePage import', () => {
+  async function chooseImport(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('radio', { name: /import/i }))
+  }
+
+  it('asks for a file instead of the name fields', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await chooseImport(user)
+
+    expect(screen.getByLabelText(/tree file/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/tree name/i)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /import tree/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an error when no file is chosen', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await chooseImport(user)
+    await user.click(screen.getByRole('button', { name: /import tree/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /choose a roots tree file/i,
+    )
+  })
+
+  it('shows what is wrong with a bad file', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await chooseImport(user)
+    await user.upload(
+      screen.getByLabelText(/tree file/i),
+      new File(['not json'], 'tree.json', { type: 'application/json' }),
+    )
+    await user.click(screen.getByRole('button', { name: /import tree/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /not valid JSON/i,
+    )
+  })
+
+  it('opens an imported tree on the canvas', async () => {
+    const user = userEvent.setup()
+    const router = renderPage()
+    const savedTree = createTree({
+      id: 'old',
+      name: 'Imported Universe',
+      centerLabel: 'Me',
+      firstQuestion: '',
+      glowColorId: 'blue',
+    })
+
+    await chooseImport(user)
+    await user.upload(
+      screen.getByLabelText(/tree file/i),
+      new File([exportTreeToJson(savedTree)], 'tree.json', {
+        type: 'application/json',
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: /import tree/i }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Imported Universe' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toMatch(/^\/trees\/.+/)
   })
 })

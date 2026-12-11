@@ -181,4 +181,15 @@ describe('treesReducer', () => {
     expect(next).toBe(state)
     expect(next.treeIds).toEqual(['a'])
   })
+
+  it('sets the first question and lets it be undone', () => {
+    let state = applyActions(
+      { type: 'treeCreated', tree: makeTree('a') },
+      { type: 'firstQuestionSet', treeId: 'a', question: 'Who am I?' },
+    )
+    expect(findTree(state, 'a')!.firstQuestion).toBe('Who am I?')
+
+    state = treesReducer(state, { type: 'undone', treeId: 'a' })
+    expect(findTree(state, 'a')!.firstQuestion).toBe('')
+  })
 })

@@ -1,12 +1,23 @@
 /** The ways a new tree can begin, shown as cards in the form. */
 export const startOptions = [
-  { id: 'blank', title: 'Blank tree', description: 'Just you at the center' },
+  {
+    id: 'blank',
+    title: 'Blank tree',
+    description: 'Just you at the center',
+    isDisabled: false,
+  },
   {
     id: 'template',
     title: 'From a template',
-    description: 'Guided first branches',
+    description: 'Coming soon',
+    isDisabled: true,
   },
-  { id: 'import', title: 'Import', description: 'From a file' },
+  {
+    id: 'import',
+    title: 'Import',
+    description: 'From a file',
+    isDisabled: false,
+  },
 ]
 
 export type GlowColor = {

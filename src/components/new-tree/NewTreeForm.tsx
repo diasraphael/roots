@@ -1,22 +1,32 @@
 import { useState, type FormEvent } from 'react'
 import { Sparkle } from 'lucide-react'
 import Button from '@/components/Button'
+import FileField from '@/components/forms/FileField'
 import GlowPicker from '@/components/forms/GlowPicker'
 import RadioCards from '@/components/forms/RadioCards'
 import TextField from '@/components/forms/TextField'
 import { glowColors, startOptions } from '@/data/newTree'
+import type { Tree } from '@/models/tree'
+import { loadTreeFromJson } from '@/models/treeFile'
+import { createTree } from '@/models/treeOperations'
+import { createId } from '@/utils/createId'
 
 const DEFAULT_TREE_NAME = 'My Life Universe'
 const DEFAULT_CENTER_LABEL = 'Me'
 const DEFAULT_FIRST_QUESTION = 'Who am I, and what is my purpose in life?'
 const CENTER_LABEL_MAX_LENGTH = 24
+const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024
 
 type FormErrors = {
   treeName?: string
   centerLabel?: string
+  importFile?: string
 }
 
-function findFormErrors(treeName: string, centerLabel: string): FormErrors {
+function findBlankTreeErrors(
+  treeName: string,
+  centerLabel: string,
+): FormErrors {
   const errors: FormErrors = {}
 
   if (treeName.trim() === '') {
@@ -30,28 +40,65 @@ function findFormErrors(treeName: string, centerLabel: string): FormErrors {
 }
 
 type NewTreeFormProps = {
-  /** Called with the tree's name once the form is submitted and valid. */
-  onTreePlanted: (treeName: string) => void
+  /** Called with the new tree once the form is submitted and valid. */
+  onTreeReady: (tree: Tree) => void
 }
 
-export default function NewTreeForm({ onTreePlanted }: NewTreeFormProps) {
+export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
   const [treeName, setTreeName] = useState(DEFAULT_TREE_NAME)
   const [centerLabel, setCenterLabel] = useState(DEFAULT_CENTER_LABEL)
   const [firstQuestion, setFirstQuestion] = useState(DEFAULT_FIRST_QUESTION)
   const [startOptionId, setStartOptionId] = useState(startOptions[0].id)
   const [glowColorId, setGlowColorId] = useState(glowColors[0].id)
+  const [fileToImport, setFileToImport] = useState<File | null>(null)
   const [errors, setErrors] = useState<FormErrors>({})
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const isImporting = startOptionId === 'import'
+
+  function createBlankTree() {
+    const foundErrors = findBlankTreeErrors(treeName, centerLabel)
+    setErrors(foundErrors)
+    if (foundErrors.treeName || foundErrors.centerLabel) return
+
+    onTreeReady(
+      createTree({
+        id: createId(),
+        name: treeName.trim(),
+        centerLabel: centerLabel.trim(),
+        firstQuestion: firstQuestion.trim(),
+        glowColorId,
+      }),
+    )
+  }
+
+  async function importTreeFromFile() {
+    if (!fileToImport) {
+      setErrors({ importFile: 'Choose a Roots tree file to import.' })
+      return
+    }
+    if (fileToImport.size > MAX_IMPORT_FILE_BYTES) {
+      setErrors({ importFile: 'This file is too large. The limit is 5 MB.' })
+      return
+    }
+
+    const result = loadTreeFromJson(await fileToImport.text(), createId())
+    if (!result.ok) {
+      setErrors({ importFile: result.errorMessage })
+      return
+    }
+
+    setErrors({})
+    onTreeReady(result.tree)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // Stop the browser from reloading the page.
     event.preventDefault()
 
-    const foundErrors = findFormErrors(treeName, centerLabel)
-    setErrors(foundErrors)
-
-    const formIsValid = !foundErrors.treeName && !foundErrors.centerLabel
-    if (formIsValid) {
-      onTreePlanted(treeName.trim())
+    if (isImporting) {
+      await importTreeFromFile()
+    } else {
+      createBlankTree()
     }
   }
 
@@ -66,30 +113,42 @@ export default function NewTreeForm({ onTreePlanted }: NewTreeFormProps) {
         </p>
       </div>
 
-      <TextField
-        label="Tree name"
-        value={treeName}
-        onChange={(event) => setTreeName(event.target.value)}
-        error={errors.treeName}
-        autoComplete="off"
-        required
-      />
-      <TextField
-        label="Center label"
-        hint="Keep it short. The center is a label, not the topic. A tree can hold any number of questions."
-        value={centerLabel}
-        onChange={(event) => setCenterLabel(event.target.value)}
-        error={errors.centerLabel}
-        maxLength={CENTER_LABEL_MAX_LENGTH}
-        autoComplete="off"
-        required
-      />
-      <TextField
-        label="First question (optional)"
-        value={firstQuestion}
-        onChange={(event) => setFirstQuestion(event.target.value)}
-        autoComplete="off"
-      />
+      {isImporting ? (
+        <FileField
+          label="Tree file"
+          accept=".json,application/json"
+          hint="A .json file downloaded from Roots."
+          error={errors.importFile}
+          onFileChange={setFileToImport}
+        />
+      ) : (
+        <>
+          <TextField
+            label="Tree name"
+            value={treeName}
+            onChange={(event) => setTreeName(event.target.value)}
+            error={errors.treeName}
+            autoComplete="off"
+            required
+          />
+          <TextField
+            label="Center label"
+            hint="Keep it short. The center is a label, not the topic. A tree can hold any number of questions."
+            value={centerLabel}
+            onChange={(event) => setCenterLabel(event.target.value)}
+            error={errors.centerLabel}
+            maxLength={CENTER_LABEL_MAX_LENGTH}
+            autoComplete="off"
+            required
+          />
+          <TextField
+            label="First question (optional)"
+            value={firstQuestion}
+            onChange={(event) => setFirstQuestion(event.target.value)}
+            autoComplete="off"
+          />
+        </>
+      )}
 
       <RadioCards
         legend="Start from"
@@ -97,12 +156,14 @@ export default function NewTreeForm({ onTreePlanted }: NewTreeFormProps) {
         selectedId={startOptionId}
         onSelect={setStartOptionId}
       />
-      <GlowPicker
-        label="Glow"
-        colors={glowColors}
-        selectedId={glowColorId}
-        onSelect={setGlowColorId}
-      />
+      {!isImporting && (
+        <GlowPicker
+          label="Glow"
+          colors={glowColors}
+          selectedId={glowColorId}
+          onSelect={setGlowColorId}
+        />
+      )}
 
       <div className="flex justify-end gap-3 pt-2">
         <Button to="/" variant="secondary" className="px-5">
@@ -112,7 +173,7 @@ export default function NewTreeForm({ onTreePlanted }: NewTreeFormProps) {
           type="submit"
           icon={<Sparkle className="size-3" fill="currentColor" aria-hidden />}
         >
-          Create tree
+          {isImporting ? 'Import tree' : 'Create tree'}
         </Button>
       </div>
     </form>
