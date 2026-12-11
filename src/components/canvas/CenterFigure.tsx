@@ -21,16 +21,19 @@ export default function CenterFigure({
 
   return (
     <div className="flex flex-col items-center">
-      <div
-        className="halo-breathe grid size-52 place-items-center"
-        // A soft halo in the tree's glow color, fading to nothing at the edge.
-        style={{
-          background: `radial-gradient(circle, ${glowColor}33 0%, transparent 65%)`,
-        }}
-      >
+      <div className="relative grid size-52 place-items-center">
+        {/* A soft halo in the tree's glow color, fading to nothing at the edge.
+            It is a layer of its own, so only the glow breathes, not the figure. */}
+        <div
+          className="halo-breathe absolute inset-0"
+          style={{
+            background: `radial-gradient(circle, ${glowColor}33 0%, transparent 65%)`,
+          }}
+          aria-hidden="true"
+        />
         <svg
           viewBox="20 20 160 160"
-          className="size-44"
+          className="relative size-44"
           role="img"
           aria-label={`${label}, at the center of the tree`}
         >
