@@ -52,7 +52,7 @@ export default function NodeCard({
         aria-label={node.title}
         title={`${kind.label}: click to edit`}
         className={cn(
-          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-white backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
+          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-white backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
           isFirstQuestion ? 'w-56' : isBranch ? 'w-fit max-w-52' : 'w-40',
         )}
         style={{
@@ -97,7 +97,7 @@ export default function NodeCard({
               ? `Show the ${hiddenCount} hidden under ${node.title}`
               : `Hide everything under ${node.title}`
           }
-          className="absolute top-full left-1/2 flex h-5 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border border-white/20 bg-night-900 px-2 text-[10px] font-semibold text-slate-200 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+          className="absolute top-full left-1/2 flex h-5 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border border-white/20 bg-night-900 px-2 text-[10px] font-semibold text-slate-200 hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
         >
           {node.isCollapsed ? hiddenCount : node.childIds.length}
           {node.isCollapsed ? (

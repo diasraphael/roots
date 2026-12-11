@@ -23,9 +23,9 @@ export default function CenterFigure({
     <div className="flex flex-col items-center">
       <div className="relative grid size-52 place-items-center">
         {/* A soft halo in the tree's glow color, fading to nothing at the edge.
-            It is a layer of its own, so only the glow breathes, not the figure. */}
+         */}
         <div
-          className="halo-breathe absolute inset-0"
+          className="absolute inset-0"
           style={{
             background: `radial-gradient(circle, ${glowColor}33 0%, transparent 65%)`,
           }}

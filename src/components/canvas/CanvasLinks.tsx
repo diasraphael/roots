@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { getBranchColor } from '@/data/branchColors'
 import { getPointOnRing, type PlacedNode } from '@/models/treeLayout'
 
@@ -45,6 +45,11 @@ function makeLinkPath(parent: PlacedNode, child: PlacedNode): string {
 /** The glowing lines that join every visible thought to the one it grew from. */
 export default function CanvasLinks({ placedNodes }: CanvasLinksProps) {
   const glowFilterId = useId()
+  // Links draw themselves out as thoughts are added. The ones there when the
+  // tree opens just appear, since drawing a big tree all at once is slow.
+  const [openingIds] = useState(
+    () => new Set(placedNodes.map(({ node }) => node.id)),
+  )
   const placedNodesById = new Map(
     placedNodes.map((placedNode) => [placedNode.node.id, placedNode]),
   )
@@ -77,7 +82,7 @@ export default function CanvasLinks({ placedNodes }: CanvasLinksProps) {
             fill="none"
             stroke={color}
             strokeLinecap="round"
-            className="link-draw"
+            className={openingIds.has(child.node.id) ? undefined : 'link-draw'}
           >
             {/* A wide blurred copy underneath makes the line glow. */}
             <path

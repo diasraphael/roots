@@ -6,7 +6,7 @@ type FirstQuestionPillProps = {
 }
 
 const pillClasses =
-  'inline-flex max-w-md items-center justify-center gap-2 rounded-xl border border-dashed border-gold-300/40 bg-night-900 px-5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-gold-300/70 hover:bg-night-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'inline-flex max-w-md items-center justify-center gap-2 rounded-xl border border-dashed border-gold-300/40 bg-night-900 px-5 py-2 text-xs font-medium text-slate-200 hover:border-gold-300/70 hover:bg-night-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
 
 /**
  * Invites you to ask your first question. Once it is asked, the question

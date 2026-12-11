@@ -146,7 +146,7 @@ export default function Dropdown<Value extends string>({
         }
         onClick={() => (isOpen ? setIsOpen(false) : open())}
         onKeyDown={handleKeyDown}
-        className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-night-800 px-2.5 py-1.5 text-left text-xs text-white transition-colors hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+        className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-night-800 px-2.5 py-1.5 text-left text-xs text-white hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
       >
         {SelectedIcon && (
           <SelectedIcon

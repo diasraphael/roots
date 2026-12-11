@@ -215,11 +215,20 @@ describe('TreePage', () => {
     fireEvent.wheel(document.body, { ctrlKey: true, deltaY: -20 })
     expect(toolbar).toHaveTextContent('122%')
 
-    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: 40 })
-    expect(toolbar).toHaveTextContent('82%')
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: 20 })
+    expect(toolbar).toHaveTextContent('100%')
 
     fireEvent.wheel(document.body, { deltaY: 40 })
-    expect(toolbar).toHaveTextContent('82%')
+    expect(toolbar).toHaveTextContent('100%')
+  })
+
+  it('zooms only a little for each notch of a mouse wheel', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    // A mouse wheel sends one big amount per notch.
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: -100 })
+    expect(screen.getByRole('toolbar')).toHaveTextContent('122%')
   })
 
   it('stops zooming at the limits', async () => {

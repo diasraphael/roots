@@ -19,7 +19,7 @@ export default function FirstQuestionSuggestions({
             <button
               type="button"
               onClick={() => onPick(suggestion)}
-              className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:border-white/20 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+              className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:border-white/20 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
             >
               {suggestion}
             </button>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { glowColors } from '@/data/newTree'
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
@@ -67,16 +67,6 @@ export default function TreeCanvas({
 
   const scaledWidth = canvasSize.width * zoom
   const scaledHeight = canvasSize.height * zoom
-
-  // When the canvas changes size, scroll so the center is in the middle of the screen.
-  useLayoutEffect(() => {
-    const scrollArea = scrollAreaRef.current
-    if (!scrollArea) return
-    scrollArea.scrollLeft =
-      (scrollArea.scrollWidth - scrollArea.clientWidth) / 2
-    scrollArea.scrollTop =
-      (scrollArea.scrollHeight - scrollArea.clientHeight) / 2
-  }, [scaledWidth, scaledHeight, scrollAreaRef])
 
   return (
     <main className="absolute inset-0 isolate">
