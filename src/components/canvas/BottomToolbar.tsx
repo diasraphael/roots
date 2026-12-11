@@ -9,14 +9,17 @@ import {
 import Button from '@/components/Button'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
-import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
+
+type BottomToolbarProps = {
+  onAddBranch: () => void
+}
 
 /**
  * The tools along the bottom of the canvas. Zoom, fit and the map arrive
- * with canvas navigation, and "Add branch" arrives with branches.
+ * with canvas navigation.
  */
-export default function BottomToolbar() {
+export default function BottomToolbar({ onAddBranch }: BottomToolbarProps) {
   const iconClasses = 'size-4'
 
   return (
@@ -45,15 +48,13 @@ export default function BottomToolbar() {
         isComingSoon
       />
 
-      <ComingSoonHint label="Add branch" className="mx-1 inline-flex">
-        <Button
-          disabled
-          icon={<GitBranch className="size-3.5" aria-hidden />}
-          className="pointer-events-none whitespace-nowrap disabled:opacity-50"
-        >
-          Add branch
-        </Button>
-      </ComingSoonHint>
+      <Button
+        onClick={onAddBranch}
+        icon={<GitBranch className="size-3.5" aria-hidden />}
+        className="mx-1 whitespace-nowrap"
+      >
+        Add branch
+      </Button>
 
       <CanvasIconButton
         label="Center the tree"

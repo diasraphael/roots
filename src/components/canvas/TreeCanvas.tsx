@@ -1,0 +1,149 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { glowColors } from '@/data/newTree'
+import type { ChildNodeKind, Tree } from '@/models/tree'
+import { layoutTree } from '@/models/treeLayout'
+import { getDescendantIds } from '@/models/treeOperations'
+import CanvasLinks from './CanvasLinks'
+import CenterFigure from './CenterFigure'
+import FirstQuestionPill from './FirstQuestionPill'
+import FirstQuestionSuggestions from './FirstQuestionSuggestions'
+import GhostBranches from './GhostBranches'
+import NodeEditor from './NodeEditor'
+import NodePill from './NodePill'
+
+type TreeCanvasProps = {
+  tree: Tree
+  /** The thought being edited, if any. */
+  editingNodeId: string | null
+  onStartEditing: (nodeId: string) => void
+  onStopEditing: () => void
+  onAddThought: (parentId: string) => void
+  onRenameNode: (nodeId: string, title: string) => void
+  onChangeKind: (nodeId: string, kind: ChildNodeKind) => void
+  onToggleCollapsed: (nodeId: string) => void
+  onDeleteNode: (nodeId: string) => void
+  onFirstQuestionChange: (question: string) => void
+}
+
+/** Half the height of the center's glow, which is the figure's reach. */
+const CENTER_FIGURE_RADIUS = 144
+/** Room beyond the outer ring for the widest pill and its buttons. */
+const SIDE_MARGIN = 220
+/** Room beyond the outer ring, above and below, for a pill's height. */
+const TOP_AND_BOTTOM_MARGIN = 60
+/** Even a tree with no thoughts needs room for the figure and its question. */
+const MIN_HALF_HEIGHT = 270
+
+/**
+ * Everything on the canvas: the center, and every thought around it.
+ * The tree can be bigger than the screen, so the canvas scrolls.
+ */
+export default function TreeCanvas({
+  tree,
+  editingNodeId,
+  onStartEditing,
+  onStopEditing,
+  onAddThought,
+  onRenameNode,
+  onChangeKind,
+  onToggleCollapsed,
+  onDeleteNode,
+  onFirstQuestionChange,
+}: TreeCanvasProps) {
+  const { placedNodes, outerRadius } = useMemo(() => layoutTree(tree), [tree])
+  const scrollAreaRef = useRef<HTMLDivElement>(null)
+
+  const glowColor = (
+    glowColors.find((color) => color.id === tree.glowColorId) ?? glowColors[0]
+  ).hex
+
+  const centerNode = tree.nodesById[tree.centerNodeId]
+  const thoughtCount = Object.keys(tree.nodesById).length - 1
+  const hasThoughts = thoughtCount > 0
+
+  const width = 2 * (outerRadius + SIDE_MARGIN)
+  const height =
+    2 * Math.max(outerRadius + TOP_AND_BOTTOM_MARGIN, MIN_HALF_HEIGHT)
+
+  // When the canvas grows, scroll so the center stays in the middle of the screen.
+  useLayoutEffect(() => {
+    const scrollArea = scrollAreaRef.current
+    if (!scrollArea) return
+    scrollArea.scrollLeft =
+      (scrollArea.scrollWidth - scrollArea.clientWidth) / 2
+    scrollArea.scrollTop =
+      (scrollArea.scrollHeight - scrollArea.clientHeight) / 2
+  }, [width, height])
+
+  return (
+    <main className="absolute inset-0 isolate">
+      {!hasThoughts && <GhostBranches />}
+
+      <div
+        ref={scrollAreaRef}
+        className="absolute inset-0 flex overflow-auto scroll-px-28 scroll-pt-24 scroll-pb-24 px-4 pt-20 pb-20 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin]"
+      >
+        {/* `m-auto` centers a canvas that fits, and lets a big one scroll. */}
+        <div className="relative m-auto shrink-0" style={{ width, height }}>
+          <CanvasLinks placedNodes={placedNodes} />
+
+          {/* The center sits on the middle of the canvas, where (0, 0) is. */}
+          <div
+            className="absolute left-1/2 z-10 flex w-72 -translate-x-1/2 flex-col items-center gap-4"
+            style={{ top: `calc(50% - ${CENTER_FIGURE_RADIUS}px)` }}
+          >
+            <CenterFigure label={centerNode.title} glowColor={glowColor} />
+            <FirstQuestionPill
+              question={tree.firstQuestion}
+              onQuestionChange={onFirstQuestionChange}
+            />
+          </div>
+
+          {/* Thoughts are placed from the middle of the canvas, like the links. */}
+          <div className="absolute top-1/2 left-1/2">
+            {placedNodes
+              .filter(({ node }) => node.id !== tree.centerNodeId)
+              .map((placedNode) =>
+                placedNode.node.id === editingNodeId ? (
+                  <NodeEditor
+                    key={placedNode.node.id}
+                    placedNode={placedNode}
+                    onRename={(title) =>
+                      onRenameNode(placedNode.node.id, title)
+                    }
+                    onChangeKind={(kind) =>
+                      onChangeKind(placedNode.node.id, kind)
+                    }
+                    onDelete={() => onDeleteNode(placedNode.node.id)}
+                    onClose={onStopEditing}
+                  />
+                ) : (
+                  <NodePill
+                    key={placedNode.node.id}
+                    placedNode={placedNode}
+                    hiddenCount={
+                      placedNode.node.isCollapsed
+                        ? getDescendantIds(tree, placedNode.node.id).length
+                        : 0
+                    }
+                    onEdit={() => onStartEditing(placedNode.node.id)}
+                    onAddThought={() => onAddThought(placedNode.node.id)}
+                    onToggleCollapsed={() =>
+                      onToggleCollapsed(placedNode.node.id)
+                    }
+                  />
+                ),
+              )}
+          </div>
+        </div>
+      </div>
+
+      {/* Pinned near the bottom, so the figure does not move when it goes away. */}
+      {!hasThoughts && tree.firstQuestion === '' && (
+        <div className="absolute inset-x-4 bottom-20 flex justify-center">
+          <FirstQuestionSuggestions onPick={onFirstQuestionChange} />
+        </div>
+      )}
+    </main>
+  )
+}

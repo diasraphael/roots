@@ -1,0 +1,255 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { plantTree, type User } from '@/test/plantTree'
+
+/** Adds a branch under the center and types its name, like a person would. */
+async function addBranch(user: User, name: string) {
+  await user.click(screen.getByRole('button', { name: 'Add branch' }))
+  await user.keyboard(`${name}{Enter}`)
+}
+
+/** Adds a thought under another one and types its text. */
+async function addThoughtUnder(user: User, parentTitle: string, text: string) {
+  await user.click(
+    screen.getByRole('button', { name: `Add a thought under ${parentTitle}` }),
+  )
+  await user.keyboard(`${text}{Enter}`)
+}
+
+function getThought(title: string) {
+  return screen.getByRole('button', { name: title })
+}
+
+describe('thoughts on the canvas', () => {
+  it('adds a branch and lets you name it straight away', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    await user.click(screen.getByRole('button', { name: 'Add branch' }))
+
+    const textBox = screen.getByRole('textbox', { name: 'Thought text' })
+    expect(textBox).toHaveFocus()
+    expect(textBox).toHaveValue('New branch')
+
+    await user.keyboard('Career{Enter}')
+
+    expect(getThought('Career')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('textbox', { name: 'Thought text' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('adds as many branches as you like', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    for (let number = 1; number <= 12; number++) {
+      await addBranch(user, `Branch ${number}`)
+    }
+
+    for (let number = 1; number <= 12; number++) {
+      expect(getThought(`Branch ${number}`)).toBeInTheDocument()
+    }
+  })
+
+  it('adds thoughts under thoughts, at any depth', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    await addBranch(user, 'Career')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+    await addThoughtUnder(user, 'Why this job?', 'For the pay')
+    await addThoughtUnder(user, 'For the pay', 'Is it enough?')
+    await addThoughtUnder(user, 'Why this job?', 'For the people')
+
+    for (const title of [
+      'Career',
+      'Why this job?',
+      'For the pay',
+      'Is it enough?',
+      'For the people',
+    ]) {
+      expect(getThought(title)).toBeInTheDocument()
+    }
+  })
+
+  it('starts a new thought as the kind that usually follows its parent', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Add a thought under Career' }),
+    )
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'New question',
+    )
+    await user.keyboard('{Enter}')
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Add a thought under New question',
+      }),
+    )
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'New answer',
+    )
+  })
+
+  it('renames a thought when you press Enter', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work{Enter}')
+
+    expect(getThought('Work')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Career' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the old text when you press Escape', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work{Escape}')
+
+    expect(getThought('Career')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('textbox', { name: 'Thought text' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the old text when you clear it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('{Backspace}{Enter}')
+
+    expect(getThought('Career')).toBeInTheDocument()
+  })
+
+  it('saves the text when you click somewhere else', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work')
+    await user.click(screen.getByRole('main'))
+
+    expect(getThought('Work')).toBeInTheDocument()
+  })
+
+  it('changes the kind of a thought', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Kind of thought' }),
+      'Goal',
+    )
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(getThought('Career')).toHaveAttribute('title', 'Goal: click to edit')
+  })
+
+  it('deletes a thought together with everything under it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: /delete this thought/i }),
+    )
+
+    expect(
+      screen.queryByRole('button', { name: 'Career' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Why this job?' }),
+    ).not.toBeInTheDocument()
+    expect(getThought('Health')).toBeInTheDocument()
+  })
+
+  it('hides and shows what is under a thought', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+    await addThoughtUnder(user, 'Why this job?', 'For the pay')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    expect(
+      screen.queryByRole('button', { name: 'Why this job?' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'For the pay' }),
+    ).not.toBeInTheDocument()
+    const showButton = screen.getByRole('button', {
+      name: 'Show the 2 hidden under Career',
+    })
+    expect(showButton).toHaveTextContent('2')
+
+    await user.click(showButton)
+
+    expect(getThought('Why this job?')).toBeInTheDocument()
+    expect(getThought('For the pay')).toBeInTheDocument()
+  })
+
+  it('opens a hidden thought when you add something under it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    await addThoughtUnder(user, 'Career', 'What next?')
+
+    expect(getThought('Why this job?')).toBeInTheDocument()
+    expect(getThought('What next?')).toBeInTheDocument()
+  })
+
+  it('undoes and redoes adding a thought', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    // The first undo reverts the rename, the second the adding.
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(
+      screen.queryByRole('button', { name: /career|new branch/i }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Redo' }))
+    expect(getThought('New branch')).toBeInTheDocument()
+  })
+
+  it('shows the thoughts of a tree inside the canvas area', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const canvas = screen.getByRole('main')
+    expect(within(canvas).getByRole('button', { name: 'Career' })).toBeVisible()
+  })
+})

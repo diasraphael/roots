@@ -56,7 +56,7 @@ export default function CenterFigure({ label, glowColor }: CenterFigureProps) {
         </svg>
       </div>
       <p
-        className="-mt-6 font-serif text-xl font-semibold tracking-[0.3em] text-gold-200 uppercase"
+        className="-mt-6 rounded-md bg-night-950/90 px-2 font-serif text-xl font-semibold tracking-[0.3em] text-gold-200 uppercase"
         style={{ filter: `drop-shadow(0 0 8px ${glowColor}88)` }}
       >
         {label}
