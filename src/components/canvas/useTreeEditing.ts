@@ -16,7 +16,10 @@ export function useTreeEditing(tree: Tree) {
     const parent = findNode(tree, parentId)
     if (!parent) return
 
-    const kind = getKindOfNewThought(parent.kind)
+    // What grows out of the center or the first question is a branch.
+    const isTopLevel =
+      parentId === tree.centerNodeId || parentId === tree.firstQuestionNodeId
+    const kind = isTopLevel ? 'branch' : getKindOfNewThought(parent.kind)
     const newThought = {
       id: createId(),
       kind,
@@ -47,6 +50,11 @@ export function useTreeEditing(tree: Tree) {
       setEditingNodeId(null)
     },
     setFirstQuestion: (question: string) =>
-      dispatch({ type: 'firstQuestionSet', treeId, question }),
+      dispatch({
+        type: 'firstQuestionSet',
+        treeId,
+        question,
+        newNodeId: createId(),
+      }),
   }
 }

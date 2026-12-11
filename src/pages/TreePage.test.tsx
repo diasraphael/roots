@@ -57,7 +57,9 @@ describe('TreePage', () => {
       screen.getByRole('img', { name: /me, at the center/i }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /who am i, and what is my purpose/i }),
+      screen.getByRole('button', {
+        name: /^who am i, and what is my purpose/i,
+      }),
     ).toBeInTheDocument()
     expect(
       screen.queryByText(/not sure where to start/i),
@@ -79,11 +81,11 @@ describe('TreePage', () => {
     await plantTree(user, { firstQuestion: '' })
 
     await user.click(
-      screen.getByRole('button', { name: /what am i afraid of/i }),
+      screen.getByRole('button', { name: /^what am i afraid of/i }),
     )
 
     expect(
-      screen.getByRole('button', { name: /what am i afraid of/i }),
+      screen.getByRole('button', { name: /^what am i afraid of/i }),
     ).toBeInTheDocument()
     expect(
       screen.queryByText(/not sure where to start/i),
@@ -130,7 +132,7 @@ describe('TreePage', () => {
     expect(redo).toBeDisabled()
 
     await user.click(
-      screen.getByRole('button', { name: /what do i want next year/i }),
+      screen.getByRole('button', { name: /^what do i want next year/i }),
     )
     expect(undo).toBeEnabled()
 
@@ -142,7 +144,7 @@ describe('TreePage', () => {
 
     await user.click(redo)
     expect(
-      screen.getByRole('button', { name: /what do i want next year/i }),
+      screen.getByRole('button', { name: /^what do i want next year/i }),
     ).toBeInTheDocument()
   })
 

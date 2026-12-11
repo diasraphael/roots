@@ -10,7 +10,13 @@ const branchColors = [
   '#a46bf2',
 ]
 
-/** The color for the branch at this position. Colors repeat after the last. */
+/**
+ * The color for the branch with this number. Colors repeat after the last.
+ * A negative number counts back from the end of the list.
+ */
 export function getBranchColor(branchIndex: number): string {
-  return branchColors[branchIndex % branchColors.length]
+  const position =
+    ((branchIndex % branchColors.length) + branchColors.length) %
+    branchColors.length
+  return branchColors[position]
 }

@@ -7,7 +7,11 @@ import { getNode } from './treeOperations'
  * The layout is radial: the center is at (0, 0), its children sit on a ring
  * around it, their children on the next ring, and so on. Each node gets a
  * slice of the circle that is as wide as the number of visible leaves below
- * it (a leaf is a node with no visible children), so a branch with many thoughts gets more room than a branch with one.
+ * it (a leaf is a node with no visible children), so a branch with many
+ * thoughts gets more room than a branch with one.
+ *
+ * The first question is a node like any other: the first branch of the
+ * center, with the other branches growing out of it.
  */
 
 /** A node together with where it sits. Distances are in pixels. */
@@ -44,6 +48,12 @@ const RING_GAP = 230
 const MIN_DISTANCE_BETWEEN_NODES = 150
 
 const FULL_CIRCLE = Math.PI * 2
+/**
+ * The most a node's children spread out around it. Without this limit, the
+ * only branch of the center would send its children all the way round the
+ * circle, behind the center. The center itself may use the whole circle.
+ */
+const MAX_FAN_ANGLE = (Math.PI * 4) / 3
 /** The first top-level branch points straight up (y grows downwards). */
 const STRAIGHT_UP = -Math.PI / 2
 
@@ -97,13 +107,35 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
       toVisit.push({
         node: getNode(tree, childIds[index]),
         depth: visited.depth + 1,
-        // Children of the center start new branches. Deeper nodes join one.
-        branchIndex: visited.depth === 0 ? index : visited.branchIndex,
+        branchIndex: chooseBranchIndex(tree, visited, index),
       })
     }
   }
 
   return visibleNodes
+}
+
+/**
+ * Which top-level branch a child belongs to, as a number that picks its color.
+ * The children of the center and the children of the first question each
+ * start a branch of their own, and deeper nodes join the branch they grow from.
+ *
+ * Branches under the question count up from 1 (the question is 0). Branches
+ * straight from the center count down from -1. That way the two kinds do not
+ * share colors, and adding one kind never changes the colors of the other.
+ */
+function chooseBranchIndex(
+  tree: Tree,
+  parent: VisibleNode,
+  childPosition: number,
+): number | null {
+  if (parent.depth === 0) {
+    // The question, when there is one, is always the first child of the center.
+    const hasQuestion = tree.firstQuestionNodeId !== null
+    return hasQuestion && childPosition > 0 ? -childPosition : childPosition
+  }
+  if (parent.node.id === tree.firstQuestionNodeId) return childPosition + 1
+  return parent.branchIndex
 }
 
 /** For each node id, how many leaves are at or below it. A leaf counts as 1. */
@@ -139,10 +171,16 @@ function chooseAngles(
   for (const { node } of visibleNodes) {
     const { startAngle, endAngle } = slices[node.id]
     const childIds = getVisibleChildIds(node)
-    const widthPerLeaf = (endAngle - startAngle) / leavesBelow[node.id]
 
-    // Hand each child a slice of its parent's slice, in order.
-    let nextStartAngle = startAngle
+    // The children fan out around the node's own direction, so a limited
+    // fan is centered in the node's slice.
+    const sliceWidth = endAngle - startAngle
+    const isCenter = node.id === tree.centerNodeId
+    const fanWidth = isCenter ? sliceWidth : Math.min(sliceWidth, MAX_FAN_ANGLE)
+    const widthPerLeaf = fanWidth / leavesBelow[node.id]
+
+    // Hand each child a slice of the fan, in order.
+    let nextStartAngle = startAngle + (sliceWidth - fanWidth) / 2
     for (const childId of childIds) {
       const childEndAngle = nextStartAngle + widthPerLeaf * leavesBelow[childId]
       slices[childId] = { startAngle: nextStartAngle, endAngle: childEndAngle }

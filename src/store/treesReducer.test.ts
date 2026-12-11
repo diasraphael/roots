@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createTree } from '@/models/treeOperations'
+import { createTree, getFirstQuestionText } from '@/models/treeOperations'
 import {
   canRedoTree,
   canUndoTree,
@@ -185,11 +185,16 @@ describe('treesReducer', () => {
   it('sets the first question and lets it be undone', () => {
     let state = applyActions(
       { type: 'treeCreated', tree: makeTree('a') },
-      { type: 'firstQuestionSet', treeId: 'a', question: 'Who am I?' },
+      {
+        type: 'firstQuestionSet',
+        treeId: 'a',
+        question: 'Who am I?',
+        newNodeId: 'question-1',
+      },
     )
-    expect(findTree(state, 'a')!.firstQuestion).toBe('Who am I?')
+    expect(getFirstQuestionText(findTree(state, 'a')!)).toBe('Who am I?')
 
     state = treesReducer(state, { type: 'undone', treeId: 'a' })
-    expect(findTree(state, 'a')!.firstQuestion).toBe('')
+    expect(getFirstQuestionText(findTree(state, 'a')!)).toBe('')
   })
 })

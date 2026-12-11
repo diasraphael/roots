@@ -4,7 +4,11 @@ import {
   type Tree,
   type TreeNode,
 } from '@/models/tree'
-import { findNode, getDescendantIds } from '@/models/treeOperations'
+import {
+  findNode,
+  getDescendantIds,
+  setFirstQuestion,
+} from '@/models/treeOperations'
 
 /*
  * Saving a tree to a file, and loading one back.
@@ -15,7 +19,12 @@ import { findNode, getDescendantIds } from '@/models/treeOperations'
  */
 
 const FILE_APP_NAME = 'roots'
-const FILE_FORMAT_VERSION = 1
+/**
+ * Version 2 keeps the first question as a node of the tree. Version 1 kept it
+ * as plain text next to the tree, and is still read, then converted.
+ */
+const FILE_FORMAT_VERSION = 2
+const OLD_FILE_FORMAT_VERSION = 1
 
 // ---------- Saving ----------
 
@@ -29,7 +38,7 @@ export function exportTreeToJson(tree: Tree): string {
     tree: {
       name: tree.name,
       glowColorId: tree.glowColorId,
-      firstQuestion: tree.firstQuestion,
+      firstQuestionNodeId: tree.firstQuestionNodeId,
       centerNodeId: tree.centerNodeId,
       nodesById: tree.nodesById,
     },
@@ -75,7 +84,8 @@ function readTreeFile(fileText: string, newTreeId: string): Tree {
   if (!isPlainObject(file) || file.app !== FILE_APP_NAME) {
     throw new InvalidTreeFileError('This is not a Roots tree file.')
   }
-  if (file.formatVersion !== FILE_FORMAT_VERSION) {
+  const isOldFormat = file.formatVersion === OLD_FILE_FORMAT_VERSION
+  if (file.formatVersion !== FILE_FORMAT_VERSION && !isOldFormat) {
     throw new InvalidTreeFileError(
       `This file uses format version ${String(file.formatVersion)}, which this app cannot read.`,
     )
@@ -89,13 +99,32 @@ function readTreeFile(fileText: string, newTreeId: string): Tree {
     id: newTreeId,
     name: readText(treeData.name, 'the tree name'),
     glowColorId: readText(treeData.glowColorId, 'the glow color'),
-    firstQuestion: readText(treeData.firstQuestion, 'the first question'),
+    firstQuestionNodeId: isOldFormat
+      ? null
+      : readFirstQuestionNodeId(treeData.firstQuestionNodeId),
     centerNodeId: readText(treeData.centerNodeId, 'the center node id'),
     nodesById: readNodes(treeData.nodesById),
   }
 
   checkNodesFormOneTree(tree)
-  return tree
+
+  if (!isOldFormat) return tree
+
+  // An old file has the question as text, so turn it into a node.
+  const oldQuestion = readText(treeData.firstQuestion, 'the first question')
+  return setFirstQuestion(tree, oldQuestion, makeUnusedNodeId(tree, 'question'))
+}
+
+function readFirstQuestionNodeId(value: unknown): string | null {
+  if (value === null) return null
+  return readText(value, 'the first question id')
+}
+
+/** An id that no node in the tree uses yet. */
+function makeUnusedNodeId(tree: Tree, wantedId: string): string {
+  let id = wantedId
+  while (findNode(tree, id)) id = `${id}-new`
+  return id
 }
 
 /** Reads every node, keeping only the fields we know about. */
@@ -175,6 +204,8 @@ function checkNodesFormOneTree(tree: Tree): void {
     throw new InvalidTreeFileError('The tree has more than one center node.')
   }
 
+  checkFirstQuestion(tree, centerNode.id)
+
   const idsSeenAsChildren = new Set<string>()
   for (const node of nodes) {
     for (const childId of node.childIds) {
@@ -204,6 +235,24 @@ function checkNodesFormOneTree(tree: Tree): void {
   if (nodesReachableFromCenter !== nodes.length) {
     throw new InvalidTreeFileError(
       'Some nodes are not connected to the center.',
+    )
+  }
+}
+
+/** Checks that the first question, if there is one, hangs off the center. */
+function checkFirstQuestion(tree: Tree, centerNodeId: string): void {
+  if (tree.firstQuestionNodeId === null) return
+
+  const questionNode = findNode(tree, tree.firstQuestionNodeId)
+  if (!questionNode) {
+    throw new InvalidTreeFileError('The first question is missing.')
+  }
+  if (
+    questionNode.kind !== 'question' ||
+    questionNode.parentId !== centerNodeId
+  ) {
+    throw new InvalidTreeFileError(
+      'The first question is not set up as a question under the center.',
     )
   }
 }

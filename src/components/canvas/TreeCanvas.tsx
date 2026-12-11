@@ -3,6 +3,7 @@ import { glowColors } from '@/data/newTree'
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import { layoutTree } from '@/models/treeLayout'
 import { getDescendantIds } from '@/models/treeOperations'
+import AddThoughtButton from './AddThoughtButton'
 import CanvasLinks from './CanvasLinks'
 import CenterFigure from './CenterFigure'
 import FirstQuestionPill from './FirstQuestionPill'
@@ -58,8 +59,9 @@ export default function TreeCanvas({
   ).hex
 
   const centerNode = tree.nodesById[tree.centerNodeId]
-  const thoughtCount = Object.keys(tree.nodesById).length - 1
-  const hasThoughts = thoughtCount > 0
+  const hasFirstQuestion = tree.firstQuestionNodeId !== null
+  // The first question counts as a thought, so any node besides the center does.
+  const hasThoughts = placedNodes.length > 1
 
   const width = 2 * (outerRadius + SIDE_MARGIN)
   const height =
@@ -92,11 +94,20 @@ export default function TreeCanvas({
             className="absolute left-1/2 z-10 flex w-72 -translate-x-1/2 flex-col items-center gap-4"
             style={{ top: `calc(50% - ${CENTER_FIGURE_RADIUS}px)` }}
           >
-            <CenterFigure label={centerNode.title} glowColor={glowColor} />
-            <FirstQuestionPill
-              question={tree.firstQuestion}
-              onQuestionChange={onFirstQuestionChange}
+            <CenterFigure
+              label={centerNode.title}
+              glowColor={glowColor}
+              nameAction={
+                <AddThoughtButton
+                  label={`Add a branch from ${centerNode.title}`}
+                  onClick={() => onAddThought(tree.centerNodeId)}
+                />
+              }
             />
+            {/* Once asked, the question is the first branch, drawn like the others. */}
+            {!hasFirstQuestion && (
+              <FirstQuestionPill onQuestionChange={onFirstQuestionChange} />
+            )}
           </div>
 
           {/* Thoughts are placed from the middle of the canvas, like the links. */}
@@ -115,12 +126,18 @@ export default function TreeCanvas({
                       onChangeKind(placedNode.node.id, kind)
                     }
                     onDelete={() => onDeleteNode(placedNode.node.id)}
+                    isFirstQuestion={
+                      placedNode.node.id === tree.firstQuestionNodeId
+                    }
                     onClose={onStopEditing}
                   />
                 ) : (
                   <NodePill
                     key={placedNode.node.id}
                     placedNode={placedNode}
+                    isFirstQuestion={
+                      placedNode.node.id === tree.firstQuestionNodeId
+                    }
                     hiddenCount={
                       placedNode.node.isCollapsed
                         ? getDescendantIds(tree, placedNode.node.id).length
@@ -139,7 +156,7 @@ export default function TreeCanvas({
       </div>
 
       {/* Pinned near the bottom, so the figure does not move when it goes away. */}
-      {!hasThoughts && tree.firstQuestion === '' && (
+      {!hasThoughts && !hasFirstQuestion && (
         <div className="absolute inset-x-4 bottom-20 flex justify-center">
           <FirstQuestionSuggestions onPick={onFirstQuestionChange} />
         </div>

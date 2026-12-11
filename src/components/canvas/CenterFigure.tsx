@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import Figure from '@/components/mind-map/Figure'
 import { createMapIds } from '@/components/mind-map/ids'
 
@@ -7,10 +7,16 @@ type CenterFigureProps = {
   label: string
   /** Color of the soft glow behind the figure, like "#e9b44c". */
   glowColor: string
+  /** A button shown beside the name, like the one that adds a branch. */
+  nameAction?: ReactNode
 }
 
 /** The glowing figure at the middle of the canvas, with its name below. */
-export default function CenterFigure({ label, glowColor }: CenterFigureProps) {
+export default function CenterFigure({
+  label,
+  glowColor,
+  nameAction,
+}: CenterFigureProps) {
   const ids = createMapIds(useId())
 
   return (
@@ -55,12 +61,20 @@ export default function CenterFigure({ label, glowColor }: CenterFigureProps) {
           />
         </svg>
       </div>
-      <p
-        className="-mt-6 rounded-md bg-night-950/90 px-2 font-serif text-xl font-semibold tracking-[0.3em] text-gold-200 uppercase"
-        style={{ filter: `drop-shadow(0 0 8px ${glowColor}88)` }}
-      >
-        {label}
-      </p>
+      <div className="relative -mt-6">
+        <p
+          className="rounded-md bg-night-950/90 px-2 font-serif text-xl font-semibold tracking-[0.3em] text-gold-200 uppercase"
+          style={{ filter: `drop-shadow(0 0 8px ${glowColor}88)` }}
+        >
+          {label}
+        </p>
+        {/* Beside the name, so the name itself stays centered. */}
+        {nameAction && (
+          <div className="absolute top-1/2 left-full ml-1 -translate-y-1/2">
+            {nameAction}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

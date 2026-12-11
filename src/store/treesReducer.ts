@@ -35,7 +35,13 @@ export const emptyTreesState: TreesState = {
 export type TreesAction =
   | { type: 'treeCreated'; tree: Tree }
   | { type: 'treeDeleted'; treeId: string }
-  | { type: 'firstQuestionSet'; treeId: string; question: string }
+  | {
+      type: 'firstQuestionSet'
+      treeId: string
+      question: string
+      /** The id for the question node, used if the tree has none yet. */
+      newNodeId: string
+    }
   | {
       type: 'nodeAdded'
       treeId: string
@@ -82,7 +88,7 @@ export function treesReducer(
 
     case 'firstQuestionSet':
       return recordTreeChange(state, action.treeId, (tree) =>
-        setFirstQuestion(tree, action.question),
+        setFirstQuestion(tree, action.question, action.newNodeId),
       )
 
     case 'nodeAdded':

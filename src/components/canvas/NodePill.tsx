@@ -1,25 +1,27 @@
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { getBranchColor } from '@/data/branchColors'
 import { getChildKindDetails } from '@/data/nodeKinds'
 import type { ChildNodeKind } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
+import { cn } from '@/utils/cn'
+import AddThoughtButton, { smallRoundButtonClasses } from './AddThoughtButton'
 
 type NodePillProps = {
   placedNode: PlacedNode
   /** How many thoughts a collapsed node is hiding. */
   hiddenCount: number
+  /** The first question gets more room, since it is usually a long sentence. */
+  isFirstQuestion: boolean
   onEdit: () => void
   onAddThought: () => void
   onToggleCollapsed: () => void
 }
 
-const smallButtonClasses =
-  'flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full border border-white/15 bg-night-900 px-1 text-[10px] font-semibold text-slate-300 transition-colors hover:border-white/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
-
 /** One thought on the canvas, with buttons to add under it and to collapse it. */
 export default function NodePill({
   placedNode,
   hiddenCount,
+  isFirstQuestion,
   onEdit,
   onAddThought,
   onToggleCollapsed,
@@ -41,7 +43,10 @@ export default function NodePill({
         type="button"
         onClick={onEdit}
         title={`${kindLabel}: click to edit`}
-        className="flex max-w-44 items-center gap-1.5 rounded-xl border bg-night-900 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-black/40 transition-colors hover:bg-night-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+        className={cn(
+          'flex items-center gap-1.5 rounded-xl border bg-night-900 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-black/40 transition-colors hover:bg-night-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
+          isFirstQuestion ? 'max-w-72' : 'max-w-44',
+        )}
         style={{ borderColor: color }}
       >
         <KindIcon className="size-3.5 shrink-0" style={{ color }} aria-hidden />
@@ -60,7 +65,7 @@ export default function NodePill({
                 ? `Show the ${hiddenCount} hidden under ${node.title}`
                 : `Hide everything under ${node.title}`
             }
-            className={smallButtonClasses}
+            className={smallRoundButtonClasses}
           >
             {node.isCollapsed ? (
               <>
@@ -72,15 +77,10 @@ export default function NodePill({
             )}
           </button>
         )}
-        <button
-          type="button"
+        <AddThoughtButton
+          label={`Add a thought under ${node.title}`}
           onClick={onAddThought}
-          aria-label={`Add a thought under ${node.title}`}
-          title="Add a thought"
-          className={smallButtonClasses}
-        >
-          <Plus className="size-3" aria-hidden />
-        </button>
+        />
       </div>
     </div>
   )

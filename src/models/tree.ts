@@ -41,8 +41,12 @@ export type Tree = {
   id: string
   name: string
   glowColorId: string
-  /** The question shown under the center, like "Who am I?". */
-  firstQuestion: string
+  /**
+   * The id of the first question, like "Who am I?". It is a child of the
+   * center, and the branches grow out of it. It is null until a question
+   * is asked.
+   */
+  firstQuestionNodeId: string | null
   centerNodeId: string
   nodesById: Record<string, TreeNode>
 }
