@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { addChildNode, createTree } from '@/models/treeOperations'
@@ -203,6 +203,23 @@ describe('TreePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Fit tree to screen' }))
     expect(toolbar).toHaveTextContent('100%')
+  })
+
+  it('zooms when pinching on a trackpad, and a plain scroll does not', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    const toolbar = screen.getByRole('toolbar', { name: 'Canvas tools' })
+
+    // Browsers send a pinch as a wheel with Ctrl held. Fingers spreading
+    // apart send a negative amount.
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: -20 })
+    expect(toolbar).toHaveTextContent('122%')
+
+    fireEvent.wheel(document.body, { ctrlKey: true, deltaY: 40 })
+    expect(toolbar).toHaveTextContent('82%')
+
+    fireEvent.wheel(document.body, { deltaY: 40 })
+    expect(toolbar).toHaveTextContent('82%')
   })
 
   it('stops zooming at the limits', async () => {
