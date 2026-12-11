@@ -20,15 +20,14 @@ function keepWithinLimits(zoom: number): number {
 }
 
 /**
- * How zoomed in the canvas is. Until you zoom yourself, the tree is fitted
- * to the screen: it shrinks to be seen whole, but never grows past 100%.
- * "Fit" goes back to that.
+ * How zoomed in the canvas is. It stays where it is while the tree grows,
+ * starting at 100%. "Fit" is the one thing that shrinks the tree to be
+ * seen whole, and only when it is pressed.
  */
 export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
-  // Null means "fitted to the screen".
-  const [chosenZoom, setChosenZoom] = useState<number | null>(null)
+  const [zoom, setZoom] = useState(1)
 
   // Keeps the size of the visible area up to date as the window changes.
   useLayoutEffect(() => {
@@ -51,7 +50,7 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
     return () => observer.disconnect()
   }, [])
 
-  // Before the area has been measured, show the tree at its full size.
+  // The zoom at which the whole tree fits the visible area, never past 100%.
   const hasMeasuredViewport = viewport.width > 0 && viewport.height > 0
   const fittedZoom = hasMeasuredViewport
     ? keepWithinLimits(
@@ -62,7 +61,6 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
         ),
       )
     : 1
-  const zoom = chosenZoom ?? fittedZoom
 
   // The pinch handlers below run many times between two renders, so they
   // read the latest zoom from here instead of from the render they began in.
@@ -77,7 +75,7 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
   useEffect(() => {
     function zoomTo(newZoom: number) {
       latestZoomRef.current = keepWithinLimits(newZoom)
-      setChosenZoom(latestZoomRef.current)
+      setZoom(latestZoomRef.current)
     }
 
     function zoomWithWheel(event: WheelEvent) {
@@ -111,9 +109,9 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
   return {
     scrollAreaRef,
     zoom,
-    zoomIn: () => setChosenZoom(keepWithinLimits(zoom * ZOOM_STEP)),
-    zoomOut: () => setChosenZoom(keepWithinLimits(zoom / ZOOM_STEP)),
-    fitToScreen: () => setChosenZoom(null),
+    zoomIn: () => setZoom(keepWithinLimits(zoom * ZOOM_STEP)),
+    zoomOut: () => setZoom(keepWithinLimits(zoom / ZOOM_STEP)),
+    fitToScreen: () => setZoom(fittedZoom),
     canZoomIn: zoom < MAX_ZOOM,
     canZoomOut: zoom > MIN_ZOOM,
   }
