@@ -1,8 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { addChildNode, createTree } from '@/models/treeOperations'
 import { exportTreeToJson } from '@/models/treeFile'
+import { createMemoryTreeStorage } from '@/storage/memoryTreeStorage'
 import { plantTree, type User } from '@/test/plantTree'
 import { renderRoute } from '@/test/renderRoute'
 import { downloadTextFile } from '@/utils/downloadTextFile'
@@ -314,5 +315,57 @@ describe('TreesPage', () => {
     expect(
       screen.getByRole('link', { name: 'My Life Universe' }),
     ).toHaveAttribute('href', treePath)
+  })
+  it('asks before deleting a tree, and keeps it when told to', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete My Life Universe' }),
+    )
+    expect(
+      screen.getByRole('group', { name: 'Delete My Life Universe?' }),
+    ).toBeInTheDocument()
+    // The safe choice has the focus.
+    expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(
+      screen.getByRole('link', { name: 'My Life Universe' }),
+    ).toBeInTheDocument()
+
+    // Escape also means "never mind".
+    await user.click(
+      screen.getByRole('button', { name: 'Delete My Life Universe' }),
+    )
+    await user.keyboard('{Escape}')
+    expect(
+      screen.getByRole('link', { name: 'My Life Universe' }),
+    ).toBeInTheDocument()
+  })
+
+  it('deletes a tree for good, even after a reload', async () => {
+    const user = userEvent.setup()
+    const storage = createMemoryTreeStorage()
+    const router = await renderRoute('/trees/new', storage)
+    await user.click(screen.getByRole('button', { name: /create tree/i }))
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete My Life Universe' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(screen.getByText(/you have no trees yet/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your trees' })).toHaveFocus()
+    expect(router.state.location.pathname).toBe('/trees')
+
+    await waitFor(async () =>
+      expect((await storage.list()).records).toHaveLength(0),
+    )
+    cleanup()
+    await renderRoute('/trees', storage)
+    expect(screen.getByText(/you have no trees yet/i)).toBeInTheDocument()
   })
 })
