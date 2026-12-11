@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { addChildNode, createTree } from '@/models/treeOperations'
 import { exportTreeToJson } from '@/models/treeFile'
+import { plantTree, type User } from '@/test/plantTree'
 import { renderRoute } from '@/test/renderRoute'
 import { downloadTextFile } from '@/utils/downloadTextFile'
 
@@ -11,23 +12,6 @@ vi.mock('@/utils/downloadTextFile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/downloadTextFile')>()),
   downloadTextFile: vi.fn(),
 }))
-
-type User = ReturnType<typeof userEvent.setup>
-
-/** Goes through the form like a person would, and lands on the canvas. */
-async function plantTree(user: User, options: { firstQuestion?: string } = {}) {
-  const router = renderRoute('/trees/new')
-
-  if (options.firstQuestion !== undefined) {
-    const questionField = screen.getByLabelText(/first question/i)
-    await user.clear(questionField)
-    if (options.firstQuestion)
-      await user.type(questionField, options.firstQuestion)
-  }
-  await user.click(screen.getByRole('button', { name: /create tree/i }))
-
-  return router
-}
 
 /** Imports a tree file through the form, and lands on its canvas. */
 async function importTree(
@@ -182,7 +166,6 @@ describe('TreePage', () => {
 
     expect(screen.getByRole('button', { name: 'Share' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Add branch' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Deep' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Universe' })).toHaveAttribute(
       'aria-pressed',
@@ -194,13 +177,7 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    for (const name of [
-      'Share',
-      'Zoom in',
-      'Add branch',
-      'Deep',
-      'Templates',
-    ]) {
+    for (const name of ['Share', 'Zoom in', 'Deep', 'Templates']) {
       const control = screen.getByRole('button', { name })
       expect(control.parentElement).toHaveAttribute(
         'title',
@@ -228,13 +205,16 @@ describe('TreePage', () => {
     )
   })
 
-  it('mentions the thoughts of an imported tree', async () => {
+  it('shows the thoughts of an imported tree', async () => {
     const user = userEvent.setup()
     await importTree(user, { glowColorId: 'blue', thoughtCount: 2 })
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /this tree has 2 thoughts/i,
-    )
+    expect(
+      screen.getByRole('button', { name: 'Thought 1' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Thought 2' }),
+    ).toBeInTheDocument()
   })
 
   it('shows a tree whose glow color is unknown', async () => {

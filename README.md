@@ -43,7 +43,7 @@ src/
 │   ├── Button.tsx    # link or button, primary / secondary
 │   ├── Header.tsx, Logo.tsx, Hero.tsx, Eyebrow.tsx, Starfield.tsx
 │   ├── Layout.tsx    # app shell (header + page outlet)
-│   ├── canvas/       # tree screen: top bar, side rail, toolbar, center figure
+│   ├── canvas/       # tree screen: top bar, side rail, toolbar, thoughts
 │   ├── forms/        # text, file, radio-card and color-picker fields
 │   ├── new-tree/     # the "Plant a new tree" form
 │   └── mind-map/     # SVG mind map (wide + compact layouts)
