@@ -171,8 +171,10 @@ export default function Dropdown<Value extends string>({
           role="listbox"
           aria-label={label}
           className={cn(
-            'absolute left-0 z-30 w-full min-w-40 rounded-xl border border-white/10 bg-night-900/95 p-1 shadow-xl shadow-black/50 backdrop-blur',
-            opensUpwards ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
+            'pop-in absolute left-0 z-30 w-full min-w-40 rounded-xl border border-white/10 bg-night-900/95 p-1 shadow-xl shadow-black/50 backdrop-blur',
+            opensUpwards
+              ? 'bottom-full mb-1.5 origin-bottom'
+              : 'top-full mt-1.5 origin-top',
           )}
         >
           {options.map((option, index) => {
@@ -190,7 +192,7 @@ export default function Dropdown<Value extends string>({
                 // Keeps the focus on the button while the list is clicked.
                 onMouseDown={(event) => event.preventDefault()}
                 className={cn(
-                  'flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs',
+                  'flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors',
                   index === highlightedIndex
                     ? 'bg-white/10 text-white'
                     : 'text-slate-300',

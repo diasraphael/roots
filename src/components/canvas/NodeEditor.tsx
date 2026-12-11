@@ -94,7 +94,7 @@ export default function NodeEditor({
       }}
       className={cn(
         floatingPanelClasses,
-        'absolute z-20 flex w-64 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 p-2.5',
+        'pop-in absolute z-20 flex w-64 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 p-2.5',
       )}
       style={{ left: x, top: y }}
     >

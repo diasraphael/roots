@@ -42,7 +42,7 @@ export default function NodeCard({
 
   return (
     <div
-      className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+      className="pop-in absolute z-10 -translate-x-1/2 -translate-y-1/2"
       style={{ left: x, top: y }}
     >
       <button
@@ -52,7 +52,7 @@ export default function NodeCard({
         aria-label={node.title}
         title={`${kind.label}: click to edit`}
         className={cn(
-          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-white backdrop-blur transition-[filter] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
+          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-white backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
           isFirstQuestion ? 'w-56' : isBranch ? 'w-fit max-w-52' : 'w-40',
         )}
         style={{

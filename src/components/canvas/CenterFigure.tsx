@@ -22,7 +22,7 @@ export default function CenterFigure({
   return (
     <div className="flex flex-col items-center">
       <div
-        className="grid size-52 place-items-center"
+        className="halo-breathe grid size-52 place-items-center"
         // A soft halo in the tree's glow color, fading to nothing at the edge.
         style={{
           background: `radial-gradient(circle, ${glowColor}33 0%, transparent 65%)`,

@@ -77,15 +77,17 @@ export default function CanvasLinks({ placedNodes }: CanvasLinksProps) {
             fill="none"
             stroke={color}
             strokeLinecap="round"
+            className="link-draw"
           >
             {/* A wide blurred copy underneath makes the line glow. */}
             <path
               d={path}
+              pathLength={1}
               strokeWidth={width + 8}
               opacity={0.4}
               filter={`url(#${glowFilterId})`}
             />
-            <path d={path} strokeWidth={width} opacity={0.95} />
+            <path d={path} pathLength={1} strokeWidth={width} opacity={0.95} />
           </g>
         )
       })}
