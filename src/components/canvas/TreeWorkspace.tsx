@@ -1,12 +1,16 @@
+import { useMemo } from 'react'
 import type { Tree } from '@/models/tree'
 import { exportTreeToJson } from '@/models/treeFile'
+import { layoutTree } from '@/models/treeLayout'
 import { useTrees } from '@/store/TreesContext'
 import { canRedoTree, canUndoTree } from '@/store/treesReducer'
 import { downloadTextFile, makeTreeFileName } from '@/utils/downloadTextFile'
 import BottomToolbar from './BottomToolbar'
+import { getCanvasSize } from './canvasSize'
 import SideRail from './SideRail'
 import TopBar from './TopBar'
 import TreeCanvas from './TreeCanvas'
+import { useCanvasZoom } from './useCanvasZoom'
 import { useTreeEditing } from './useTreeEditing'
 import ViewModeSwitch from './ViewModeSwitch'
 
@@ -19,10 +23,18 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   const { state, dispatch } = useTrees()
   const editing = useTreeEditing(tree)
 
+  const { placedNodes, outerRadius } = useMemo(() => layoutTree(tree), [tree])
+  const canvasSize = getCanvasSize(outerRadius)
+  const canvasZoom = useCanvasZoom(canvasSize.width, canvasSize.height)
+
   return (
     <>
       <TreeCanvas
         tree={tree}
+        placedNodes={placedNodes}
+        canvasSize={canvasSize}
+        zoom={canvasZoom.zoom}
+        scrollAreaRef={canvasZoom.scrollAreaRef}
         editingNodeId={editing.editingNodeId}
         onStartEditing={editing.startEditing}
         onStopEditing={editing.stopEditing}
@@ -46,6 +58,12 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       <SideRail />
       <ViewModeSwitch />
       <BottomToolbar
+        zoom={canvasZoom.zoom}
+        canZoomIn={canvasZoom.canZoomIn}
+        canZoomOut={canvasZoom.canZoomOut}
+        onZoomIn={canvasZoom.zoomIn}
+        onZoomOut={canvasZoom.zoomOut}
+        onFitToScreen={canvasZoom.fitToScreen}
         onAddBranch={() => editing.addThought(tree.centerNodeId)}
       />
     </>

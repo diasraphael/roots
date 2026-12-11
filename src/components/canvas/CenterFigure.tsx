@@ -22,7 +22,7 @@ export default function CenterFigure({
   return (
     <div className="flex flex-col items-center">
       <div
-        className="grid size-72 place-items-center"
+        className="grid size-52 place-items-center"
         // A soft halo in the tree's glow color, fading to nothing at the edge.
         style={{
           background: `radial-gradient(circle, ${glowColor}33 0%, transparent 65%)`,
@@ -30,7 +30,7 @@ export default function CenterFigure({
       >
         <svg
           viewBox="20 20 160 160"
-          className="size-60"
+          className="size-44"
           role="img"
           aria-label={`${label}, at the center of the tree`}
         >

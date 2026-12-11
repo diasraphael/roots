@@ -12,14 +12,29 @@ import CanvasIconButton from './CanvasIconButton'
 import { floatingPanelClasses } from './styles'
 
 type BottomToolbarProps = {
+  /** How zoomed in the canvas is, where 1 is 100%. */
+  zoom: number
+  canZoomIn: boolean
+  canZoomOut: boolean
+  onZoomIn: () => void
+  onZoomOut: () => void
+  onFitToScreen: () => void
   onAddBranch: () => void
 }
 
 /**
- * The tools along the bottom of the canvas. Zoom, fit and the map arrive
- * with canvas navigation.
+ * The tools along the bottom of the canvas. Centering and the map arrive
+ * with the rest of canvas navigation.
  */
-export default function BottomToolbar({ onAddBranch }: BottomToolbarProps) {
+export default function BottomToolbar({
+  zoom,
+  canZoomIn,
+  canZoomOut,
+  onZoomIn,
+  onZoomOut,
+  onFitToScreen,
+  onAddBranch,
+}: BottomToolbarProps) {
   const iconClasses = 'size-4'
 
   return (
@@ -34,18 +49,22 @@ export default function BottomToolbar({ onAddBranch }: BottomToolbarProps) {
       <CanvasIconButton
         label="Zoom out"
         icon={<ZoomOut className={iconClasses} aria-hidden />}
-        isComingSoon
+        onClick={onZoomOut}
+        isDisabled={!canZoomOut}
       />
-      <span className="w-10 text-center text-[11px] text-slate-400">100%</span>
+      <span className="w-10 text-center text-[11px] text-slate-400">
+        {Math.round(zoom * 100)}%
+      </span>
       <CanvasIconButton
         label="Zoom in"
         icon={<ZoomIn className={iconClasses} aria-hidden />}
-        isComingSoon
+        onClick={onZoomIn}
+        isDisabled={!canZoomIn}
       />
       <CanvasIconButton
         label="Fit tree to screen"
         icon={<Maximize className={iconClasses} aria-hidden />}
-        isComingSoon
+        onClick={onFitToScreen}
       />
 
       <Button

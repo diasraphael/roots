@@ -1,16 +1,27 @@
+import { useId } from 'react'
 import { getBranchColor } from '@/data/branchColors'
-import type { PlacedNode } from '@/models/treeLayout'
+import { getPointOnRing, type PlacedNode } from '@/models/treeLayout'
 
 type CanvasLinksProps = {
   placedNodes: PlacedNode[]
 }
 
-/** How far from the center the links to the first ring begin, in pixels. */
-const CENTER_LINK_START_RADIUS = 110
+/**
+ * How far from the center the links to the first ring begin. They start
+ * inside the figure, which is drawn on top, so they seem to grow out of it.
+ */
+const CENTER_LINK_START_RADIUS = 30
 
-/** A point `radius` pixels from the center, in the direction `angle`. */
-function pointOnCircle(radius: number, angle: number): string {
-  return `${radius * Math.cos(angle)},${radius * Math.sin(angle)}`
+/** Links get thinner the further they are from the center, like a tree. */
+function getLinkWidth(depth: number): number {
+  if (depth <= 1) return 7
+  if (depth === 2) return 5
+  return 3.5
+}
+
+/** Coordinates of a point as text, ready to go into an SVG path. */
+function toText({ x, y }: { x: number; y: number }): string {
+  return `${x},${y}`
 }
 
 /**
@@ -23,16 +34,17 @@ function makeLinkPath(parent: PlacedNode, child: PlacedNode): string {
   const startAngle = isFromCenter ? child.angle : parent.angle
   const halfwayRadius = (startRadius + child.radius) / 2
 
-  const start = pointOnCircle(startRadius, startAngle)
-  const firstHandle = pointOnCircle(halfwayRadius, startAngle)
-  const secondHandle = pointOnCircle(halfwayRadius, child.angle)
-  const end = pointOnCircle(child.radius, child.angle)
+  const start = getPointOnRing(startRadius, startAngle)
+  const firstHandle = getPointOnRing(halfwayRadius, startAngle)
+  const secondHandle = getPointOnRing(halfwayRadius, child.angle)
+  const end = getPointOnRing(child.radius, child.angle)
 
-  return `M${start} C${firstHandle} ${secondHandle} ${end}`
+  return `M${toText(start)} C${toText(firstHandle)} ${toText(secondHandle)} ${toText(end)}`
 }
 
-/** The lines that join every visible thought to the one it grew from. */
+/** The glowing lines that join every visible thought to the one it grew from. */
 export default function CanvasLinks({ placedNodes }: CanvasLinksProps) {
+  const glowFilterId = useId()
   const placedNodesById = new Map(
     placedNodes.map((placedNode) => [placedNode.node.id, placedNode]),
   )
@@ -45,20 +57,36 @@ export default function CanvasLinks({ placedNodes }: CanvasLinksProps) {
       height={1}
       aria-hidden="true"
     >
+      <defs>
+        <filter id={glowFilterId} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation={6} />
+        </filter>
+      </defs>
+
       {placedNodes.map((child) => {
         const parent = placedNodesById.get(child.node.parentId ?? '')
         if (!parent || child.branchIndex === null) return null
 
+        const path = makeLinkPath(parent, child)
+        const color = getBranchColor(child.branchIndex)
+        const width = getLinkWidth(child.depth)
+
         return (
-          <path
+          <g
             key={child.node.id}
-            d={makeLinkPath(parent, child)}
             fill="none"
-            stroke={getBranchColor(child.branchIndex)}
-            strokeWidth={2.5}
+            stroke={color}
             strokeLinecap="round"
-            opacity={0.75}
-          />
+          >
+            {/* A wide blurred copy underneath makes the line glow. */}
+            <path
+              d={path}
+              strokeWidth={width + 8}
+              opacity={0.4}
+              filter={`url(#${glowFilterId})`}
+            />
+            <path d={path} strokeWidth={width} opacity={0.95} />
+          </g>
         )
       })}
     </svg>
