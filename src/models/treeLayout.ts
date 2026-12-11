@@ -1,5 +1,5 @@
 import type { Tree, TreeNode } from './tree'
-import { findNode, getNode } from './treeOperations'
+import { getNode } from './treeOperations'
 
 /**
  * Works out where every visible node sits on the canvas.
@@ -10,8 +10,8 @@ import { findNode, getNode } from './treeOperations'
  * it (a leaf is a node with no visible children), so a branch with many
  * thoughts gets more room than a branch with one.
  *
- * The first question is not on a ring: it is drawn at the center, under the
- * figure. What grows out of it goes on the first ring.
+ * The first question is a node like any other: the first branch of the
+ * center, with the other branches growing out of it.
  */
 
 /** A node together with where it sits. Distances are in pixels. */
@@ -48,6 +48,12 @@ const RING_GAP = 230
 const MIN_DISTANCE_BETWEEN_NODES = 150
 
 const FULL_CIRCLE = Math.PI * 2
+/**
+ * The most a node's children spread out around it. Without this limit, the
+ * only branch of the center would send its children all the way round the
+ * circle, behind the center. The center itself may use the whole circle.
+ */
+const MAX_FAN_ANGLE = (Math.PI * 4) / 3
 /** The first top-level branch points straight up (y grows downwards). */
 const STRAIGHT_UP = -Math.PI / 2
 
@@ -61,7 +67,7 @@ type Slice = { startAngle: number; endAngle: number }
 
 export function layoutTree(tree: Tree): TreeLayout {
   const visibleNodes = listVisibleNodes(tree)
-  const leavesBelow = countLeavesBelow(tree, visibleNodes)
+  const leavesBelow = countLeavesBelow(visibleNodes)
   const angles = chooseAngles(tree, visibleNodes, leavesBelow)
   const radii = chooseRadii(visibleNodes, angles)
 
@@ -78,22 +84,9 @@ export function layoutTree(tree: Tree): TreeLayout {
   return { placedNodes, outerRadius: radii[radii.length - 1] }
 }
 
-/**
- * The children the canvas shows: none when the node is collapsed.
- *
- * The first question is drawn at the center, not on a ring. So the first
- * ring holds what grows out of the question, plus anything else that is
- * attached straight to the center.
- */
-function getVisibleChildIds(tree: Tree, node: TreeNode): string[] {
-  if (node.isCollapsed) return []
-  if (node.id !== tree.centerNodeId) return node.childIds
-
-  const questionNode = findNode(tree, tree.firstQuestionNodeId ?? '')
-  if (!questionNode) return node.childIds
-
-  const otherChildIds = node.childIds.filter((id) => id !== questionNode.id)
-  return [...questionNode.childIds, ...otherChildIds]
+/** The children the canvas shows: none when the node is collapsed. */
+function getVisibleChildIds(node: TreeNode): string[] {
+  return node.isCollapsed ? [] : node.childIds
 }
 
 /** Lists the nodes the canvas shows, always putting parents before children. */
@@ -108,14 +101,13 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
     const visited = toVisit.pop() as VisibleNode
     visibleNodes.push(visited)
 
-    const childIds = getVisibleChildIds(tree, visited.node)
+    const childIds = getVisibleChildIds(visited.node)
     // Pushed backwards, so the first child is visited first.
     for (let index = childIds.length - 1; index >= 0; index--) {
       toVisit.push({
         node: getNode(tree, childIds[index]),
         depth: visited.depth + 1,
-        // Children of the center start new branches. Deeper nodes join one.
-        branchIndex: visited.depth === 0 ? index : visited.branchIndex,
+        branchIndex: chooseBranchIndex(tree, visited, index),
       })
     }
   }
@@ -123,18 +115,31 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
   return visibleNodes
 }
 
-/** For each node id, how many leaves are at or below it. A leaf counts as 1. */
-function countLeavesBelow(
+/**
+ * Which top-level branch a child belongs to. The children of the center and
+ * the children of the first question each start a branch of their own, and
+ * deeper nodes join the branch they grow from.
+ */
+function chooseBranchIndex(
   tree: Tree,
-  visibleNodes: VisibleNode[],
-): Record<string, number> {
+  parent: VisibleNode,
+  childPosition: number,
+): number | null {
+  if (parent.depth === 0) return childPosition
+  // The question is branch 0, so its children continue from branch 1.
+  if (parent.node.id === tree.firstQuestionNodeId) return childPosition + 1
+  return parent.branchIndex
+}
+
+/** For each node id, how many leaves are at or below it. A leaf counts as 1. */
+function countLeavesBelow(visibleNodes: VisibleNode[]): Record<string, number> {
   const leavesBelow: Record<string, number> = {}
 
   // Children come after their parents in the list, so going backwards means
   // every child is counted before its parent needs the number.
   for (let index = visibleNodes.length - 1; index >= 0; index--) {
     const { node } = visibleNodes[index]
-    const childIds = getVisibleChildIds(tree, node)
+    const childIds = getVisibleChildIds(node)
 
     leavesBelow[node.id] =
       childIds.length === 0
@@ -158,11 +163,17 @@ function chooseAngles(
 
   for (const { node } of visibleNodes) {
     const { startAngle, endAngle } = slices[node.id]
-    const childIds = getVisibleChildIds(tree, node)
-    const widthPerLeaf = (endAngle - startAngle) / leavesBelow[node.id]
+    const childIds = getVisibleChildIds(node)
 
-    // Hand each child a slice of its parent's slice, in order.
-    let nextStartAngle = startAngle
+    // The children fan out around the node's own direction, so a limited
+    // fan is centered in the node's slice.
+    const sliceWidth = endAngle - startAngle
+    const isCenter = node.id === tree.centerNodeId
+    const fanWidth = isCenter ? sliceWidth : Math.min(sliceWidth, MAX_FAN_ANGLE)
+    const widthPerLeaf = fanWidth / leavesBelow[node.id]
+
+    // Hand each child a slice of the fan, in order.
+    let nextStartAngle = startAngle + (sliceWidth - fanWidth) / 2
     for (const childId of childIds) {
       const childEndAngle = nextStartAngle + widthPerLeaf * leavesBelow[childId]
       slices[childId] = { startAngle: nextStartAngle, endAngle: childEndAngle }
@@ -182,10 +193,7 @@ function turnFirstBranchUpwards(
   tree: Tree,
   angles: Record<string, number>,
 ): Record<string, number> {
-  const [firstBranchId] = getVisibleChildIds(
-    tree,
-    getNode(tree, tree.centerNodeId),
-  )
+  const [firstBranchId] = getVisibleChildIds(getNode(tree, tree.centerNodeId))
   if (firstBranchId === undefined) return angles
 
   const turn = STRAIGHT_UP - angles[firstBranchId]

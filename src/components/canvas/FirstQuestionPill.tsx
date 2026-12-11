@@ -2,8 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 
 type FirstQuestionPillProps = {
-  /** The current question. Empty if the tree has none yet. */
-  question: string
   onQuestionChange: (question: string) => void
 }
 
@@ -11,20 +9,14 @@ const pillClasses =
   'inline-flex max-w-md items-center justify-center gap-2 rounded-xl border border-dashed border-gold-300/40 bg-night-900 px-5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-gold-300/70 hover:bg-night-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
 
 /**
- * Shows the question under the center. Click it to type a new one.
- * With no question yet, it invites you to ask your first.
+ * Invites you to ask your first question. Once it is asked, the question
+ * becomes the first branch of the tree and this is no longer shown.
  */
 export default function FirstQuestionPill({
-  question,
   onQuestionChange,
 }: FirstQuestionPillProps) {
   const [isEditing, setIsEditing] = useState(false)
-  const [draftQuestion, setDraftQuestion] = useState(question)
-
-  function startEditing() {
-    setDraftQuestion(question)
-    setIsEditing(true)
-  }
+  const [draftQuestion, setDraftQuestion] = useState('')
 
   function saveQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,15 +49,13 @@ export default function FirstQuestionPill({
   }
 
   return (
-    <button type="button" onClick={startEditing} className={pillClasses}>
-      {question === '' ? (
-        <>
-          <Plus className="size-3.5 text-gold-300" aria-hidden />
-          Ask your first question
-        </>
-      ) : (
-        question
-      )}
+    <button
+      type="button"
+      onClick={() => setIsEditing(true)}
+      className={pillClasses}
+    >
+      <Plus className="size-3.5 text-gold-300" aria-hidden />
+      Ask your first question
     </button>
   )
 }

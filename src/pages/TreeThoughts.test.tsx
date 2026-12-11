@@ -277,17 +277,50 @@ describe('thoughts on the canvas', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows the first question as the first branch of the center', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+
+    // It is a thought on the canvas, so it has the same buttons as the rest.
+    expect(
+      screen.getByRole('button', { name: 'Who am I?' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Add a thought under Who am I?' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /ask your first question/i }),
+    ).not.toBeInTheDocument()
+  })
+
   it('keeps the old first question when it is cleared', async () => {
     const user = userEvent.setup()
     await plantTree(user, { firstQuestion: 'Who am I?' })
 
-    await user.click(screen.getByRole('button', { name: /^who am i\?$/i }))
-    await user.clear(screen.getByRole('textbox', { name: 'First question' }))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Who am I?' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Thought text' }))
+    await user.keyboard('{Enter}')
 
     expect(
-      screen.getByRole('button', { name: /^who am i\?$/i }),
+      screen.getByRole('button', { name: 'Who am I?' }),
     ).toBeInTheDocument()
+  })
+
+  it('does not offer to delete the first question or change its kind', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+
+    await user.click(screen.getByRole('button', { name: 'Who am I?' }))
+
+    expect(
+      screen.getByRole('textbox', { name: 'Thought text' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /delete this thought/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('combobox', { name: 'Kind of thought' }),
+    ).not.toBeInTheDocument()
   })
 
   it('shows the thoughts of a tree inside the canvas area', async () => {

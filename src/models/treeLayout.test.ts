@@ -40,7 +40,7 @@ function distanceFromCenter({ x, y }: PlacedNode): number {
 }
 
 describe('layoutTree', () => {
-  it('draws the first question at the center and what grows from it on the first ring', () => {
+  it('draws the first question as the first branch of the center', () => {
     let tree = createTree({
       id: 'tree-2',
       name: 'Asking',
@@ -54,14 +54,56 @@ describe('layoutTree', () => {
 
     expect(placedNodes.map(({ node }) => node.id)).toEqual([
       'tree-2-center',
+      'tree-2-question',
       'Career',
       'Pay',
     ])
-    expect(findPlaced(placedNodes, 'Career')).toMatchObject({
-      depth: 1,
-      branchIndex: 0,
+    const question = findPlaced(placedNodes, 'tree-2-question')
+    expect(question).toMatchObject({ depth: 1, branchIndex: 0 })
+    // The only branch of the center points straight up.
+    expect(question.x).toBeCloseTo(0)
+    expect(question.y).toBeLessThan(0)
+    expect(findPlaced(placedNodes, 'Career').depth).toBe(2)
+    expect(findPlaced(placedNodes, 'Pay').depth).toBe(3)
+  })
+
+  it('gives each branch under the first question its own branch number', () => {
+    let tree = createTree({
+      id: 'tree-2',
+      name: 'Asking',
+      centerLabel: 'Me',
+      firstQuestion: 'Who am I?',
+      glowColorId: 'gold',
     })
-    expect(findPlaced(placedNodes, 'Pay').depth).toBe(2)
+    tree = addChildren(tree, tree.firstQuestionNodeId!, ['Career', 'Health'])
+    tree = addChild(tree, 'Health', 'Sleep')
+    const { placedNodes } = layoutTree(tree)
+
+    expect(findPlaced(placedNodes, 'tree-2-question').branchIndex).toBe(0)
+    expect(findPlaced(placedNodes, 'Career').branchIndex).toBe(1)
+    expect(findPlaced(placedNodes, 'Health').branchIndex).toBe(2)
+    expect(findPlaced(placedNodes, 'Sleep').branchIndex).toBe(2)
+  })
+
+  it('fans the children of a lone branch out on its own side of the center', () => {
+    let tree = createTree({
+      id: 'tree-2',
+      name: 'Asking',
+      centerLabel: 'Me',
+      firstQuestion: 'Who am I?',
+      glowColorId: 'gold',
+    })
+    const titles = ['A', 'B', 'C', 'D', 'E', 'F']
+    tree = addChildren(tree, tree.firstQuestionNodeId!, titles)
+    const { placedNodes } = layoutTree(tree)
+
+    for (const title of titles) {
+      const { x, y } = findPlaced(placedNodes, title)
+      // How far the child is from straight up, whichever way it leans.
+      const angleFromUp = Math.abs(Math.atan2(x, -y))
+      // The fan is 240 degrees, so at most 120 degrees to either side.
+      expect(angleFromUp).toBeLessThanOrEqual((Math.PI * 2) / 3 + 0.001)
+    }
   })
 
   it('places a tree with only a center at the middle', () => {

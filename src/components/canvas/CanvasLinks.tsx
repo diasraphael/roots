@@ -17,13 +17,8 @@ function pointOnCircle(radius: number, angle: number): string {
  * A smooth curve from a parent out to its child. It leaves the parent
  * heading away from the center, and arrives at the child the same way.
  */
-function makeLinkPath(
-  parent: PlacedNode | undefined,
-  child: PlacedNode,
-): string {
-  // A thought on the first ring grows out of the center, whether it hangs
-  // from the center or from the first question beside it.
-  const isFromCenter = !parent || parent.depth === 0
+function makeLinkPath(parent: PlacedNode, child: PlacedNode): string {
+  const isFromCenter = parent.depth === 0
   const startRadius = isFromCenter ? CENTER_LINK_START_RADIUS : parent.radius
   const startAngle = isFromCenter ? child.angle : parent.angle
   const halfwayRadius = (startRadius + child.radius) / 2
@@ -51,9 +46,8 @@ export default function CanvasLinks({ placedNodes }: CanvasLinksProps) {
       aria-hidden="true"
     >
       {placedNodes.map((child) => {
-        // The center itself has no link going in.
-        if (child.branchIndex === null) return null
         const parent = placedNodesById.get(child.node.parentId ?? '')
+        if (!parent || child.branchIndex === null) return null
 
         return (
           <path
