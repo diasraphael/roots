@@ -44,10 +44,12 @@ src/
 │   ├── Header.tsx, Logo.tsx, Hero.tsx, Eyebrow.tsx, Starfield.tsx
 │   ├── Layout.tsx    # app shell (header + page outlet)
 │   └── mind-map/     # SVG mind map (wide + compact layouts)
-├── data/             # static content (mind-map topics)
+├── data/             # static content (mind-map topics, form options)
+├── models/           # tree types and pure functions to change a tree
+├── store/            # in-memory trees with undo/redo (reducer + provider)
 ├── pages/            # one component per route
 ├── hooks/            # custom hooks (useMediaQuery)
-├── utils/            # small helpers (cn)
+├── utils/            # small helpers (cn, createId, history)
 └── test/             # test setup
 ```
 
