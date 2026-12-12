@@ -1,14 +1,11 @@
 import { cn } from '@/utils/cn'
-import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
 
 export type ViewMode = 'universe' | 'deep'
 
-const viewModes: { mode: ViewMode | null; label: string }[] = [
+const viewModes: { mode: ViewMode; label: string }[] = [
   { mode: 'universe', label: 'Universe' },
   { mode: 'deep', label: 'Deep' },
-  // Looking at one thought on its own is not built yet.
-  { mode: null, label: 'Focus' },
 ]
 
 type ViewModeSwitchProps = {
@@ -34,25 +31,6 @@ export default function ViewModeSwitch({
       )}
     >
       {viewModes.map(({ mode, label }) => {
-        if (mode === null) {
-          return (
-            <ComingSoonHint
-              key={label}
-              label={`${label} view`}
-              className="inline-flex"
-            >
-              <button
-                type="button"
-                aria-pressed={false}
-                disabled
-                className="pointer-events-none rounded-lg px-3 py-1 text-[11px] font-semibold text-slate-500"
-              >
-                {label}
-              </button>
-            </ComingSoonHint>
-          )
-        }
-
         const isCurrent = mode === viewMode
         return (
           <button

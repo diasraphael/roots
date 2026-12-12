@@ -130,12 +130,16 @@ describe('TreePage', () => {
     expect(JSON.parse(fileText).tree.name).toBe('My Life Universe')
   })
 
-  it('shows controls that are not built yet as disabled', async () => {
+  it('has only controls that work', async () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    expect(screen.getByRole('button', { name: 'Show map' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Focus' })).toBeDisabled()
+    for (const name of ['Show map', 'Center the tree', 'Focus']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.queryByRole('search')).toBeNull()
+    expect(document.querySelector('[title*="coming soon"]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Universe' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -144,19 +148,6 @@ describe('TreePage', () => {
       'aria-pressed',
       'false',
     )
-  })
-
-  it('shows a "coming soon" note on the wrapper of each disabled control', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-
-    for (const name of ['Show map', 'Focus']) {
-      const control = screen.getByRole('button', { name })
-      expect(control.parentElement).toHaveAttribute(
-        'title',
-        expect.stringMatching(/\(coming soon\)$/),
-      )
-    }
   })
 
   it('zooms in, zooms out and fits the tree to the screen', async () => {
