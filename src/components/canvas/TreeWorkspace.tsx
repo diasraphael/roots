@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Tree } from '@/models/tree'
+import { findNode, getDescendantIds } from '@/models/treeOperations'
 import { exportTreeToJson } from '@/models/treeFile'
 import {
   chooseFocusedBranchId,
@@ -16,6 +17,7 @@ import BottomToolbar from './BottomToolbar'
 import CanvasLinks from './CanvasLinks'
 import { getCanvasSize } from './canvasSize'
 import DeepLinks from './DeepLinks'
+import NodePanel from './NodePanel'
 import PathBreadcrumb from './PathBreadcrumb'
 import ShareTemplateDialog from './ShareTemplateDialog'
 import SideRail from './SideRail'
@@ -82,6 +84,8 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   }, [focusedBranchId])
 
   function changeViewMode(newViewMode: ViewMode) {
+    // What was open may not be in the new view.
+    editing.stopEditing()
     if (newViewMode === 'universe') {
       setSearchParams({}, { replace: true })
       return
@@ -94,6 +98,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   }
 
   function chooseBranch(branchId: string) {
+    editing.stopEditing()
     setSearchParams({ view: 'deep', branch: branchId }, { replace: true })
   }
 
@@ -104,6 +109,30 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       setSearchParams({ view: 'deep', branch: newId }, { replace: true })
     }
   }
+
+  /** Hiding what is under a thought also closes the panel of a thought there. */
+  function toggleCollapsed(nodeId: string) {
+    const openId = editing.editingNodeId
+    if (openId && getDescendantIds(tree, nodeId).includes(openId)) {
+      editing.stopEditing()
+    }
+    editing.toggleCollapsed(nodeId)
+  }
+
+  // The thought open in the edit panel. The center has no panel, and neither
+  // has a thought that is gone, such as after undo, or one that is not on
+  // screen.
+  const editedNode = editing.editingNodeId
+    ? findNode(tree, editing.editingNodeId)
+    : undefined
+  const panelNode =
+    editedNode &&
+    editedNode.id !== tree.centerNodeId &&
+    placedNodes.some(
+      ({ node, isDimmed }) => node.id === editedNode.id && !isDimmed,
+    )
+      ? editedNode
+      : undefined
 
   return (
     <>
@@ -124,17 +153,31 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         scrollAreaRef={canvasZoom.scrollAreaRef}
         editingNodeId={editing.editingNodeId}
         onStartEditing={editing.startEditing}
-        onStopEditing={editing.stopEditing}
         onAddThought={addThought}
-        onRenameNode={editing.renameNode}
-        onChangeKind={editing.changeKind}
-        onAddTag={editing.addTag}
-        onRemoveTag={editing.removeTag}
-        onChangeTagNote={editing.changeTagNote}
-        onToggleCollapsed={editing.toggleCollapsed}
-        onDeleteNode={editing.deleteNode}
+        onToggleCollapsed={toggleCollapsed}
         onChooseBranch={chooseBranch}
       />
+      {panelNode && (
+        <NodePanel
+          key={panelNode.id}
+          tree={tree}
+          node={panelNode}
+          onRename={(title) => editing.renameNode(panelNode.id, title)}
+          onChangeDescription={(description) =>
+            editing.changeDescription(panelNode.id, description)
+          }
+          onChangeKind={(kind) => editing.changeKind(panelNode.id, kind)}
+          onAddTag={(tag) => editing.addTag(panelNode.id, tag)}
+          onRemoveTag={(tag) => editing.removeTag(panelNode.id, tag)}
+          onChangeTagNote={(tag, note) =>
+            editing.changeTagNote(panelNode.id, tag, note)
+          }
+          onAddChild={() => addThought(panelNode.id)}
+          onSelectNode={editing.startEditing}
+          onDelete={() => editing.deleteNode(panelNode.id)}
+          onClose={editing.stopEditing}
+        />
+      )}
       <TopBar
         treeName={tree.name}
         onRename={editing.renameTree}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DESCRIPTION_MAX_LENGTH,
   MAX_TAGS_PER_NODE,
   TAG_MAX_LENGTH,
   TAG_NOTE_MAX_LENGTH,
@@ -9,13 +10,13 @@ import {
 import {
   addChildNode,
   addNodeTag,
+  changeNodeDescription,
   changeNodeKind,
   changeNodeTagNote,
   cleanTag,
   copyCollapsedStates,
   createTree,
   deleteNode,
-  getChildren,
   getDescendantIds,
   findNode,
   getNode,
@@ -61,8 +62,11 @@ describe('addChildNode', () => {
     tree = addChild(tree, tree.centerNodeId, 'Career')
     tree = addChild(tree, tree.centerNodeId, 'Health')
 
-    const children = getChildren(tree, tree.centerNodeId)
-    expect(children.map((child) => child.title)).toEqual(['Career', 'Health'])
+    const childIds = getNode(tree, tree.centerNodeId).childIds
+    expect(childIds.map((id) => getNode(tree, id).title)).toEqual([
+      'Career',
+      'Health',
+    ])
     expect(getNode(tree, 'Career').parentId).toBe(tree.centerNodeId)
   })
 
@@ -79,7 +83,7 @@ describe('addChildNode', () => {
       tree = addChild(tree, tree.centerNodeId, `Branch ${number}`)
     }
 
-    expect(getChildren(tree, tree.centerNodeId)).toHaveLength(200)
+    expect(getNode(tree, tree.centerNodeId).childIds).toHaveLength(200)
   })
 
   it('allows a tree to grow as deep as needed', () => {
@@ -361,5 +365,40 @@ describe('tags', () => {
     const tree = makeTree()
     expect(addNodeTag(tree, 'nope', 'work')).toBe(tree)
     expect(removeNodeTag(tree, 'nope', 'work')).toBe(tree)
+  })
+})
+
+describe('descriptions', () => {
+  it('starts a thought with no description', () => {
+    const tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    expect(getNode(tree, 'Career').description).toBe('')
+  })
+
+  it('sets the description, trimmed, and clears it when emptied', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = changeNodeDescription(tree, 'Career', '  What I do all day  ')
+    expect(getNode(tree, 'Career').description).toBe('What I do all day')
+
+    tree = changeNodeDescription(tree, 'Career', '   ')
+    expect(getNode(tree, 'Career').description).toBe('')
+  })
+
+  it('shortens a description that is too long', () => {
+    const tree = changeNodeDescription(
+      addChild(makeTree(), 'tree-1-center', 'Career'),
+      'Career',
+      'x'.repeat(DESCRIPTION_MAX_LENGTH + 50),
+    )
+    expect(getNode(tree, 'Career').description).toHaveLength(
+      DESCRIPTION_MAX_LENGTH,
+    )
+  })
+
+  it('changes nothing when it is the same, or the thought is not there', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = changeNodeDescription(tree, 'Career', 'Day job')
+
+    expect(changeNodeDescription(tree, 'Career', 'Day job')).toBe(tree)
+    expect(changeNodeDescription(tree, 'nope', 'Hi')).toBe(tree)
   })
 })

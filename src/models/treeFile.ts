@@ -1,4 +1,5 @@
 import {
+  DESCRIPTION_MAX_LENGTH,
   MAX_TAGS_PER_NODE,
   NODE_KINDS,
   TREE_NAME_MAX_LENGTH,
@@ -170,6 +171,7 @@ function makeBranchOfQuestion(
     parentId: center.id,
     kind: 'branch',
     title: question,
+    description: '',
     isCollapsed: false,
     childIds: center.childIds,
     tags: [],
@@ -259,10 +261,22 @@ function readNode(nodeId: string, rawNode: unknown): TreeNode {
     parentId,
     kind,
     title: readText(rawNode.title, `the title of node "${nodeId}"`),
+    description: readDescription(rawNode.description, nodeId),
     isCollapsed,
     childIds,
     tags: readTags(rawNode.tags, nodeId),
   }
+}
+
+/** Files made before descriptions existed have none. */
+function readDescription(rawDescription: unknown, nodeId: string): string {
+  if (rawDescription === undefined) return ''
+  if (!isString(rawDescription)) {
+    throw new InvalidTreeFileError(
+      `Node "${nodeId}" has a description that is not text.`,
+    )
+  }
+  return rawDescription.slice(0, DESCRIPTION_MAX_LENGTH)
 }
 
 /**

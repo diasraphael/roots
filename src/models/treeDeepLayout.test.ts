@@ -195,3 +195,38 @@ describe('layoutDeepView', () => {
     expect(canvasSize.height).toBeGreaterThanOrEqual(480)
   })
 })
+
+describe('layoutDeepView with tall cards', () => {
+  function withDescriptions(): Tree {
+    let tree = makeTree()
+    tree = {
+      ...tree,
+      nodesById: {
+        ...tree.nodesById,
+        Sleep: {
+          ...tree.nodesById.Sleep,
+          description: 'Seven hours, at the same time each night. '.repeat(6),
+        },
+      },
+    }
+    return tree
+  }
+
+  it('leaves more room under a card that has a long description', () => {
+    const plain = layoutDeepView(makeTree(), 'Health').placedNodes
+    const tall = layoutDeepView(withDescriptions(), 'Health').placedNodes
+
+    const gap = (placed: PlacedNode[]) =>
+      find(placed, 'Food').y - find(placed, 'Sleep').y
+    expect(gap(tall)).toBeGreaterThan(gap(plain))
+  })
+
+  it('keeps a parent halfway up its children', () => {
+    const placed = layoutDeepView(withDescriptions(), 'Health').placedNodes
+    const sleep = find(placed, 'Sleep').y
+    const move = find(placed, 'Move').y
+    expect(find(placed, 'Health').y).toBeCloseTo(0)
+    expect(find(placed, 'Food').y).toBeGreaterThan(sleep)
+    expect(find(placed, 'Food').y).toBeLessThan(move)
+  })
+})

@@ -4,6 +4,11 @@ import {
   type BranchParent,
   type PlacedNode,
 } from './treeLayout'
+import {
+  BRANCH_CARD_WIDTH,
+  THOUGHT_CARD_WIDTH,
+  estimateCardHeight,
+} from './cardSize'
 import { getNode } from './treeOperations'
 
 /**
@@ -62,12 +67,13 @@ export type DeepLayout = {
 
 // Widths of the cards in each column, which set how far apart the columns are.
 const CENTER_WIDTH = 208
-const BRANCH_WIDTH = 192
-const THOUGHT_WIDTH = 160
+const BRANCH_WIDTH = BRANCH_CARD_WIDTH
+const THOUGHT_WIDTH = THOUGHT_CARD_WIDTH
 /** Room between two columns, for the buttons beside a card and the links. */
 const COLUMN_GAP = 72
-/** The height given to each thought in a column. */
+/** The least height given to each thought in a column, and the air around a card. */
 const ROW_HEIGHT = 84
+const ROW_GAP = 28
 /** How far the nearest dimmed branch is from the chosen one, and then apart. */
 const DIMMED_FIRST_OFFSET = 150
 const DIMMED_STEP = 64
@@ -224,27 +230,48 @@ function layoutSubtreeBelow(tree: Tree, branchEntry: Entry): Entry[] {
     pushChildren(entry)
   }
 
-  const rowOf = new Map<string, number>()
-  let nextRow = 0
-  for (const entry of order) {
-    if (visibleChildIds(entry.node).length === 0)
-      rowOf.set(entry.node.id, nextRow++)
-  }
-  // Children come after their parents, so going backwards finds the rows of
-  // the children first.
+  // Each thought gets a block of height: as tall as its card with some air,
+  // or as tall as the blocks of everything under it, whichever is more. The
+  // blocks of children are stacked, and the parent sits in the middle of its
+  // block, so tall cards never run into each other.
+  const blockHeightOf = new Map<string, number>()
   for (let index = order.length - 1; index >= 0; index--) {
-    const childIds = visibleChildIds(order[index].node)
-    if (childIds.length === 0) continue
-    const first = rowOf.get(childIds[0]) as number
-    const last = rowOf.get(childIds[childIds.length - 1]) as number
-    rowOf.set(order[index].node.id, (first + last) / 2)
+    const { node } = order[index]
+    const own = Math.max(ROW_HEIGHT, estimateCardHeight(node) + ROW_GAP)
+    const childrenHeight = visibleChildIds(node).reduce(
+      (total, childId) => total + (blockHeightOf.get(childId) as number),
+      0,
+    )
+    blockHeightOf.set(node.id, Math.max(own, childrenHeight))
   }
 
-  const branchRow = rowOf.get(branchEntry.node.id) as number
+  // The middle of each block, measured from the top of the first one.
+  const middleOf = new Map<string, number>()
+  const rootHeight = blockHeightOf.get(order[0].node.id) as number
+  middleOf.set(order[0].node.id, rootHeight / 2)
+  for (const { node } of order) {
+    const childIds = visibleChildIds(node)
+    if (childIds.length === 0) continue
+    const blockHeight = blockHeightOf.get(node.id) as number
+    const middle = middleOf.get(node.id) as number
+    const childrenHeight = childIds.reduce(
+      (total, childId) => total + (blockHeightOf.get(childId) as number),
+      0,
+    )
+    // The children are centered in the block when they need less room.
+    let top = middle - blockHeight / 2 + (blockHeight - childrenHeight) / 2
+    for (const childId of childIds) {
+      const height = blockHeightOf.get(childId) as number
+      middleOf.set(childId, top + height / 2)
+      top += height
+    }
+  }
+
+  const branchMiddle = middleOf.get(branchEntry.node.id) as number
   // The chosen branch itself is already in the list, so it is not repeated.
   return order.slice(1).map((entry) => ({
     ...entry,
-    y: ((rowOf.get(entry.node.id) as number) - branchRow) * ROW_HEIGHT,
+    y: (middleOf.get(entry.node.id) as number) - branchMiddle,
   }))
 }
 
@@ -266,12 +293,17 @@ function layoutDimmedSiblings(
   const siblings = parentEntry.node.childIds
 
   const wayIndex = siblings.indexOf(nextOnTheWay.id)
+  // A tall card on the way needs its neighbours further off.
+  const firstOffset = Math.max(
+    DIMMED_FIRST_OFFSET,
+    estimateCardHeight(nextOnTheWay) / 2 + 80,
+  )
   siblings.forEach((siblingId, index) => {
     if (siblingId === nextOnTheWay.id) return
     const isAbove = index < wayIndex
     // Counted outwards from the one on the way.
     const distance = isAbove ? wayIndex - index - 1 : index - wayIndex - 1
-    const offset = DIMMED_FIRST_OFFSET + distance * DIMMED_STEP
+    const offset = firstOffset + distance * DIMMED_STEP
     entries.push({
       node: getNode(tree, siblingId),
       depth: parentEntry.depth + 1,

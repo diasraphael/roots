@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { plantTree, type User } from '@/test/plantTree'
@@ -19,6 +19,11 @@ async function addThoughtUnder(user: User, parentTitle: string, text: string) {
 
 function getThought(title: string) {
   return screen.getByRole('button', { name: title })
+}
+
+/** The kind of a thought, which the card only says in its popover. */
+function getKindOf(title: string) {
+  return getThought(title).parentElement!.querySelector('[role="tooltip"]')
 }
 
 describe('thoughts on the canvas', () => {
@@ -167,32 +172,15 @@ describe('thoughts on the canvas', () => {
     await addBranch(user, 'Career')
 
     await user.click(getThought('Career'))
-    await user.click(screen.getByRole('combobox', { name: 'Kind of thought' }))
-    await user.click(screen.getByRole('option', { name: 'Goal' }))
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(
+      within(screen.getByRole('group', { name: 'Kind of thought' })).getByRole(
+        'button',
+        { name: 'Goal' },
+      ),
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(getThought('Career')).toHaveTextContent('Goal')
-  })
-
-  it('closes only the kind list when Escape is pressed inside it', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-    await addBranch(user, 'Career')
-
-    await user.click(getThought('Career'))
-    await user.click(screen.getByRole('combobox', { name: 'Kind of thought' }))
-    await user.keyboard('{Escape}')
-
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('textbox', { name: 'Thought text' }),
-    ).toBeInTheDocument()
-
-    // Pressing it again, with the list closed, closes the panel.
-    await user.keyboard('{Escape}')
-    expect(
-      screen.queryByRole('textbox', { name: 'Thought text' }),
-    ).not.toBeInTheDocument()
+    expect(getKindOf('Career')).toHaveTextContent('Goal')
   })
 
   it('deletes a thought together with everything under it', async () => {
@@ -298,7 +286,7 @@ describe('thoughts on the canvas', () => {
     await addBranch(user, 'Health')
 
     for (const title of ['Career', 'Health']) {
-      expect(getThought(title)).toHaveTextContent('Branch')
+      expect(getKindOf(title)).toHaveTextContent('Branch')
     }
     // Nothing else sits between Me and the branches.
     expect(
@@ -333,11 +321,11 @@ describe('thoughts on the canvas', () => {
   })
 })
 
-/** The names of the tags in the open editor, in order. */
+/** The names of the tags in the open panel, in order. */
 function getTagNames() {
-  return screen
-    .getAllByRole('button', { name: /^Note for the tag / })
-    .map((button) => button.getAttribute('aria-label')!.slice(17))
+  return within(screen.getByRole('list', { name: 'Tags' }))
+    .getAllByRole('listitem')
+    .map((tag) => tag.querySelector('span')!.textContent)
 }
 
 describe('tags on thoughts', () => {
@@ -346,7 +334,7 @@ describe('tags on thoughts', () => {
     return screen.getByRole('textbox', { name: 'Add a tag' })
   }
 
-  it('adds several tags, each with Enter, and shows them on the card', async () => {
+  it('adds several tags, each with Enter, and shows them in the panel', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
@@ -359,11 +347,12 @@ describe('tags on thoughts', () => {
     expect(tagBox).toHaveValue('')
     expect(tagBox).toHaveFocus()
 
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    const card = getThought('Career')
-    expect(card).toHaveTextContent('work')
-    expect(card).toHaveTextContent('money')
+    // The card does not show them. They are in the panel when it is reopened.
+    expect(getThought('Career')).not.toHaveTextContent('work')
+    await user.click(getThought('Career'))
+    expect(getTagNames()).toEqual(['work', 'money'])
   })
 
   it('adds a tag with a comma, and keeps one that was typed but not added', async () => {
@@ -373,11 +362,10 @@ describe('tags on thoughts', () => {
 
     const tagBox = await openEditor(user, 'Career')
     await user.type(tagBox, 'work,future')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    const card = getThought('Career')
-    expect(card).toHaveTextContent('work')
-    expect(card).toHaveTextContent('future')
+    await user.click(getThought('Career'))
+    expect(getTagNames()).toEqual(['work', 'future'])
   })
 
   it('does not add the same tag twice', async () => {
@@ -409,18 +397,6 @@ describe('tags on thoughts', () => {
     expect(getTagNames()).toEqual(['money'])
   })
 
-  it('counts the tags that do not fit on the card', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-    await addBranch(user, 'Career')
-
-    const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'a{Enter}b{Enter}c{Enter}d{Enter}e{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-
-    expect(getThought('Career')).toHaveTextContent('+2')
-  })
-
   it('adds a note to a tag, and keeps it when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)
@@ -428,86 +404,44 @@ describe('tags on thoughts', () => {
 
     const tagBox = await openEditor(user, 'Career')
     await user.type(tagBox, 'work{Enter}money{Enter}')
-    await user.click(
-      screen.getByRole('button', { name: 'Note for the tag work' }),
-    )
     await user.type(
       screen.getByRole('textbox', { name: 'Note for the tag work' }),
       'My day job',
     )
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(getThought('Career')).toHaveAccessibleDescription(
-      'Tags: work (My day job); money',
-    )
-    // Opening the editor again shows the note.
+    // Opening the panel again shows the note.
     await user.click(getThought('Career'))
-    await user.click(
-      screen.getByRole('button', { name: 'Note for the tag work' }),
-    )
     expect(
       screen.getByRole('textbox', { name: 'Note for the tag work' }),
     ).toHaveValue('My day job')
   })
 
-  it('shows the note in a popover while its tag is hovered', async () => {
+  it('keeps tags off the card, and off its hover popover too', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
     const tagBox = await openEditor(user, 'Career')
     await user.type(tagBox, 'work{Enter}')
-    await user.click(
-      screen.getByRole('button', { name: 'Note for the tag work' }),
-    )
     await user.type(
       screen.getByRole('textbox', { name: 'Note for the tag work' }),
       'My day job',
     )
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-
-    // The test browser has no popovers, so they are stood in for.
-    const showPopover = vi.fn()
-    HTMLElement.prototype.showPopover = showPopover
-    try {
-      await user.hover(getThought('Career'))
-      expect(showPopover).toHaveBeenCalled()
-      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
-        'My day job',
-      )
-    } finally {
-      // @ts-expect-error The test browser does not have it to begin with.
-      delete HTMLElement.prototype.showPopover
-    }
-  })
-
-  it('has one popover for a card, with no browser tooltip next to it', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-    await addBranch(user, 'Career')
-    const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'work{Enter}')
-    await user.click(
-      screen.getByRole('button', { name: 'Note for the tag work' }),
-    )
-    await user.type(
-      screen.getByRole('textbox', { name: 'Note for the tag work' }),
-      'My day job',
-    )
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
     const card = getThought('Career')
+    expect(card).not.toHaveTextContent('Branch')
+    expect(card).not.toHaveTextContent('work')
+    expect(card).not.toHaveAccessibleDescription()
     expect(card).not.toHaveAttribute('title')
-    expect(card.querySelector('[title]')).toBeNull()
 
-    // The kind, how to edit, and the tag with its note are all in one popover.
-    const popover = card.parentElement!.querySelector('[role="tooltip"]')!
-    expect(popover).toHaveTextContent('Branch')
-    expect(popover).toHaveTextContent('Click to edit')
-    expect(popover).toHaveTextContent('work')
-    expect(popover).toHaveTextContent('My day job')
-    expect(
-      card.closest('div')!.querySelectorAll('[role="tooltip"]'),
-    ).toHaveLength(1)
+    // One popover, with the kind and how to edit, and nothing of the tags.
+    const popovers = card.parentElement!.querySelectorAll('[role="tooltip"]')
+    expect(popovers).toHaveLength(1)
+    expect(popovers[0]).toHaveTextContent('Branch')
+    expect(popovers[0]).toHaveTextContent('Click to edit')
+    expect(popovers[0]).not.toHaveTextContent('work')
+    expect(popovers[0]).not.toHaveTextContent('My day job')
   })
 
   it('removes a note by emptying it', async () => {
@@ -516,15 +450,15 @@ describe('tags on thoughts', () => {
     await addBranch(user, 'Career')
     const tagBox = await openEditor(user, 'Career')
     await user.type(tagBox, 'work{Enter}')
-    await user.click(
-      screen.getByRole('button', { name: 'Note for the tag work' }),
-    )
     const note = screen.getByRole('textbox', { name: 'Note for the tag work' })
     await user.type(note, 'My day job')
     await user.clear(note)
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(getThought('Career')).toHaveAccessibleDescription('Tags: work')
+    await user.click(getThought('Career'))
+    expect(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+    ).toHaveValue('')
   })
 
   it('undoes adding a tag', async () => {
@@ -534,9 +468,282 @@ describe('tags on thoughts', () => {
 
     const tagBox = await openEditor(user, 'Career')
     await user.type(tagBox, 'work{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    expect(getThought('Career')).not.toHaveTextContent('work')
+    await user.click(getThought('Career'))
+    expect(screen.queryByRole('list', { name: 'Tags' })).toBeNull()
+  })
+})
+
+describe('the edit panel', () => {
+  const panel = () =>
+    screen.getByRole('complementary', { name: 'Edit thought' })
+
+  it('opens beside the canvas when a thought is clicked, and closes with its button', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    expect(
+      screen.queryByRole('complementary', { name: 'Edit thought' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(getThought('Career'))
+    expect(panel()).toBeInTheDocument()
+    expect(
+      within(panel()).getByRole('textbox', { name: 'Thought text' }),
+    ).toHaveValue('Career')
+
+    await user.click(within(panel()).getByRole('button', { name: 'Close' }))
+    expect(
+      screen.queryByRole('complementary', { name: 'Edit thought' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the title when the panel is closed with its button', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(getThought('Work')).toBeInTheDocument()
+  })
+
+  it('keeps a description, and shows it again when the thought is reopened', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      'What I do all day',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    await user.click(getThought('Career'))
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
+      'What I do all day',
+    )
+  })
+
+  it('shows the kind as chosen, and changes it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+
+    const kinds = within(screen.getByRole('group', { name: 'Kind of thought' }))
+    expect(kinds.getByRole('button', { name: 'Branch' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await user.click(kinds.getByRole('button', { name: 'Idea' }))
+    expect(kinds.getByRole('button', { name: 'Idea' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(getKindOf('Career')).toHaveTextContent('Idea')
+  })
+
+  it('lists the thoughts under the open one, and opens one when it is chosen', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+    await addThoughtUnder(user, 'Career', 'For the pay')
+
+    await user.click(getThought('Career'))
+    expect(
+      within(panel()).getByRole('button', { name: 'Go to Why this job?' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Under this (2)')).toBeInTheDocument()
+
+    await user.click(
+      within(panel()).getByRole('button', { name: 'Go to For the pay' }),
+    )
+    expect(
+      within(panel()).getByRole('textbox', { name: 'Thought text' }),
+    ).toHaveValue('For the pay')
+  })
+
+  it("switches to another thought when its card is clicked, keeping the first one's text", async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work')
+    await user.click(getThought('Health'))
+
+    expect(
+      within(panel()).getByRole('textbox', { name: 'Thought text' }),
+    ).toHaveValue('Health')
+    expect(getThought('Work')).toBeInTheDocument()
+  })
+
+  it('keeps typed text when the panel closes without the box losing focus', async () => {
+    // Safari and Firefox on a Mac do not focus a button when it is clicked, so
+    // the boxes never blur. A bare click event stands in for that.
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      'What I do all day',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await user.click(getThought('Career'))
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
+      'What I do all day',
+    )
+  })
+
+  it('shows the description on the card below the title', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      'What I do all day',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(getThought('Career')).toHaveTextContent('What I do all day')
+  })
+
+  it('keeps the title when another thought is opened without a blur', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work')
+    fireEvent.click(getThought('Health'))
+
+    expect(getThought('Work')).toBeInTheDocument()
+  })
+
+  it('drops what was typed when the panel is closed with Escape', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work{Escape}')
+
+    expect(getThought('Career')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Work' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not add a tag from an empty box', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.click(screen.getByRole('textbox', { name: 'Add a tag' }))
+    await user.keyboard('   ')
+    await user.click(screen.getByRole('textbox', { name: 'Description' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    // The one undo took back the branch, not a tag.
+    expect(
+      screen.queryByRole('button', { name: 'Career' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('closes the panel when what is under its thought is hidden', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+
+    await user.click(getThought('Why this job?'))
+    expect(panel()).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    expect(
+      screen.queryByRole('complementary', { name: 'Edit thought' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows no hover popover on the thought that is open', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+
+    const showPopover = vi.fn()
+    HTMLElement.prototype.showPopover = showPopover
+    try {
+      await user.unhover(getThought('Career'))
+      await user.hover(getThought('Career'))
+      expect(showPopover).not.toHaveBeenCalled()
+    } finally {
+      // @ts-expect-error The test browser does not have it to begin with.
+      delete HTMLElement.prototype.showPopover
+    }
+  })
+
+  it('adds a thought under the open one and opens it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.click(screen.getByRole('button', { name: 'Add child' }))
+
+    const title = within(panel()).getByRole('textbox', { name: 'Thought text' })
+    expect(title).toHaveValue('New question')
+    expect(title).toHaveFocus()
+  })
+
+  it('marks the open thought on the canvas', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    expect(getThought('Career')).toHaveClass('outline-accent')
+  })
+
+  it('deletes the open thought from the panel', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Delete this thought and everything under it',
+      }),
+    )
+
+    expect(
+      screen.queryByRole('button', { name: 'Career' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('complementary', { name: 'Edit thought' }),
+    ).not.toBeInTheDocument()
   })
 })

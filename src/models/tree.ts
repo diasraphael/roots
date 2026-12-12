@@ -26,6 +26,8 @@ export type TreeNode = {
   parentId: string | null
   kind: NodeKind
   title: string
+  /** Longer text about the thought. Empty when there is none. */
+  description: string
   /** When true, the canvas hides this node's children. */
   isCollapsed: boolean
   /** Ids of this node's children, in display order. Any number is allowed. */
@@ -34,7 +36,7 @@ export type TreeNode = {
   tags: NodeTag[]
 }
 
-/** A short label on a thought, with an optional note shown when hovering it. */
+/** A short label on a thought, with an optional note. */
 export type NodeTag = {
   label: string
   /** More about the tag. Empty when there is nothing to say. */
@@ -44,6 +46,8 @@ export type NodeTag = {
 /** The longest a tag can be, and the most tags one thought can have. */
 export const TAG_MAX_LENGTH = 30
 export const MAX_TAGS_PER_NODE = 12
+/** The longest the description of a thought can be. */
+export const DESCRIPTION_MAX_LENGTH = 1000
 /** The longest the note of a tag can be. */
 export const TAG_NOTE_MAX_LENGTH = 300
 

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/utils/cn'
 
 type HoverPopoverProps = {
@@ -7,6 +7,8 @@ type HoverPopoverProps = {
   /** What is hovered, like a card or a tag. */
   children: ReactNode
   className?: string
+  /** When true the popover never shows, such as while it would only repeat what is open. */
+  isDisabled?: boolean
 }
 
 /** How far the popover sits from what is hovered, and from the screen edge. */
@@ -26,6 +28,7 @@ export default function HoverPopover({
   content,
   children,
   className,
+  isDisabled = false,
 }: HoverPopoverProps) {
   const triggerRef = useRef<HTMLSpanElement>(null)
   const popoverRef = useRef<HTMLSpanElement>(null)
@@ -34,7 +37,7 @@ export default function HoverPopover({
     const trigger = triggerRef.current
     const popover = popoverRef.current
     // Not every browser-like environment has popovers, such as the one in tests.
-    if (!trigger || !popover?.showPopover) return
+    if (isDisabled || !trigger || !popover?.showPopover) return
 
     popover.showPopover()
     const place = trigger.getBoundingClientRect()
@@ -57,6 +60,12 @@ export default function HoverPopover({
     const popover = popoverRef.current
     if (popover?.matches(':popover-open')) popover.hidePopover()
   }
+
+  // One that is open when it becomes disabled, like on the click that opens
+  // the panel, closes at once.
+  useEffect(() => {
+    if (isDisabled) hide()
+  }, [isDisabled])
 
   return (
     <span
