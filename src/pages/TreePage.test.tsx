@@ -251,8 +251,11 @@ describe('TreePage', () => {
       'href',
       '/trees',
     )
-    // On a tree's canvas, no item in the rail claims to be the page you are on.
-    expect(document.querySelector('[aria-current]')).toBeNull()
+    // The editor item marks the page you are on, and is not a link.
+    const rail = screen.getByRole('navigation', { name: 'Trees' })
+    const current = rail.querySelector('[aria-current="page"]')
+    expect(current).toHaveTextContent('Editor')
+    expect(current?.closest('a')).toBeNull()
     expect(screen.getByRole('link', { name: 'New Tree' })).toHaveAttribute(
       'href',
       '/trees/new',

@@ -4,6 +4,7 @@ import {
   CirclePlus,
   Clock,
   LayoutGrid,
+  Pencil,
   Star,
   TreeDeciduous,
 } from 'lucide-react'
@@ -51,6 +52,22 @@ function RailItem({ label, icon, to }: RailItemProps) {
   )
 }
 
+/** The page you are on. Lit, and not a link because you are already here. */
+function CurrentPageItem({
+  label,
+  icon,
+}: Pick<RailItemProps, 'label' | 'icon'>) {
+  return (
+    <div
+      aria-current="page"
+      className={cn(itemClasses, 'bg-white/10 text-gold-300')}
+    >
+      {icon}
+      {label}
+    </div>
+  )
+}
+
 export default function SideRail() {
   const iconClasses = 'size-4'
 
@@ -62,6 +79,10 @@ export default function SideRail() {
         'absolute top-24 left-3 flex w-16 flex-col gap-1 p-1.5',
       )}
     >
+      <CurrentPageItem
+        label="Editor"
+        icon={<Pencil className={iconClasses} aria-hidden />}
+      />
       <RailItem
         label="My Trees"
         to="/trees"
