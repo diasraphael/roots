@@ -20,7 +20,7 @@ type TreeWorkspaceProps = {
 
 /** The whole canvas screen for one tree: the canvas and the bars around it. */
 export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
-  const { state, dispatch } = useTrees()
+  const { state, dispatch, saveStatus } = useTrees()
   const editing = useTreeEditing(tree)
 
   const { placedNodes, outerRadius } = useMemo(() => layoutTree(tree), [tree])
@@ -47,6 +47,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       />
       <TopBar
         treeName={tree.name}
+        saveStatus={saveStatus}
         canUndo={canUndoTree(state, tree.id)}
         canRedo={canRedoTree(state, tree.id)}
         onUndo={() => dispatch({ type: 'undone', treeId: tree.id })}

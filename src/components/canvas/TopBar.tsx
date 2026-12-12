@@ -1,5 +1,6 @@
 import { Download, Redo2, Search, Share2, Undo2 } from 'lucide-react'
 import Logo from '@/components/Logo'
+import type { SaveStatus } from '@/store/TreesContext'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
 import ComingSoonHint from './ComingSoonHint'
@@ -7,6 +8,7 @@ import { floatingPanelClasses } from './styles'
 
 type TopBarProps = {
   treeName: string
+  saveStatus: SaveStatus
   canUndo: boolean
   canRedo: boolean
   onUndo: () => void
@@ -14,8 +16,15 @@ type TopBarProps = {
   onDownload: () => void
 }
 
+const saveStatusText: Record<SaveStatus, string> = {
+  saved: 'Saved in this browser',
+  saving: 'Saving…',
+  failed: 'Could not save',
+}
+
 export default function TopBar({
   treeName,
+  saveStatus,
   canUndo,
   canRedo,
   onUndo,
@@ -52,8 +61,14 @@ export default function TopBar({
         </div>
       </ComingSoonHint>
 
-      <p className="ml-auto hidden text-[11px] text-slate-400 lg:block md:ml-0">
-        Stored in this tab
+      <p
+        role="status"
+        className={cn(
+          'ml-auto hidden text-[11px] lg:block md:ml-0',
+          saveStatus === 'failed' ? 'text-red-300' : 'text-slate-400',
+        )}
+      >
+        {saveStatusText[saveStatus]}
       </p>
 
       <div className="ml-auto flex items-center gap-1 md:ml-0">

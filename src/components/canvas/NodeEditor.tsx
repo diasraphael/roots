@@ -44,11 +44,20 @@ export default function NodeEditor({
   const formRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    inputRef.current?.focus()
+    // Focusing would make the browser scroll on its own, and it centers a
+    // field that is off screen, which makes the whole canvas jump.
+    inputRef.current?.focus({ preventScroll: true })
     inputRef.current?.select()
-    // Far-away thoughts may be off screen. Not every browser-like
-    // environment can scroll, so this is skipped where it cannot.
-    inputRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    // Far-away thoughts may be off screen. Scroll only as far as needed to
+    // show the panel. Not every browser-like environment can scroll or match
+    // media queries, so this is skipped where it cannot.
+    const prefersLessMotion =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    inputRef.current?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: prefersLessMotion ? 'instant' : 'smooth',
+    })
   }, [])
 
   // Clicking anywhere outside the panel keeps the text and closes it. This

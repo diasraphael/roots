@@ -34,6 +34,14 @@ export const emptyTreesState: TreesState = {
 
 export type TreesAction =
   | { type: 'treeCreated'; tree: Tree }
+  | { type: 'treesLoaded'; trees: Tree[] }
+  | {
+      type: 'treesSynced'
+      /** Trees another tab added or changed. */
+      changedTrees: Tree[]
+      /** Trees another tab deleted. */
+      removedTreeIds: string[]
+    }
   | { type: 'treeDeleted'; treeId: string }
   | {
       type: 'firstQuestionSet'
@@ -76,6 +84,42 @@ export function treesReducer(
           [action.tree.id]: createHistory(action.tree),
         },
       }
+
+    // Trees read back from storage. A tree already here is newer, so it stays.
+    case 'treesLoaded': {
+      const newTrees = action.trees.filter(
+        (tree) => !findHistory(state, tree.id),
+      )
+      return {
+        treeIds: [...state.treeIds, ...newTrees.map((tree) => tree.id)],
+        historiesByTreeId: {
+          ...state.historiesByTreeId,
+          ...Object.fromEntries(
+            newTrees.map((tree) => [tree.id, createHistory(tree)]),
+          ),
+        },
+      }
+    }
+
+    // Another tab changed the saved trees. Their version replaces ours, and
+    // the undo history of a replaced tree starts again from it.
+    case 'treesSynced': {
+      const addedTrees = action.changedTrees.filter(
+        (tree) => !findHistory(state, tree.id),
+      )
+      const treeIds = [
+        ...addedTrees.map((tree) => tree.id),
+        ...state.treeIds,
+      ].filter((treeId) => !action.removedTreeIds.includes(treeId))
+
+      const historiesByTreeId = { ...state.historiesByTreeId }
+      for (const treeId of action.removedTreeIds)
+        delete historiesByTreeId[treeId]
+      for (const tree of action.changedTrees) {
+        historiesByTreeId[tree.id] = createHistory(tree)
+      }
+      return { treeIds, historiesByTreeId }
+    }
 
     case 'treeDeleted': {
       const remainingHistories = { ...state.historiesByTreeId }

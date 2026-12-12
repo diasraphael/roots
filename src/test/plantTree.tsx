@@ -9,7 +9,7 @@ export async function plantTree(
   user: User,
   options: { firstQuestion?: string } = {},
 ) {
-  const router = renderRoute('/trees/new')
+  const router = await renderRoute('/trees/new')
 
   if (options.firstQuestion !== undefined) {
     const questionField = screen.getByLabelText(/first question/i)

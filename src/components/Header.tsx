@@ -8,6 +8,12 @@ export default function Header() {
       <Logo />
       <nav className="flex items-center gap-5" aria-label="Main">
         <Link
+          to="/trees"
+          className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-white"
+        >
+          My trees
+        </Link>
+        <Link
           to="/templates"
           className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-white"
         >
