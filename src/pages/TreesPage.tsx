@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { useAuth } from '@/auth/AuthContext'
 import Button from '@/components/Button'
 import Eyebrow from '@/components/Eyebrow'
-import TreeListItem from '@/components/TreeListItem'
+import TreeDetail from '@/components/trees/TreeDetail'
+import TreeListRow from '@/components/trees/TreeListRow'
 import { useTrees } from '@/store/TreesContext'
 import { getAllTrees } from '@/store/treesReducer'
 
@@ -20,7 +21,12 @@ export default function TreesPage() {
   const { status: authStatus } = useAuth()
   const [isAddingTrees, setIsAddingTrees] = useState(false)
   const [addTreesMessage, setAddTreesMessage] = useState('')
+  // The tree being looked at. The newest one until another is chosen, and
+  // again when the one chosen is gone.
+  const [chosenTreeId, setChosenTreeId] = useState<string | null>(null)
   const trees = getAllTrees(state)
+  const selectedTree =
+    trees.find((tree) => tree.id === chosenTreeId) ?? trees[0]
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   function deleteTree(treeId: string) {
@@ -47,7 +53,7 @@ export default function TreesPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-xl flex-1 px-6 py-10">
+    <section className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
       <Eyebrow>My trees</Eyebrow>
       <h1
         ref={headingRef}
@@ -56,7 +62,7 @@ export default function TreesPage() {
       >
         Your trees
       </h1>
-      <p className="mt-2 text-sm text-slate-300/80">
+      <p className="mt-2 max-w-xl text-sm text-slate-300/80">
         {savesTo === 'account' ? (
           'Trees are saved to your account, so you can open them from any browser.'
         ) : authStatus === 'unavailable' ? (
@@ -74,7 +80,7 @@ export default function TreesPage() {
       </p>
 
       {treesInBrowserCount > 0 && (
-        <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
+        <div className="mt-4 max-w-xl rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="text-sm text-slate-200">
             {treesInBrowserCount === 1
               ? '1 tree is saved only in this browser.'
@@ -109,13 +115,29 @@ export default function TreesPage() {
       {!isLoaded ? null : trees.length === 0 ? (
         <p className="mt-8 text-sm text-slate-400">You have no trees yet.</p>
       ) : (
-        <ul className="mt-8 space-y-2">
-          {trees.map((tree) => (
-            <li key={tree.id}>
-              <TreeListItem tree={tree} onDelete={() => deleteTree(tree.id)} />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-8 grid gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
+          <ul
+            aria-label="Saved trees"
+            className="space-y-2 md:max-h-[40rem] md:overflow-y-auto md:pr-1"
+          >
+            {trees.map((tree) => (
+              <li key={tree.id}>
+                <TreeListRow
+                  tree={tree}
+                  isSelected={tree.id === selectedTree.id}
+                  onSelect={() => setChosenTreeId(tree.id)}
+                />
+              </li>
+            ))}
+          </ul>
+
+          {/* Keyed by tree, so a question about deleting never carries over. */}
+          <TreeDetail
+            key={selectedTree.id}
+            tree={selectedTree}
+            onDelete={() => deleteTree(selectedTree.id)}
+          />
+        </div>
       )}
 
       <Button to="/trees/new" className="mt-8">

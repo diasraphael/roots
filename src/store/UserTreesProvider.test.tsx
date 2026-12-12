@@ -54,7 +54,7 @@ describe('trees of a signed-in account', () => {
     })
 
     expect(
-      await screen.findByRole('link', { name: 'Saved elsewhere' }),
+      await screen.findByRole('button', { name: 'Saved elsewhere' }),
     ).toBeVisible()
   })
 
@@ -80,10 +80,8 @@ describe('trees of a signed-in account', () => {
       treeTable: table,
     })
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Delete Short lived' }),
-    )
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete tree' }))
+    await user.click(screen.getByRole('button', { name: 'Delete for good' }))
 
     await waitFor(() => expect(table.treesOf(ada.id)).toEqual([]))
   })
@@ -112,17 +110,17 @@ describe('trees when nobody is signed in', () => {
     const auth = createFakeAuthBackend()
     await renderRouteWithAccounts('/trees', { auth, treeTable: table })
     expect(
-      await screen.findByRole('link', { name: 'In the browser' }),
+      await screen.findByRole('button', { name: 'In the browser' }),
     ).toBeVisible()
 
     await act(async () => auth.signInAs(ada))
 
     expect(
-      await screen.findByRole('link', { name: 'In the account' }),
+      await screen.findByRole('button', { name: 'In the account' }),
     ).toBeVisible()
     // The browser's trees are not in the account until you say so.
     expect(
-      screen.queryByRole('link', { name: 'In the browser' }),
+      screen.queryByRole('button', { name: 'In the browser' }),
     ).not.toBeInTheDocument()
     expect(table.treesOf(ada.id).map((tree) => tree.id)).toEqual(['cloud'])
   })
@@ -145,13 +143,13 @@ describe('adding the trees of this browser to the account', () => {
       }),
     ).toBeVisible()
     expect(
-      screen.queryByRole('link', { name: 'Made before signing in' }),
+      screen.queryByRole('button', { name: 'Made before signing in' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add to my account' }))
 
     expect(
-      await screen.findByRole('link', { name: 'Made before signing in' }),
+      await screen.findByRole('button', { name: 'Made before signing in' }),
     ).toBeVisible()
     expect(screen.getByRole('status')).toHaveTextContent('Added 1')
     expect(table.treesOf(ada.id).map((tree) => tree.id)).toEqual(['local'])
@@ -193,7 +191,7 @@ describe('adding the trees of this browser to the account', () => {
       treeTable: createMemoryTreeTable(),
     })
 
-    await screen.findByRole('link', { name: 'Just here' })
+    await screen.findByRole('button', { name: 'Just here' })
     expect(
       screen.queryByRole('button', { name: 'Add to my account' }),
     ).not.toBeInTheDocument()

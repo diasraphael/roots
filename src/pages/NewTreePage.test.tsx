@@ -185,7 +185,7 @@ describe('NewTreePage import', () => {
     await router.navigate('/trees')
 
     expect(
-      await screen.findAllByRole('link', { name: 'Imported Universe' }),
+      await screen.findAllByRole('button', { name: 'Imported Universe' }),
     ).toHaveLength(1)
   })
 
