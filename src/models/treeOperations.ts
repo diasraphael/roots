@@ -1,4 +1,5 @@
 import {
+  DESCRIPTION_MAX_LENGTH,
   MAX_TAGS_PER_NODE,
   TAG_MAX_LENGTH,
   TAG_NOTE_MAX_LENGTH,
@@ -33,6 +34,7 @@ export function createTree(details: NewTreeDetails): Tree {
     parentId: null,
     kind: 'center',
     title: details.centerLabel,
+    description: '',
     isCollapsed: false,
     childIds: [],
     tags: [],
@@ -119,6 +121,7 @@ export function addChildNode(
     parentId,
     kind: newNode.kind,
     title: newNode.title,
+    description: '',
     isCollapsed: false,
     childIds: [],
     tags: [],
@@ -142,6 +145,19 @@ export function renameTree(tree: Tree, name: string): Tree {
 
 export function renameNode(tree: Tree, nodeId: string, title: string): Tree {
   return updateNode(tree, nodeId, { title })
+}
+
+/** Sets the longer text of a thought. It is trimmed, and cut if too long. */
+export function changeNodeDescription(
+  tree: Tree,
+  nodeId: string,
+  text: string,
+): Tree {
+  const node = findNode(tree, nodeId)
+  const description = text.trim().slice(0, DESCRIPTION_MAX_LENGTH).trim()
+  if (!node || node.description === description) return tree
+
+  return updateNode(tree, nodeId, { description })
 }
 
 /** Changes what kind of node this is. The kind of the center never changes. */

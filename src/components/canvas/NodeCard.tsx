@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { getBranchColor } from '@/data/branchColors'
 import { getChildKindDetails } from '@/data/nodeKinds'
@@ -13,6 +14,8 @@ type NodeCardProps = {
   placedNode: PlacedNode
   /** How many thoughts a collapsed node is hiding. */
   hiddenCount: number
+  /** True while this thought is open in the edit panel. */
+  isSelected?: boolean
   onEdit: () => void
   onAddThought: () => void
   onToggleCollapsed: () => void
@@ -26,6 +29,7 @@ type NodeCardProps = {
 export default function NodeCard({
   placedNode,
   hiddenCount,
+  isSelected = false,
   onEdit,
   onAddThought,
   onToggleCollapsed,
@@ -39,11 +43,26 @@ export default function NodeCard({
   const color = isBranch ? getBranchColor(branchIndex ?? 0) : kind.color
   const KindIcon = kind.icon
   const hasChildren = node.childIds.length > 0
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  // A thought chosen from the panel, or newly added, is brought into view.
+  // Not every browser-like environment can scroll, so that is skipped there.
+  useEffect(() => {
+    if (!isSelected) return
+    const prefersLessMotion =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    cardRef.current?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: prefersLessMotion ? 'instant' : 'smooth',
+    })
+  }, [isSelected])
   const tagsDescriptionId = `${node.id}-tags`
 
   return (
     <div
-      className="pop-in absolute z-10 -translate-x-1/2 -translate-y-1/2"
+      ref={cardRef}
+      className="pop-in absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-ml-16 scroll-mr-96"
       style={{ left: x, top: y }}
     >
       <HoverPopover
@@ -61,6 +80,8 @@ export default function NodeCard({
             node.tags.length > 0 ? tagsDescriptionId : undefined
           }
           className={cn(
+            // An outline, since the card's own shadow is set from its color.
+            isSelected && 'outline-2 outline-offset-4 outline-accent',
             'flex flex-col items-stretch gap-1.5 rounded-2xl border px-3 py-2 text-left text-ink backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             isBranch ? 'w-max max-w-52' : 'w-40',
           )}

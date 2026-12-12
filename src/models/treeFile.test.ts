@@ -232,6 +232,7 @@ describe('saving and loading a tree', () => {
         parentId: centerId,
         kind: 'idea',
         title: id,
+        description: '',
         isCollapsed: false,
         childIds: [],
         tags: [],
@@ -326,6 +327,41 @@ describe('saving and loading a tree', () => {
         treeData.nodesById.career.tags = [{ label: 'work', note: 3 }]
       }),
       /invalid list of tags/,
+    )
+  })
+
+  it('keeps the description through saving and loading', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.description = 'What I do all day'
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.description).toBe('What I do all day')
+    }
+  })
+
+  it('loads a file from before descriptions with none', () => {
+    const result = loadAfterEditing((treeData) => {
+      for (const node of Object.values<Record<string, unknown>>(
+        treeData.nodesById,
+      )) {
+        delete node.description
+      }
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.description).toBe('')
+    }
+  })
+
+  it('rejects a description that is not text', () => {
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.description = 5
+      }),
+      /description that is not text/,
     )
   })
 
