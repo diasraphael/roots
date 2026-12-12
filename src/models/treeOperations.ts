@@ -1,4 +1,6 @@
 import {
+  MAX_TAGS_PER_NODE,
+  TAG_MAX_LENGTH,
   TREE_NAME_MAX_LENGTH,
   type ChildNodeKind,
   type Tree,
@@ -32,6 +34,7 @@ export function createTree(details: NewTreeDetails): Tree {
     title: details.centerLabel,
     isCollapsed: false,
     childIds: [],
+    tags: [],
   }
 
   return {
@@ -117,6 +120,7 @@ export function addChildNode(
     title: newNode.title,
     isCollapsed: false,
     childIds: [],
+    tags: [],
   }
 
   return {
@@ -149,6 +153,49 @@ export function changeNodeKind(
   if (!node || node.kind === 'center') return tree
 
   return updateNode(tree, nodeId, { kind })
+}
+
+/**
+ * Cleans up the text of a tag: no spaces at the ends or doubled inside, no
+ * "#" in front, and not longer than a tag can be. Returns "" when nothing is
+ * left.
+ */
+export function cleanTag(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^#+\s*/, '')
+    .slice(0, TAG_MAX_LENGTH)
+    .trim()
+}
+
+/** Whether two tags are the same tag, ignoring capital letters. */
+function isSameTag(first: string, second: string): boolean {
+  return first.toLowerCase() === second.toLowerCase()
+}
+
+/**
+ * Adds a tag after the tags the node already has. Nothing changes when the
+ * tag is empty, the node already has it, or the node has the most it can.
+ */
+export function addNodeTag(tree: Tree, nodeId: string, text: string): Tree {
+  const node = findNode(tree, nodeId)
+  const tag = cleanTag(text)
+  if (!node || tag === '') return tree
+  if (node.tags.length >= MAX_TAGS_PER_NODE) return tree
+  if (node.tags.some((existing) => isSameTag(existing, tag))) return tree
+
+  return updateNode(tree, nodeId, { tags: [...node.tags, tag] })
+}
+
+/** Takes a tag off a node. Nothing changes if the node does not have it. */
+export function removeNodeTag(tree: Tree, nodeId: string, tag: string): Tree {
+  const node = findNode(tree, nodeId)
+  if (!node || !node.tags.includes(tag)) return tree
+
+  return updateNode(tree, nodeId, {
+    tags: node.tags.filter((existing) => existing !== tag),
+  })
 }
 
 /** Shows the node's children if they are hidden, and hides them if shown. */

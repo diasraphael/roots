@@ -1,11 +1,17 @@
 import {
+  MAX_TAGS_PER_NODE,
   NODE_KINDS,
   TREE_NAME_MAX_LENGTH,
   type NodeKind,
   type Tree,
   type TreeNode,
 } from '@/models/tree'
-import { findNode, getDescendantIds, getNode } from '@/models/treeOperations'
+import {
+  cleanTag,
+  findNode,
+  getDescendantIds,
+  getNode,
+} from '@/models/treeOperations'
 
 /*
  * Saving a tree to a file, and loading one back.
@@ -163,6 +169,7 @@ function makeBranchOfQuestion(
     title: question,
     isCollapsed: false,
     childIds: center.childIds,
+    tags: [],
   }
   nodesById[center.id] = { ...center, childIds: [newNodeId] }
   return { ...tree, nodesById }
@@ -251,7 +258,29 @@ function readNode(nodeId: string, rawNode: unknown): TreeNode {
     title: readText(rawNode.title, `the title of node "${nodeId}"`),
     isCollapsed,
     childIds,
+    tags: readTags(rawNode.tags, nodeId),
   }
+}
+
+/**
+ * Files made before tags existed have none, which is fine. Tags are cleaned
+ * the way new ones are, and a repeated or surplus tag is left out.
+ */
+function readTags(rawTags: unknown, nodeId: string): string[] {
+  if (rawTags === undefined) return []
+  if (!Array.isArray(rawTags) || !rawTags.every(isString)) {
+    throw new InvalidTreeFileError(
+      `Node "${nodeId}" has an invalid list of tags.`,
+    )
+  }
+
+  const tags: string[] = []
+  for (const rawTag of rawTags) {
+    const tag = cleanTag(rawTag)
+    const isRepeat = tags.some((t) => t.toLowerCase() === tag.toLowerCase())
+    if (tag !== '' && !isRepeat) tags.push(tag)
+  }
+  return tags.slice(0, MAX_TAGS_PER_NODE)
 }
 
 /**

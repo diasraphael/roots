@@ -48,9 +48,13 @@ export default function NodeCard({
         onClick={onEdit}
         // The kind is in the tooltip, so the name read out is just the text.
         aria-label={node.title}
-        title={`${kind.label}: click to edit`}
+        title={
+          node.tags.length > 0
+            ? `${kind.label}: click to edit. Tags: ${node.tags.join(', ')}`
+            : `${kind.label}: click to edit`
+        }
         className={cn(
-          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-ink backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+          'flex flex-col items-stretch gap-1.5 rounded-2xl border px-3 py-2 text-left text-ink backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
           isBranch ? 'w-max max-w-52' : 'w-40',
         )}
         style={{
@@ -60,33 +64,36 @@ export default function NodeCard({
           boxShadow: `0 0 22px ${color}38`,
         }}
       >
-        <span
-          className="grid size-8 shrink-0 place-items-center rounded-full border"
-          style={{ borderColor: `${color}99`, backgroundColor: `${color}22` }}
-        >
-          <KindIcon
-            className="tint-text size-4"
-            style={tint(color)}
-            aria-hidden
-          />
+        <span className="flex items-center gap-2.5">
+          <span
+            className="grid size-8 shrink-0 place-items-center rounded-full border"
+            style={{ borderColor: `${color}99`, backgroundColor: `${color}22` }}
+          >
+            <KindIcon
+              className="tint-text size-4"
+              style={tint(color)}
+              aria-hidden
+            />
+          </span>
+          <span className="min-w-0">
+            {isBranch ? (
+              <>
+                <span className="block text-[12px] leading-tight font-bold tracking-[0.1em] break-words uppercase">
+                  {node.title}
+                </span>
+                <KindLabel color={color}>{kind.label}</KindLabel>
+              </>
+            ) : (
+              <>
+                <KindLabel color={color}>{kind.label}</KindLabel>
+                <span className="line-clamp-2 block text-xs leading-snug font-semibold break-words">
+                  {node.title}
+                </span>
+              </>
+            )}
+          </span>
         </span>
-        <span className="min-w-0">
-          {isBranch ? (
-            <>
-              <span className="block text-[12px] leading-tight font-bold tracking-[0.1em] break-words uppercase">
-                {node.title}
-              </span>
-              <KindLabel color={color}>{kind.label}</KindLabel>
-            </>
-          ) : (
-            <>
-              <KindLabel color={color}>{kind.label}</KindLabel>
-              <span className="line-clamp-2 block text-xs leading-snug font-semibold break-words">
-                {node.title}
-              </span>
-            </>
-          )}
-        </span>
+        <TagChips tags={node.tags} color={color} />
       </button>
 
       {hasChildren && (
@@ -118,6 +125,45 @@ export default function NodeCard({
         />
       </div>
     </div>
+  )
+}
+
+/** How many tags show on a card. The rest are counted, and show when editing. */
+const VISIBLE_TAG_COUNT = 3
+
+/** The tags of a thought as small chips under its text, in the order added. */
+function TagChips({ tags, color }: { tags: string[]; color: string }) {
+  if (tags.length === 0) return null
+
+  const hiddenCount = tags.length - VISIBLE_TAG_COUNT
+  const chipClasses =
+    'tint-text max-w-full truncate rounded-full border px-1.5 py-px text-[9px] leading-snug font-medium'
+
+  return (
+    <span className="flex flex-wrap gap-1">
+      {tags.slice(0, VISIBLE_TAG_COUNT).map((tag) => (
+        <span
+          key={tag}
+          className={chipClasses}
+          style={{
+            ...tint(color),
+            borderColor: `${color}66`,
+            backgroundColor: `${color}1a`,
+          }}
+        >
+          {tag}
+        </span>
+      ))}
+      {hiddenCount > 0 && (
+        <span
+          className={chipClasses}
+          style={{ ...tint(color), borderColor: `${color}66` }}
+          title={tags.slice(VISIBLE_TAG_COUNT).join(', ')}
+        >
+          +{hiddenCount}
+        </span>
+      )}
+    </span>
   )
 }
 

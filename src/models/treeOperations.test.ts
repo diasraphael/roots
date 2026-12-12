@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { TREE_NAME_MAX_LENGTH, type Tree } from '@/models/tree'
+import {
+  MAX_TAGS_PER_NODE,
+  TAG_MAX_LENGTH,
+  TREE_NAME_MAX_LENGTH,
+  type Tree,
+} from '@/models/tree'
 import {
   addChildNode,
+  addNodeTag,
   changeNodeKind,
+  cleanTag,
   copyCollapsedStates,
   createTree,
   deleteNode,
@@ -10,6 +17,7 @@ import {
   getDescendantIds,
   findNode,
   getNode,
+  removeNodeTag,
   renameNode,
   renameTree,
   toggleNodeCollapsed,
@@ -230,5 +238,65 @@ describe('copyCollapsedStates', () => {
       title: 'Work',
       isCollapsed: true,
     })
+  })
+})
+
+describe('tags', () => {
+  it('starts a thought with no tags', () => {
+    const tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    expect(getNode(tree, 'Career').tags).toEqual([])
+  })
+
+  it('adds tags one after the other, in order', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work')
+    tree = addNodeTag(tree, 'Career', 'money')
+    tree = addNodeTag(tree, 'Career', 'future')
+
+    expect(getNode(tree, 'Career').tags).toEqual(['work', 'money', 'future'])
+  })
+
+  it('cleans a tag before keeping it', () => {
+    expect(cleanTag('  #  big   goals  ')).toBe('big goals')
+    expect(cleanTag('   ')).toBe('')
+    expect(cleanTag('#')).toBe('')
+    expect(cleanTag('x'.repeat(TAG_MAX_LENGTH + 10))).toHaveLength(
+      TAG_MAX_LENGTH,
+    )
+  })
+
+  it('ignores an empty tag and a tag the thought already has', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'Work')
+
+    expect(addNodeTag(tree, 'Career', '   ')).toBe(tree)
+    expect(addNodeTag(tree, 'Career', 'work')).toBe(tree)
+    expect(addNodeTag(tree, 'Career', '#WORK')).toBe(tree)
+  })
+
+  it('stops at the most tags a thought can have', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    for (let number = 1; number <= MAX_TAGS_PER_NODE; number++) {
+      tree = addNodeTag(tree, 'Career', `tag ${number}`)
+    }
+
+    expect(addNodeTag(tree, 'Career', 'one too many')).toBe(tree)
+    expect(getNode(tree, 'Career').tags).toHaveLength(MAX_TAGS_PER_NODE)
+  })
+
+  it('removes one tag and keeps the others in order', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    for (const tag of ['a', 'b', 'c']) tree = addNodeTag(tree, 'Career', tag)
+
+    tree = removeNodeTag(tree, 'Career', 'b')
+
+    expect(getNode(tree, 'Career').tags).toEqual(['a', 'c'])
+    expect(removeNodeTag(tree, 'Career', 'missing')).toBe(tree)
+  })
+
+  it('changes nothing for a thought that is not there', () => {
+    const tree = makeTree()
+    expect(addNodeTag(tree, 'nope', 'work')).toBe(tree)
+    expect(removeNodeTag(tree, 'nope', 'work')).toBe(tree)
   })
 })

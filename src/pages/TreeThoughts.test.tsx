@@ -332,3 +332,104 @@ describe('thoughts on the canvas', () => {
     expect(within(canvas).getByRole('button', { name: 'Career' })).toBeVisible()
   })
 })
+
+describe('tags on thoughts', () => {
+  async function openEditor(user: User, title: string) {
+    await user.click(getThought(title))
+    return screen.getByRole('textbox', { name: 'Add a tag' })
+  }
+
+  it('adds several tags, each with Enter, and shows them on the card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}money{Enter}')
+
+    const tags = within(screen.getByRole('list', { name: 'Tags' }))
+    expect(tags.getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(
+      ['work', 'money'],
+    )
+    // Enter added a tag, it did not close the panel.
+    expect(tagBox).toHaveValue('')
+    expect(tagBox).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    const card = getThought('Career')
+    expect(card).toHaveTextContent('work')
+    expect(card).toHaveTextContent('money')
+  })
+
+  it('adds a tag with a comma, and keeps one that was typed but not added', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work,future')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    const card = getThought('Career')
+    expect(card).toHaveTextContent('work')
+    expect(card).toHaveTextContent('future')
+  })
+
+  it('does not add the same tag twice', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}Work{Enter}')
+
+    expect(
+      within(screen.getByRole('list', { name: 'Tags' })).getAllByRole(
+        'listitem',
+      ),
+    ).toHaveLength(1)
+  })
+
+  it('removes a tag', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}money{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the tag work' }),
+    )
+
+    const tags = within(screen.getByRole('list', { name: 'Tags' }))
+    expect(tags.getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(
+      ['money'],
+    )
+  })
+
+  it('counts the tags that do not fit on the card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'a{Enter}b{Enter}c{Enter}d{Enter}e{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(getThought('Career')).toHaveTextContent('+2')
+  })
+
+  it('undoes adding a tag', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(getThought('Career')).not.toHaveTextContent('work')
+  })
+})
