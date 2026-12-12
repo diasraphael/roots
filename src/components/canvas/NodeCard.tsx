@@ -96,7 +96,7 @@ export default function NodeCard({
             // An outline, since the card's own shadow is set from its color.
             isSelected && 'outline-2 outline-offset-4 outline-accent',
             'flex flex-col items-stretch gap-1.5 rounded-2xl border px-3 py-2 text-left text-ink backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-            isBranch ? (node.description ? 'w-56' : 'w-max max-w-56') : 'w-44',
+            isBranch ? (node.description ? 'w-56' : 'w-max max-w-56') : 'w-48',
           )}
           style={{
             borderColor: `${color}b3`,
@@ -105,7 +105,7 @@ export default function NodeCard({
             boxShadow: `0 0 22px ${color}38`,
           }}
         >
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-start gap-2.5">
             <span
               className="grid size-8 shrink-0 place-items-center rounded-full border"
               style={{
@@ -119,23 +119,28 @@ export default function NodeCard({
                 aria-hidden
               />
             </span>
-            <span
-              className={cn(
-                'min-w-0 break-words',
-                isBranch
-                  ? 'text-[12px] leading-tight font-bold tracking-[0.1em] uppercase'
-                  : 'text-[13px] leading-snug font-semibold',
+            {/* The title and description share one column, so they start at
+                the same place, one under the other. */}
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span
+                className={cn(
+                  // As tall as the icon, so a short title sits beside it.
+                  'flex min-h-8 items-center break-words',
+                  isBranch
+                    ? 'text-[12px] leading-tight font-bold tracking-[0.1em] uppercase'
+                    : 'text-[13px] leading-snug font-semibold',
+                )}
+              >
+                <span className="min-w-0">{node.title}</span>
+              </span>
+              {node.description && (
+                // All of it, so the card grows with it and the layout leaves room.
+                <span className="text-[11px] leading-snug break-words whitespace-pre-wrap text-ink/70">
+                  {node.description}
+                </span>
               )}
-            >
-              {node.title}
             </span>
           </span>
-          {node.description && (
-            // All of it, so the card grows with it and the layout leaves room.
-            <span className="border-t border-ink/10 pt-1.5 text-[11px] leading-snug break-words whitespace-pre-wrap text-ink/70">
-              {node.description}
-            </span>
-          )}
         </button>
       </HoverPopover>
 

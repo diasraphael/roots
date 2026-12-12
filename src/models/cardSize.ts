@@ -7,7 +7,7 @@ import type { TreeNode } from './tree'
  */
 
 /** The widths of cards, in pixels. A branch with a description is full width. */
-export const THOUGHT_CARD_WIDTH = 176
+export const THOUGHT_CARD_WIDTH = 192
 export const BRANCH_CARD_WIDTH = 224
 
 /** What a card has apart from its text: padding and border, and the icon row. */
@@ -15,14 +15,17 @@ const CARD_FRAME_HEIGHT = 18
 const ICON_SIZE = 32
 const TITLE_LINE_HEIGHT = 18
 const DESCRIPTION_LINE_HEIGHT = 15
-/** The gap, divider and padding between a title row and a description. */
-const DESCRIPTION_GAP = 14
+/** The gap between the title and the description under it. */
+const DESCRIPTION_GAP = 4
 
-/** How many characters of the title and description fit on a line. */
-const THOUGHT_TITLE_CHARS = 13
+/**
+ * How many characters of the title and description fit on a line. Both sit
+ * beside the icon, so they have the same width.
+ */
+const THOUGHT_TITLE_CHARS = 14
 const BRANCH_TITLE_CHARS = 14
-const THOUGHT_DESCRIPTION_CHARS = 24
-const BRANCH_DESCRIPTION_CHARS = 32
+const THOUGHT_DESCRIPTION_CHARS = 19
+const BRANCH_DESCRIPTION_CHARS = 25
 
 /** How many lines text takes, counting every line a break starts. */
 function countLines(text: string, charsPerLine: number): number {
