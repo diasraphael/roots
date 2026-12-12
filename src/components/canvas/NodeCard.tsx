@@ -90,7 +90,7 @@ export default function NodeCard({
         <button
           type="button"
           onClick={onEdit}
-          // The kind is in the tooltip, so the name read out is just the text.
+          // The kind is in the tooltip and the panel, so the name read out is just the text.
           aria-label={node.title}
           className={cn(
             // An outline, since the card's own shadow is set from its color.
@@ -119,27 +119,20 @@ export default function NodeCard({
                 aria-hidden
               />
             </span>
-            <span className="min-w-0">
-              {isBranch ? (
-                <>
-                  <span className="block text-[12px] leading-tight font-bold tracking-[0.1em] break-words uppercase">
-                    {node.title}
-                  </span>
-                  <KindLabel color={color}>{kind.label}</KindLabel>
-                </>
-              ) : (
-                <>
-                  <KindLabel color={color}>{kind.label}</KindLabel>
-                  <span className="line-clamp-2 block text-xs leading-snug font-semibold break-words">
-                    {node.title}
-                  </span>
-                </>
+            <span
+              className={cn(
+                'line-clamp-2 min-w-0 break-words',
+                isBranch
+                  ? 'text-[12px] leading-tight font-bold tracking-[0.1em] uppercase'
+                  : 'text-[13px] leading-snug font-semibold',
               )}
+            >
+              {node.title}
             </span>
           </span>
           {node.description && (
             // A short look at it. All of it is in the edit panel.
-            <span className="line-clamp-3 text-[11px] leading-snug break-words text-ink/70">
+            <span className="line-clamp-3 border-t border-ink/10 pt-1.5 text-[11px] leading-snug break-words text-ink/70">
               {node.description}
             </span>
           )}
@@ -194,18 +187,6 @@ function CardHover({ kindLabel, color }: { kindLabel: string; color: string }) {
         </span>
         <span className="text-[10px] text-slate-400">Click to edit</span>
       </span>
-    </span>
-  )
-}
-
-/** The small capital letters naming the kind of a thought. */
-function KindLabel({ color, children }: { color: string; children: string }) {
-  return (
-    <span
-      className="tint-text block text-[8px] leading-tight font-bold tracking-[0.18em] uppercase"
-      style={tint(color)}
-    >
-      {children}
     </span>
   )
 }

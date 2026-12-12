@@ -21,6 +21,11 @@ function getThought(title: string) {
   return screen.getByRole('button', { name: title })
 }
 
+/** The kind of a thought, which the card only says in its popover. */
+function getKindOf(title: string) {
+  return getThought(title).parentElement!.querySelector('[role="tooltip"]')
+}
+
 describe('thoughts on the canvas', () => {
   it('adds a branch and lets you name it straight away', async () => {
     const user = userEvent.setup()
@@ -175,7 +180,7 @@ describe('thoughts on the canvas', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(getThought('Career')).toHaveTextContent('Goal')
+    expect(getKindOf('Career')).toHaveTextContent('Goal')
   })
 
   it('deletes a thought together with everything under it', async () => {
@@ -281,7 +286,7 @@ describe('thoughts on the canvas', () => {
     await addBranch(user, 'Health')
 
     for (const title of ['Career', 'Health']) {
-      expect(getThought(title)).toHaveTextContent('Branch')
+      expect(getKindOf(title)).toHaveTextContent('Branch')
     }
     // Nothing else sits between Me and the branches.
     expect(
@@ -425,6 +430,7 @@ describe('tags on thoughts', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
     const card = getThought('Career')
+    expect(card).not.toHaveTextContent('Branch')
     expect(card).not.toHaveTextContent('work')
     expect(card).not.toHaveAccessibleDescription()
     expect(card).not.toHaveAttribute('title')
@@ -542,7 +548,7 @@ describe('the edit panel', () => {
       'aria-pressed',
       'true',
     )
-    expect(getThought('Career')).toHaveTextContent('Idea')
+    expect(getKindOf('Career')).toHaveTextContent('Idea')
   })
 
   it('lists the thoughts under the open one, and opens one when it is chosen', async () => {
