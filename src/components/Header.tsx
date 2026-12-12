@@ -1,8 +1,11 @@
 import { Link } from 'react-router'
 import Button from '@/components/Button'
 import Logo from '@/components/Logo'
+import { useAuth } from '@/auth/AuthContext'
 
 export default function Header() {
+  const { status } = useAuth()
+
   return (
     <header className="flex items-center justify-between px-6 py-5 sm:px-10">
       <Logo />
@@ -20,7 +23,7 @@ export default function Header() {
           Templates
         </Link>
         <Button to="/sign-in" variant="secondary" className="px-5">
-          Sign in
+          {status === 'signedIn' ? 'Account' : 'Sign in'}
         </Button>
       </nav>
     </header>

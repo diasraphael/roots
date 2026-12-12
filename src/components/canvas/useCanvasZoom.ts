@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { usePinchZoom } from '@/hooks/usePinchZoom'
 
 const MIN_ZOOM = 0.25
 const MAX_ZOOM = 2
@@ -11,15 +12,6 @@ const ZOOM_STEP = 1.2
  */
 const SPACE_TAKEN_SIDEWAYS = 32
 const SPACE_TAKEN_UPWARDS = 160
-
-/** How much one unit of a pinch moves the zoom. Pinches send small units. */
-const PINCH_SPEED = 0.01
-/**
- * The most one wheel event can count for. A trackpad pinch sends many small
- * ones, but a mouse wheel sends one big one for each notch, which would
- * otherwise zoom far too much at once.
- */
-const MAX_WHEEL_AMOUNT = 20
 
 function keepWithinLimits(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
@@ -120,53 +112,7 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
     }
   }, [zoom, canvasWidth, canvasHeight, centerRequests])
 
-  // The pinch handlers below run many times between two renders, so they
-  // read the latest zoom from here instead of from the render they began in.
-  const latestZoomRef = useRef(zoom)
-  useLayoutEffect(() => {
-    latestZoomRef.current = zoom
-  }, [zoom])
-
-  // Pinching on a trackpad. Chrome and Firefox send it as a wheel with the
-  // Ctrl key held, and Safari as its own "gesture" events. Both are caught on
-  // the page, so the browser does not zoom the whole page instead.
-  useEffect(() => {
-    function zoomTo(newZoom: number) {
-      latestZoomRef.current = keepWithinLimits(newZoom)
-      setZoom(latestZoomRef.current)
-    }
-
-    function zoomWithWheel(event: WheelEvent) {
-      if (!event.ctrlKey) return
-      event.preventDefault()
-      const amount = Math.max(
-        -MAX_WHEEL_AMOUNT,
-        Math.min(MAX_WHEEL_AMOUNT, event.deltaY),
-      )
-      zoomTo(latestZoomRef.current * Math.exp(-amount * PINCH_SPEED))
-    }
-
-    // Safari reports how far the fingers have spread since the pinch began.
-    let zoomWhenPinchBegan = 1
-    function beginPinch(event: Event) {
-      event.preventDefault()
-      zoomWhenPinchBegan = latestZoomRef.current
-    }
-    function movePinch(event: Event) {
-      event.preventDefault()
-      zoomTo(zoomWhenPinchBegan * (event as Event & { scale: number }).scale)
-    }
-
-    // Not passive, because the browser's own zoom has to be cancelled.
-    document.addEventListener('wheel', zoomWithWheel, { passive: false })
-    document.addEventListener('gesturestart', beginPinch)
-    document.addEventListener('gesturechange', movePinch)
-    return () => {
-      document.removeEventListener('wheel', zoomWithWheel)
-      document.removeEventListener('gesturestart', beginPinch)
-      document.removeEventListener('gesturechange', movePinch)
-    }
-  }, [])
+  usePinchZoom({ zoom, setZoom, minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM })
 
   return {
     scrollAreaRef,

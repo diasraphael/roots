@@ -17,6 +17,23 @@ npm run dev
 The app runs at http://localhost:5173/roots/ (the `/roots/` base path matches
 GitHub Pages).
 
+## Accounts and online saving (optional)
+
+Without any setup, trees are saved in the browser only. To let people sign in
+and open their trees from any browser, connect a free [Supabase](https://supabase.com) project:
+
+1. Create a project, then run `supabase/schema.sql` in its SQL editor. It makes
+   the `trees` table and the rules that keep each person's trees private.
+2. In **Authentication → URL Configuration**, add the site address to the
+   redirect URLs, for example `https://<user>.github.io/roots/**` and
+   `http://localhost:5173/roots/**`.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and anon key
+   (**Project Settings → API**). For the deployed site, add the same two names
+   as GitHub Actions **variables** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+
+The anon key is meant to be public. Row-level security in `schema.sql` is what
+protects the data.
+
 ## Scripts
 
 | Command                | Description                        |
@@ -49,7 +66,10 @@ src/
 │   └── mind-map/     # SVG mind map (wide + compact layouts)
 ├── data/             # static content (mind-map topics, form options)
 ├── models/           # tree types, pure functions to change a tree, JSON export/import
-├── store/            # in-memory trees with undo/redo (reducer + provider)
+├── auth/             # who is signed in (emailed sign-in link)
+├── storage/          # where trees are kept: this browser or the online account
+├── supabase/         # the Supabase connection, if configured
+├── store/            # trees with undo/redo (reducer + provider), saved automatically
 ├── pages/            # one component per route (home, new tree, trees list, tree canvas)
 ├── hooks/            # custom hooks (useMediaQuery)
 ├── utils/            # small helpers (cn, createId, history)

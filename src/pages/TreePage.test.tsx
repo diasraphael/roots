@@ -1,9 +1,16 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { addChildNode, createTree } from '@/models/treeOperations'
 import { exportTreeToJson } from '@/models/treeFile'
 import { createMemoryTreeStorage } from '@/storage/memoryTreeStorage'
+import { toSavedTree } from '@/storage/savedTree'
 import { plantTree, type User } from '@/test/plantTree'
 import { renderRoute } from '@/test/renderRoute'
 import { downloadTextFile } from '@/utils/downloadTextFile'
@@ -313,52 +320,226 @@ describe('TreesPage', () => {
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
 
     expect(
-      screen.getByRole('link', { name: 'My Life Universe' }),
-    ).toHaveAttribute('href', treePath)
+      screen.getByRole('button', { name: 'My Life Universe' }),
+    ).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Open tree' })).toHaveAttribute(
+      'href',
+      treePath,
+    )
   })
+
+  it('shows the chosen tree beside the list, as a picture and in words', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('button', { name: 'Add branch' }))
+    await user.keyboard('Career{Enter}')
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+
+    const detail = screen.getByRole('article', {
+      name: 'My Life Universe, preview',
+    })
+    expect(
+      within(detail).getByRole('heading', { name: 'My Life Universe' }),
+    ).toBeInTheDocument()
+    // The first question and the branch.
+    expect(within(detail).getByText('2 thoughts')).toBeInTheDocument()
+    const outline = within(detail).getByRole('list', {
+      name: 'Thoughts in this tree',
+    })
+    expect(within(outline).getAllByRole('listitem')).toHaveLength(2)
+    expect(outline).toHaveTextContent('Who am I?')
+    expect(outline).toHaveTextContent('Career')
+  })
+
+  it('draws the picture so that nothing in it can be used', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+
+    const detail = screen.getByRole('article', {
+      name: 'My Life Universe, preview',
+    })
+    const picture = detail.querySelector('[inert]')
+    expect(picture).not.toBeNull()
+    expect(picture?.closest('[aria-hidden="true"]')).not.toBeNull()
+    // The cards are in the picture, but hidden from the page's buttons.
+    expect(
+      within(detail).queryByRole('button', { name: 'Who am I?' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('zooms the picture with the buttons, and fits it again', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const tools = screen.getByRole('toolbar', { name: 'Zoom the preview' })
+    // The whole tree is in view to begin with, so there is nothing to undo.
+    expect(within(tools).getByText('100%')).toBeInTheDocument()
+    expect(
+      within(tools).getByRole('button', { name: 'Zoom out' }),
+    ).toBeDisabled()
+    expect(
+      within(tools).getByRole('button', { name: 'Fit the whole tree' }),
+    ).toBeDisabled()
+
+    await user.click(within(tools).getByRole('button', { name: 'Zoom in' }))
+    expect(within(tools).getByText('125%')).toBeInTheDocument()
+    await user.click(within(tools).getByRole('button', { name: 'Zoom in' }))
+    expect(within(tools).getByText('156%')).toBeInTheDocument()
+
+    await user.click(within(tools).getByRole('button', { name: 'Zoom out' }))
+    expect(within(tools).getByText('125%')).toBeInTheDocument()
+
+    await user.click(
+      within(tools).getByRole('button', { name: 'Fit the whole tree' }),
+    )
+    expect(within(tools).getByText('100%')).toBeInTheDocument()
+  })
+
+  it('stops zooming in at 400%', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
+
+    for (let press = 0; press < 10; press++) await user.click(zoomIn)
+
+    expect(screen.getByText('400%')).toBeInTheDocument()
+    expect(zoomIn).toBeDisabled()
+  })
+
+  it('zooms the picture when pinching over it, and leaves the rest of the page alone', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const picture = screen
+      .getByRole('article', { name: 'My Life Universe, preview' })
+      .querySelector('div[aria-hidden="true"]') as HTMLElement
+
+    // Pinching on a trackpad is a wheel with Ctrl held.
+    fireEvent.wheel(picture, { ctrlKey: true, deltaY: -10 })
+    expect(screen.getByText('111%')).toBeInTheDocument()
+
+    // Elsewhere on the page, the browser's own zoom is left alone.
+    const elsewhere = new WheelEvent('wheel', {
+      ctrlKey: true,
+      deltaY: -10,
+      cancelable: true,
+      bubbles: true,
+    })
+    screen.getByRole('heading', { name: 'Your trees' }).dispatchEvent(elsewhere)
+    expect(elsewhere.defaultPrevented).toBe(false)
+    expect(screen.getByText('111%')).toBeInTheDocument()
+  })
+
+  it('starts each tree fully in view', async () => {
+    const user = userEvent.setup()
+    const storage = createMemoryTreeStorage()
+    for (const id of ['first', 'second']) {
+      await storage.save(
+        toSavedTree(
+          createTree({
+            id,
+            name: `The ${id} tree`,
+            centerLabel: 'Me',
+            firstQuestion: '',
+            glowColorId: 'gold',
+          }),
+          new Date(id === 'first' ? '2026-01-01' : '2026-06-01'),
+        ),
+      )
+    }
+    await renderRoute('/trees', storage)
+    await user.click(await screen.findByRole('button', { name: 'Zoom in' }))
+    expect(screen.getByText('125%')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'The first tree' }))
+
+    expect(screen.getByText('100%')).toBeInTheDocument()
+  })
+
+  it('switches the picture to the tree that is chosen', async () => {
+    const user = userEvent.setup()
+    const storage = createMemoryTreeStorage()
+    for (const [id, savedAt] of [
+      ['first', '2026-01-01T00:00:00Z'],
+      ['second', '2026-06-01T00:00:00Z'],
+    ]) {
+      await storage.save(
+        toSavedTree(
+          createTree({
+            id,
+            name: `The ${id} tree`,
+            centerLabel: 'Me',
+            firstQuestion: '',
+            glowColorId: 'gold',
+          }),
+          new Date(savedAt),
+        ),
+      )
+    }
+    await renderRoute('/trees', storage)
+    // The newest is shown first.
+    expect(
+      await screen.findByRole('article', { name: 'The second tree, preview' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'The first tree' }))
+
+    expect(
+      screen.getByRole('article', { name: 'The first tree, preview' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open tree' })).toHaveAttribute(
+      'href',
+      '/trees/first',
+    )
+  })
+
   it('asks before deleting a tree, and keeps it when told to', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
 
-    await user.click(
-      screen.getByRole('button', { name: 'Delete My Life Universe' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Delete tree' }))
     expect(
       screen.getByRole('group', { name: 'Delete My Life Universe?' }),
     ).toBeInTheDocument()
-    // The safe choice has the focus.
+    // The safe choice has the focus, and the tree is still in view.
     expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus()
+    expect(
+      screen.getByRole('article', { name: 'My Life Universe, preview' }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Keep' }))
     expect(
-      screen.getByRole('link', { name: 'My Life Universe' }),
+      screen.getByRole('button', { name: 'My Life Universe' }),
     ).toBeInTheDocument()
 
     // Escape also means "never mind".
-    await user.click(
-      screen.getByRole('button', { name: 'Delete My Life Universe' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Delete tree' }))
     await user.keyboard('{Escape}')
     expect(
-      screen.getByRole('link', { name: 'My Life Universe' }),
+      screen.getByRole('button', { name: 'My Life Universe' }),
     ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('group', { name: 'Delete My Life Universe?' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('gives the focus back to the trash button when told to keep the tree', async () => {
+  it('gives the focus back to the delete button when told to keep the tree', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
-    const trashButton = () =>
-      screen.getByRole('button', { name: 'Delete My Life Universe' })
+    const deleteButton = () =>
+      screen.getByRole('button', { name: 'Delete tree' })
 
-    await user.click(trashButton())
+    await user.click(deleteButton())
     await user.click(screen.getByRole('button', { name: 'Keep' }))
-    expect(trashButton()).toHaveFocus()
+    expect(deleteButton()).toHaveFocus()
 
-    await user.click(trashButton())
+    await user.click(deleteButton())
     await user.keyboard('{Escape}')
-    expect(trashButton()).toHaveFocus()
+    expect(deleteButton()).toHaveFocus()
   })
 
   it('deletes a tree for good, even after a reload', async () => {
@@ -368,10 +549,8 @@ describe('TreesPage', () => {
     await user.click(screen.getByRole('button', { name: /create tree/i }))
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
 
-    await user.click(
-      screen.getByRole('button', { name: 'Delete My Life Universe' }),
-    )
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete tree' }))
+    await user.click(screen.getByRole('button', { name: 'Delete for good' }))
 
     expect(screen.getByText(/you have no trees yet/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your trees' })).toHaveFocus()

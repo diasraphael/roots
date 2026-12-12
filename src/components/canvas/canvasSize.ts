@@ -4,6 +4,9 @@ import { RING_WIDTH_STRETCH } from '@/models/treeLayout'
 const SIDE_MARGIN = 150
 /** Room beyond the outer ring, above and below, for half a card. */
 const TOP_AND_BOTTOM_MARGIN = 60
+/** Half the height of the center's glow, which is the figure's reach. */
+export const CENTER_FIGURE_RADIUS = 104
+
 /** Even an empty tree needs room for the figure, its name and the prompt. */
 const MIN_HALF_HEIGHT = 240
 
