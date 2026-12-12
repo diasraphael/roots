@@ -368,6 +368,96 @@ describe('TreesPage', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('zooms the picture with the buttons, and fits it again', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const tools = screen.getByRole('toolbar', { name: 'Zoom the preview' })
+    // The whole tree is in view to begin with, so there is nothing to undo.
+    expect(within(tools).getByText('100%')).toBeInTheDocument()
+    expect(
+      within(tools).getByRole('button', { name: 'Zoom out' }),
+    ).toBeDisabled()
+    expect(
+      within(tools).getByRole('button', { name: 'Fit the whole tree' }),
+    ).toBeDisabled()
+
+    await user.click(within(tools).getByRole('button', { name: 'Zoom in' }))
+    expect(within(tools).getByText('125%')).toBeInTheDocument()
+    await user.click(within(tools).getByRole('button', { name: 'Zoom in' }))
+    expect(within(tools).getByText('156%')).toBeInTheDocument()
+
+    await user.click(within(tools).getByRole('button', { name: 'Zoom out' }))
+    expect(within(tools).getByText('125%')).toBeInTheDocument()
+
+    await user.click(
+      within(tools).getByRole('button', { name: 'Fit the whole tree' }),
+    )
+    expect(within(tools).getByText('100%')).toBeInTheDocument()
+  })
+
+  it('stops zooming in at 400%', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
+
+    for (let press = 0; press < 10; press++) await user.click(zoomIn)
+
+    expect(screen.getByText('400%')).toBeInTheDocument()
+    expect(zoomIn).toBeDisabled()
+  })
+
+  it('zooms the picture when pinching over it, and leaves the rest of the page alone', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+    const picture = screen
+      .getByRole('article', { name: 'My Life Universe, preview' })
+      .querySelector('div[aria-hidden="true"]') as HTMLElement
+
+    // Pinching on a trackpad is a wheel with Ctrl held.
+    fireEvent.wheel(picture, { ctrlKey: true, deltaY: -10 })
+    expect(screen.getByText('111%')).toBeInTheDocument()
+
+    // Elsewhere on the page, the browser's own zoom is left alone.
+    const elsewhere = new WheelEvent('wheel', {
+      ctrlKey: true,
+      deltaY: -10,
+      cancelable: true,
+      bubbles: true,
+    })
+    screen.getByRole('heading', { name: 'Your trees' }).dispatchEvent(elsewhere)
+    expect(elsewhere.defaultPrevented).toBe(false)
+    expect(screen.getByText('111%')).toBeInTheDocument()
+  })
+
+  it('starts each tree fully in view', async () => {
+    const user = userEvent.setup()
+    const storage = createMemoryTreeStorage()
+    for (const id of ['first', 'second']) {
+      await storage.save(
+        toSavedTree(
+          createTree({
+            id,
+            name: `The ${id} tree`,
+            centerLabel: 'Me',
+            firstQuestion: '',
+            glowColorId: 'gold',
+          }),
+          new Date(id === 'first' ? '2026-01-01' : '2026-06-01'),
+        ),
+      )
+    }
+    await renderRoute('/trees', storage)
+    await user.click(await screen.findByRole('button', { name: 'Zoom in' }))
+    expect(screen.getByText('125%')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'The first tree' }))
+
+    expect(screen.getByText('100%')).toBeInTheDocument()
+  })
+
   it('switches the picture to the tree that is chosen', async () => {
     const user = userEvent.setup()
     const storage = createMemoryTreeStorage()
