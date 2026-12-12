@@ -251,11 +251,8 @@ describe('TreePage', () => {
       'href',
       '/trees',
     )
-    // It marks the section you are in, not the exact page.
-    expect(screen.getByRole('link', { name: 'My Trees' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    )
+    // On a tree's canvas, no item in the rail claims to be the page you are on.
+    expect(document.querySelector('[aria-current]')).toBeNull()
     expect(screen.getByRole('link', { name: 'New Tree' })).toHaveAttribute(
       'href',
       '/trees/new',

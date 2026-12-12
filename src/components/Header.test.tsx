@@ -20,11 +20,15 @@ describe('Header', () => {
     )
   })
 
-  it('has a labelled main navigation with templates and sign in links', () => {
+  it('has a labelled main navigation with my trees, templates and sign in links', () => {
     renderHeader()
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(nav).toContainElement(
       screen.getByRole('link', { name: 'Templates' }),
+    )
+    expect(screen.getByRole('link', { name: 'My trees' })).toHaveAttribute(
+      'href',
+      '/trees',
     )
     expect(screen.getByRole('link', { name: 'Templates' })).toHaveAttribute(
       'href',

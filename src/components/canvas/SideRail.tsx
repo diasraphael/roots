@@ -16,13 +16,12 @@ type RailItemProps = {
   icon: ReactNode
   /** Where the item goes. Items without a page yet have no link. */
   to?: string
-  isActive?: boolean
 }
 
 const itemClasses =
   'pressable flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
 
-function RailItem({ label, icon, to, isActive = false }: RailItemProps) {
+function RailItem({ label, icon, to }: RailItemProps) {
   if (!to) {
     return (
       <ComingSoonHint label={label} className="flex w-full">
@@ -41,13 +40,9 @@ function RailItem({ label, icon, to, isActive = false }: RailItemProps) {
   return (
     <Link
       to={to}
-      // "true" because this marks the section you are in, not the exact page.
-      aria-current={isActive ? 'true' : undefined}
       className={cn(
         itemClasses,
-        isActive
-          ? 'bg-white/10 text-gold-300'
-          : 'text-slate-300 hover:bg-white/5 hover:text-white',
+        'text-slate-300 hover:bg-white/5 hover:text-white',
       )}
     >
       {icon}
@@ -70,7 +65,6 @@ export default function SideRail() {
       <RailItem
         label="My Trees"
         to="/trees"
-        isActive
         icon={<TreeDeciduous className={iconClasses} aria-hidden />}
       />
       <RailItem
