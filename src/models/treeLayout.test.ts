@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tree } from '@/models/tree'
-import { layoutTree, type PlacedNode } from '@/models/treeLayout'
+import { layoutTree, type RadialPlacedNode } from '@/models/treeLayout'
 import {
   addChildNode,
   createTree,
@@ -29,13 +29,16 @@ function addChildren(tree: Tree, parentId: string, titles: string[]): Tree {
   )
 }
 
-function findPlaced(placedNodes: PlacedNode[], nodeId: string): PlacedNode {
+function findPlaced(
+  placedNodes: RadialPlacedNode[],
+  nodeId: string,
+): RadialPlacedNode {
   const placed = placedNodes.find(({ node }) => node.id === nodeId)
   if (!placed) throw new Error(`"${nodeId}" is not on the canvas`)
   return placed
 }
 
-function distanceFromCenter({ x, y }: PlacedNode): number {
+function distanceFromCenter({ x, y }: RadialPlacedNode): number {
   return Math.hypot(x, y)
 }
 

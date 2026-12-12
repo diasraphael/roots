@@ -1,22 +1,24 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { getGlowColor } from '@/data/newTree'
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
 import { getDescendantIds } from '@/models/treeOperations'
 import AddThoughtButton from './AddThoughtButton'
 import { CENTER_FIGURE_RADIUS } from './canvasSize'
-import CanvasLinks from './CanvasLinks'
 import CenterFigure from './CenterFigure'
 import FirstQuestionPill from './FirstQuestionPill'
 import FirstQuestionSuggestions from './FirstQuestionSuggestions'
+import DimmedNode from './DimmedNode'
 import GhostBranches from './GhostBranches'
 import NodeEditor from './NodeEditor'
 import NodeCard from './NodeCard'
 
 type TreeCanvasProps = {
   tree: Tree
-  /** Where every visible thought sits, from `layoutTree`. */
+  /** Where every visible thought sits, from `layoutTree` or the deep layout. */
   placedNodes: PlacedNode[]
+  /** The lines between thoughts, drawn to match where they sit. */
+  links: ReactNode
   /** How big the canvas is at 100%, and how far it is zoomed. */
   canvasSize: { width: number; height: number }
   zoom: number
@@ -32,6 +34,8 @@ type TreeCanvasProps = {
   onToggleCollapsed: (nodeId: string) => void
   onDeleteNode: (nodeId: string) => void
   onFirstQuestionChange: (question: string) => void
+  /** Called to look at another branch, when dimmed branches can be chosen. */
+  onChooseBranch: (nodeId: string) => void
 }
 
 /**
@@ -41,6 +45,7 @@ type TreeCanvasProps = {
 export default function TreeCanvas({
   tree,
   placedNodes,
+  links,
   canvasSize,
   zoom,
   scrollAreaRef,
@@ -53,10 +58,15 @@ export default function TreeCanvas({
   onToggleCollapsed,
   onDeleteNode,
   onFirstQuestionChange,
+  onChooseBranch,
 }: TreeCanvasProps) {
   const glowColor = getGlowColor(tree.glowColorId).hex
 
   const centerNode = tree.nodesById[tree.centerNodeId]
+  // The center is in the middle in the universe, and at the left in the deep view.
+  const centerPlace = placedNodes.find(
+    ({ node }) => node.id === tree.centerNodeId,
+  ) ?? { x: 0, y: 0 }
   const hasFirstQuestion = tree.firstQuestionNodeId !== null
   // The first question counts as a thought, so any node besides the center does.
   const hasThoughts = placedNodes.length > 1
@@ -86,12 +96,15 @@ export default function TreeCanvas({
               transform: `scale(${zoom})`,
             }}
           >
-            <CanvasLinks placedNodes={placedNodes} />
+            {links}
 
-            {/* The center sits on the middle of the canvas, where (0, 0) is. */}
+            {/* Places are measured from the middle of the canvas, where (0, 0) is. */}
             <div
-              className="absolute left-1/2 z-10 flex w-72 -translate-x-1/2 flex-col items-center gap-3"
-              style={{ top: `calc(50% - ${CENTER_FIGURE_RADIUS}px)` }}
+              className="absolute z-10 flex w-72 -translate-x-1/2 flex-col items-center gap-3"
+              style={{
+                left: `calc(50% + ${centerPlace.x}px)`,
+                top: `calc(50% + ${centerPlace.y - CENTER_FIGURE_RADIUS}px)`,
+              }}
             >
               <CenterFigure
                 label={centerNode.title}
@@ -114,7 +127,13 @@ export default function TreeCanvas({
               {placedNodes
                 .filter(({ node }) => node.id !== tree.centerNodeId)
                 .map((placedNode) =>
-                  placedNode.node.id === editingNodeId ? (
+                  placedNode.isDimmed ? (
+                    <DimmedNode
+                      key={placedNode.node.id}
+                      placedNode={placedNode}
+                      onChoose={() => onChooseBranch(placedNode.node.id)}
+                    />
+                  ) : placedNode.node.id === editingNodeId ? (
                     <NodeEditor
                       key={placedNode.node.id}
                       placedNode={placedNode}

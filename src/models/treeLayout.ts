@@ -14,7 +14,10 @@ import { getNode } from './treeOperations'
  * center, with the other branches growing out of it.
  */
 
-/** A node together with where it sits. Distances are in pixels. */
+/**
+ * A node together with where it sits on the canvas. Distances are in pixels,
+ * measured from the middle of the canvas, with y growing downwards.
+ */
 export type PlacedNode = {
   node: TreeNode
   /** 0 for the center, 1 for its children, 2 for theirs, and so on. */
@@ -24,13 +27,21 @@ export type PlacedNode = {
    * 1 for the second, and so on. The center belongs to none.
    */
   branchIndex: number | null
+  x: number
+  y: number
+  /**
+   * Only the deep view sets this. A dimmed node is there for context: it can
+   * be chosen to look at, but not edited.
+   */
+  isDimmed?: boolean
+}
+
+/** A node in the universe view, which places nodes on rings. */
+export type RadialPlacedNode = PlacedNode & {
   /** How far the node is from the center, in pixels. */
   radius: number
   /** Which way the node is from the center, in radians (0 is to the right). */
   angle: number
-  /** The same place as `radius` and `angle`, as a point with y growing down. */
-  x: number
-  y: number
 }
 
 /**
@@ -53,7 +64,7 @@ export function getPointOnRing(
 
 export type TreeLayout = {
   /** Every visible node, with parents before their children. */
-  placedNodes: PlacedNode[]
+  placedNodes: RadialPlacedNode[]
   /** How far the outermost ring is from the center. */
   outerRadius: number
 }
@@ -80,6 +91,9 @@ type VisibleNode = {
   depth: number
   branchIndex: number | null
 }
+
+/** What is needed of a parent to say which branch its children belong to. */
+export type BranchParent = VisibleNode
 
 type Slice = { startAngle: number; endAngle: number }
 
@@ -141,9 +155,9 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
  * straight from the center count down from -1. That way the two kinds do not
  * share colors, and adding one kind never changes the colors of the other.
  */
-function chooseBranchIndex(
+export function chooseBranchIndex(
   tree: Tree,
-  parent: VisibleNode,
+  parent: BranchParent,
   childPosition: number,
 ): number | null {
   if (parent.depth === 0) {

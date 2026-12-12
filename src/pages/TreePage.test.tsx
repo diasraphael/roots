@@ -175,10 +175,14 @@ describe('TreePage', () => {
     await plantTree(user)
 
     expect(screen.getByRole('button', { name: 'Show map' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Deep' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Focus' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Universe' })).toHaveAttribute(
       'aria-pressed',
       'true',
+    )
+    expect(screen.getByRole('button', { name: 'Deep' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
     )
   })
 
@@ -186,7 +190,7 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    for (const name of ['Show map', 'Deep']) {
+    for (const name of ['Show map', 'Focus']) {
       const control = screen.getByRole('button', { name })
       expect(control.parentElement).toHaveAttribute(
         'title',
@@ -561,5 +565,175 @@ describe('TreesPage', () => {
     cleanup()
     await renderRoute('/trees', storage)
     expect(screen.getByText(/you have no trees yet/i)).toBeInTheDocument()
+  })
+})
+
+/** A tree with a question, three branches under it and a few thoughts. */
+async function saveDeepTree(storage = createMemoryTreeStorage()) {
+  let tree = createTree({
+    id: 'deep',
+    name: 'Deep tree',
+    centerLabel: 'Me',
+    firstQuestion: 'Who am I?',
+    glowColorId: 'gold',
+  })
+  const question = tree.firstQuestionNodeId!
+  for (const title of ['Purpose', 'Happiness', 'Health']) {
+    tree = addChildNode(tree, question, { id: title, kind: 'branch', title })
+  }
+  for (const title of ['Sleep', 'Food']) {
+    tree = addChildNode(tree, 'Health', { id: title, kind: 'idea', title })
+  }
+  tree = addChildNode(tree, 'Purpose', {
+    id: 'Meaning',
+    kind: 'idea',
+    title: 'Meaning',
+  })
+  await storage.save(toSavedTree(tree, new Date('2026-01-01')))
+  return storage
+}
+
+describe('TreePage deep view', () => {
+  it('opens the deep view from the view switch, on the first branch', async () => {
+    const user = userEvent.setup()
+    const router = await renderRoute('/trees/deep', await saveDeepTree())
+
+    // The universe shows everything.
+    expect(screen.getByRole('button', { name: 'Sleep' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(screen.getByRole('button', { name: 'Deep' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(router.state.location.search).toBe('?view=deep')
+    // Purpose is lit, with what is under it, and the others are dimmed.
+    expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sleep' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Look at Health' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Look at Purpose' })).toBeNull()
+  })
+
+  it('shows the way from the center to the branch', async () => {
+    await renderRoute(
+      '/trees/deep?view=deep&branch=Health',
+      await saveDeepTree(),
+    )
+
+    const path = screen.getByRole('navigation', { name: 'Path' })
+    expect(
+      within(path)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Me', 'Who am I?', 'Health'])
+    expect(within(path).getByText('Health').closest('li')).toHaveAttribute(
+      'aria-current',
+      'location',
+    )
+  })
+
+  it('lights one branch only, and moves to another when it is chosen', async () => {
+    const user = userEvent.setup()
+    const router = await renderRoute(
+      '/trees/deep?view=deep&branch=Health',
+      await saveDeepTree(),
+    )
+
+    expect(screen.getByRole('button', { name: 'Sleep' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Meaning' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Look at Purpose' }))
+
+    expect(router.state.location.search).toBe('?view=deep&branch=Purpose')
+    expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sleep' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Look at Health' }),
+    ).toBeInTheDocument()
+    const path = screen.getByRole('navigation', { name: 'Path' })
+    expect(within(path).getByText('Purpose')).toBeInTheDocument()
+  })
+
+  it('opens the same branch after a reload', async () => {
+    const storage = await saveDeepTree()
+    await renderRoute('/trees/deep?view=deep&branch=Health', storage)
+    expect(screen.getByRole('button', { name: 'Food' })).toBeInTheDocument()
+
+    cleanup()
+    await renderRoute('/trees/deep?view=deep&branch=Health', storage)
+    expect(screen.getByRole('button', { name: 'Food' })).toBeInTheDocument()
+  })
+
+  it('falls back to the first branch when the branch in the address is gone', async () => {
+    await renderRoute('/trees/deep?view=deep&branch=gone', await saveDeepTree())
+
+    expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
+  })
+
+  it('still edits a thought when it is clicked', async () => {
+    const user = userEvent.setup()
+    await renderRoute(
+      '/trees/deep?view=deep&branch=Health',
+      await saveDeepTree(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Sleep' }))
+    const field = screen.getByRole('textbox')
+    await user.clear(field)
+    await user.type(field, 'Rest{Enter}')
+
+    expect(screen.getByRole('button', { name: 'Rest' })).toBeInTheDocument()
+  })
+
+  it('shows a new branch as soon as it is added', async () => {
+    const user = userEvent.setup()
+    const router = await renderRoute(
+      '/trees/deep?view=deep&branch=Health',
+      await saveDeepTree(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Add branch' }))
+
+    expect(router.state.location.search).toMatch(/^\?view=deep&branch=./)
+    expect(router.state.location.search).not.toContain('Health')
+    // The new branch grows from the center, so the question is dimmed beside
+    // it, and Health, which was shown before, is out of sight.
+    expect(
+      screen.getByRole('button', { name: 'Look at Who am I?' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sleep' })).toBeNull()
+    expect(screen.getByRole('textbox')).toBeInTheDocument()
+  })
+
+  it('goes back to the universe and shows every thought again', async () => {
+    const user = userEvent.setup()
+    const router = await renderRoute(
+      '/trees/deep?view=deep&branch=Health',
+      await saveDeepTree(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Universe' }))
+
+    expect(router.state.location.search).toBe('')
+    expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sleep' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Path' })).toBeNull()
+  })
+
+  it('shows the center alone in a tree without branches', async () => {
+    const user = userEvent.setup()
+    await plantTree(user, { firstQuestion: '' })
+
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(
+      screen.getByRole('img', { name: /me, at the center/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Path' })).toBeInTheDocument()
   })
 })
