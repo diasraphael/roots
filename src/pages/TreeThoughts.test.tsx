@@ -276,49 +276,6 @@ describe('thoughts on the canvas', () => {
     expect(getThought('New branch')).toBeInTheDocument()
   })
 
-  it('adds a branch from the plus beside the first question', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-
-    await user.click(
-      screen.getByRole('button', {
-        name: /^add a thought under who am i, and what is my purpose/i,
-      }),
-    )
-
-    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
-      'New branch',
-    )
-    await user.keyboard('Career{Enter}')
-    expect(getThought('Career')).toBeInTheDocument()
-  })
-
-  it('adds a branch straight from Me, next to the first question', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-    await addBranch(user, 'From Me')
-
-    // One branch under the question, one straight from Me.
-    await user.click(
-      screen.getByRole('button', {
-        name: /^add a thought under who am i, and what is my purpose/i,
-      }),
-    )
-    await user.keyboard('From the question{Enter}')
-
-    // Hiding what is under the question hides only its own branch.
-    await user.click(
-      screen.getByRole('button', {
-        name: /^hide everything under who am i, and what is my purpose/i,
-      }),
-    )
-
-    expect(
-      screen.queryByRole('button', { name: 'From the question' }),
-    ).not.toBeInTheDocument()
-    expect(getThought('From Me')).toBeInTheDocument()
-  })
-
   it('adds a branch from the plus beside Me', async () => {
     const user = userEvent.setup()
     await plantTree(user)
@@ -332,74 +289,38 @@ describe('thoughts on the canvas', () => {
     await user.keyboard('Health{Enter}')
 
     expect(getThought('Health')).toBeInTheDocument()
-    // The first question is still there as a separate branch.
-    expect(
-      screen.getByRole('button', {
-        name: /^who am i, and what is my purpose/i,
-      }),
-    ).toBeInTheDocument()
   })
 
-  it('keeps the branches when the first question is asked afterwards', async () => {
+  it('only ever grows branches from Me', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
+    await plantTree(user)
     await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+
+    for (const title of ['Career', 'Health']) {
+      expect(getThought(title).getAttribute('title')).toMatch(/^Branch:/)
+    }
+    // Nothing else sits between Me and the branches.
+    expect(
+      screen.queryByRole('button', { name: /^who am i/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('hides only the thoughts under a branch, not the other branches', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+    await addThoughtUnder(user, 'Career', 'Pay')
 
     await user.click(
-      screen.getByRole('button', { name: /ask your first question/i }),
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
     )
-    await user.keyboard('Who am I?{Enter}')
 
-    expect(getThought('Career')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Add a thought under Who am I?' }),
-    ).toBeInTheDocument()
-  })
-
-  it('shows the first question as the first branch of the center', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
-
-    // It is a thought on the canvas, so it has the same buttons as the rest.
-    expect(
-      screen.getByRole('button', { name: 'Who am I?' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Add a thought under Who am I?' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: /ask your first question/i }),
+      screen.queryByRole('button', { name: 'Pay' }),
     ).not.toBeInTheDocument()
-  })
-
-  it('keeps the old first question when it is cleared', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
-
-    await user.click(screen.getByRole('button', { name: 'Who am I?' }))
-    await user.clear(screen.getByRole('textbox', { name: 'Thought text' }))
-    await user.keyboard('{Enter}')
-
-    expect(
-      screen.getByRole('button', { name: 'Who am I?' }),
-    ).toBeInTheDocument()
-  })
-
-  it('does not offer to delete the first question or change its kind', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
-
-    await user.click(screen.getByRole('button', { name: 'Who am I?' }))
-
-    expect(
-      screen.getByRole('textbox', { name: 'Thought text' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: /delete this thought/i }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('combobox', { name: 'Kind of thought' }),
-    ).not.toBeInTheDocument()
+    expect(getThought('Health')).toBeInTheDocument()
   })
 
   it('shows the thoughts of a tree inside the canvas area', async () => {

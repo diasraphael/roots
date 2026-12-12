@@ -1,4 +1,5 @@
-import { createTree } from '@/models/treeOperations'
+import { addChildNode, createTree } from '@/models/treeOperations'
+import type { Tree } from '@/models/tree'
 import { toSavedTree } from '@/storage/savedTree'
 import type {
   NewTemplate,
@@ -21,13 +22,14 @@ export function makeSharedTemplate(
 ): SharedTemplate {
   const name = details.name ?? 'Shared tree'
   const { thoughtCount, treeJson } = toSavedTree(
-    createTree({
-      id: details.id,
-      name,
-      centerLabel: 'Me',
-      firstQuestion: 'What is next?',
-      glowColorId: 'gold',
-    }),
+    withBranch(
+      createTree({
+        id: details.id,
+        name,
+        centerLabel: 'Me',
+        glowColorId: 'gold',
+      }),
+    ),
   )
   return {
     ownerId: 'ada-id',
@@ -78,4 +80,13 @@ export function createMemoryTemplateCatalog(
       isOffline = offline
     },
   }
+}
+
+/** Gives the tree one branch, so there is something to see in its preview. */
+function withBranch(tree: Tree): Tree {
+  return addChildNode(tree, tree.centerNodeId, {
+    id: `${tree.id}-branch`,
+    kind: 'branch',
+    title: 'What is next?',
+  })
 }

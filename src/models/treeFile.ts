@@ -5,11 +5,7 @@ import {
   type Tree,
   type TreeNode,
 } from '@/models/tree'
-import {
-  findNode,
-  getDescendantIds,
-  setFirstQuestion,
-} from '@/models/treeOperations'
+import { findNode, getDescendantIds, getNode } from '@/models/treeOperations'
 
 /*
  * Saving a tree to a file, and loading one back.
@@ -21,11 +17,14 @@ import {
 
 const FILE_APP_NAME = 'roots'
 /**
- * Version 2 keeps the first question as a node of the tree. Version 1 kept it
- * as plain text next to the tree, and is still read, then converted.
+ * Version 3 has only branches growing from the center. Versions 1 and 2 had a
+ * "first question" between the center and its branches, as plain text next to
+ * the tree in version 1, and as a node of the tree in version 2. They are
+ * still read, and the question becomes a branch with the old branches in it.
  */
-const FILE_FORMAT_VERSION = 2
-const OLD_FILE_FORMAT_VERSION = 1
+const FILE_FORMAT_VERSION = 3
+const TEXT_QUESTION_FORMAT_VERSION = 1
+const NODE_QUESTION_FORMAT_VERSION = 2
 
 // ---------- Saving ----------
 
@@ -43,7 +42,6 @@ export function exportTreeToJson(tree: Tree, indent = 2): string {
     tree: {
       name: tree.name,
       glowColorId: tree.glowColorId,
-      firstQuestionNodeId: tree.firstQuestionNodeId,
       centerNodeId: tree.centerNodeId,
       nodesById: tree.nodesById,
     },
@@ -89,8 +87,12 @@ function readTreeFile(fileText: string, newTreeId: string): Tree {
   if (!isPlainObject(file) || file.app !== FILE_APP_NAME) {
     throw new InvalidTreeFileError('This is not a Roots tree file.')
   }
-  const isOldFormat = file.formatVersion === OLD_FILE_FORMAT_VERSION
-  if (file.formatVersion !== FILE_FORMAT_VERSION && !isOldFormat) {
+  const formatVersion = file.formatVersion
+  if (
+    formatVersion !== FILE_FORMAT_VERSION &&
+    formatVersion !== TEXT_QUESTION_FORMAT_VERSION &&
+    formatVersion !== NODE_QUESTION_FORMAT_VERSION
+  ) {
     throw new InvalidTreeFileError(
       `This file uses format version ${String(file.formatVersion)}, which this app cannot read.`,
     )
@@ -109,25 +111,87 @@ function readTreeFile(fileText: string, newTreeId: string): Tree {
       TREE_NAME_MAX_LENGTH,
     ),
     glowColorId: readText(treeData.glowColorId, 'the glow color'),
-    firstQuestionNodeId: isOldFormat
-      ? null
-      : readFirstQuestionNodeId(treeData.firstQuestionNodeId),
     centerNodeId: readText(treeData.centerNodeId, 'the center node id'),
     nodesById: readNodes(treeData.nodesById),
   }
 
+  if (formatVersion === TEXT_QUESTION_FORMAT_VERSION) {
+    checkNodesFormOneTree(tree)
+    const question = readText(treeData.firstQuestion, 'the first question')
+    return makeBranchOfQuestion(
+      tree,
+      question,
+      makeUnusedNodeId(tree, 'question'),
+    )
+  }
+
+  if (formatVersion === NODE_QUESTION_FORMAT_VERSION) {
+    const questionNodeId =
+      treeData.firstQuestionNodeId === null
+        ? null
+        : readText(treeData.firstQuestionNodeId, 'the first question id')
+    checkNodesFormOneTree(tree)
+    return questionNodeId === null
+      ? tree
+      : turnQuestionNodeIntoBranch(tree, questionNodeId)
+  }
+
   checkNodesFormOneTree(tree)
-
-  if (!isOldFormat) return tree
-
-  // An old file has the question as text, so turn it into a node.
-  const oldQuestion = readText(treeData.firstQuestion, 'the first question')
-  return setFirstQuestion(tree, oldQuestion, makeUnusedNodeId(tree, 'question'))
+  return tree
 }
 
-function readFirstQuestionNodeId(value: unknown): string | null {
-  if (value === null) return null
-  return readText(value, 'the first question id')
+/**
+ * Version 1 kept the question as text. It becomes a branch of the center,
+ * with the branches the center had under it. An empty question is dropped.
+ */
+function makeBranchOfQuestion(
+  tree: Tree,
+  question: string,
+  newNodeId: string,
+): Tree {
+  if (question === '') return tree
+
+  const center = getNode(tree, tree.centerNodeId)
+  const nodesById = { ...tree.nodesById }
+  for (const childId of center.childIds) {
+    nodesById[childId] = { ...getNode(tree, childId), parentId: newNodeId }
+  }
+  nodesById[newNodeId] = {
+    id: newNodeId,
+    parentId: center.id,
+    kind: 'branch',
+    title: question,
+    isCollapsed: false,
+    childIds: center.childIds,
+  }
+  nodesById[center.id] = { ...center, childIds: [newNodeId] }
+  return { ...tree, nodesById }
+}
+
+/**
+ * Version 2 had the question as a node under the center. Now only branches
+ * grow from the center, so the question becomes a branch, and what was under
+ * it stays under it.
+ */
+function turnQuestionNodeIntoBranch(tree: Tree, questionNodeId: string): Tree {
+  const questionNode = findNode(tree, questionNodeId)
+  if (
+    !questionNode ||
+    questionNode.kind !== 'question' ||
+    questionNode.parentId !== tree.centerNodeId
+  ) {
+    throw new InvalidTreeFileError(
+      'The first question is not set up as a question under the center.',
+    )
+  }
+
+  return {
+    ...tree,
+    nodesById: {
+      ...tree.nodesById,
+      [questionNodeId]: { ...questionNode, kind: 'branch' },
+    },
+  }
 }
 
 /** An id that no node in the tree uses yet. */
@@ -214,8 +278,6 @@ function checkNodesFormOneTree(tree: Tree): void {
     throw new InvalidTreeFileError('The tree has more than one center node.')
   }
 
-  checkFirstQuestion(tree, centerNode.id)
-
   const idsSeenAsChildren = new Set<string>()
   for (const node of nodes) {
     for (const childId of node.childIds) {
@@ -245,24 +307,6 @@ function checkNodesFormOneTree(tree: Tree): void {
   if (nodesReachableFromCenter !== nodes.length) {
     throw new InvalidTreeFileError(
       'Some nodes are not connected to the center.',
-    )
-  }
-}
-
-/** Checks that the first question, if there is one, hangs off the center. */
-function checkFirstQuestion(tree: Tree, centerNodeId: string): void {
-  if (tree.firstQuestionNodeId === null) return
-
-  const questionNode = findNode(tree, tree.firstQuestionNodeId)
-  if (!questionNode) {
-    throw new InvalidTreeFileError('The first question is missing.')
-  }
-  if (
-    questionNode.kind !== 'question' ||
-    questionNode.parentId !== centerNodeId
-  ) {
-    throw new InvalidTreeFileError(
-      'The first question is not set up as a question under the center.',
     )
   }
 }

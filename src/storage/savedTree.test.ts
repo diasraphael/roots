@@ -7,7 +7,6 @@ function makeTree() {
     id: 'tree-1',
     name: 'My Life Universe',
     centerLabel: 'Me',
-    firstQuestion: 'Who am I?',
     glowColorId: 'gold',
   })
   return addChildNode(tree, tree.centerNodeId, {
@@ -24,8 +23,8 @@ describe('savedTree', () => {
     expect(savedTree).toMatchObject({
       id: 'tree-1',
       name: 'My Life Universe',
-      // The first question and Career. The center is not counted.
-      thoughtCount: 2,
+      // Career. The center is not counted.
+      thoughtCount: 1,
       updatedAt: '2026-12-11T20:00:00.000Z',
     })
   })

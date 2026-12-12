@@ -133,7 +133,6 @@ describe('renaming a tree in the list of trees', () => {
             id,
             name,
             centerLabel: 'Me',
-            firstQuestion: '',
             glowColorId: 'gold',
           }),
         ),

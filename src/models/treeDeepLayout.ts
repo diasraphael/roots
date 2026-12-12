@@ -10,24 +10,18 @@ import { getNode } from './treeOperations'
  * Works out where every node sits in the deep view, which follows one branch
  * of the tree from left to right.
  *
- * The center is on the left. To its right are the thoughts on the way to the
- * chosen branch (the first question, when there is one), then the branch,
- * then everything under it, one column for each step. Each parent sits
- * halfway up its children, so a branch reads like a tidy outline.
+ * The center is on the left. To its right is the chosen branch, then
+ * everything under it, one column for each step. Each parent sits halfway up
+ * its children, so a branch reads like a tidy outline.
  *
- * The other top-level branches stay in sight, dimmed, above and below the
+ * The other branches of the center stay in sight, dimmed, above and below the
  * chosen one in the same column. They have nothing under them here, since
  * the point of the view is to look at one branch at a time.
  */
 
-/** The ids of the branches that grow from the center or from the question. */
+/** The ids of the branches that grow from the center. */
 export function getTopLevelBranchIds(tree: Tree): string[] {
-  const questionId = tree.firstQuestionNodeId
-  const fromQuestion = questionId ? getNode(tree, questionId).childIds : []
-  const fromCenter = getNode(tree, tree.centerNodeId).childIds.filter(
-    (childId) => childId !== questionId,
-  )
-  return [...fromQuestion, ...fromCenter]
+  return getNode(tree, tree.centerNodeId).childIds
 }
 
 /**
@@ -71,7 +65,6 @@ export type DeepLayout = {
 
 // Widths of the cards in each column, which set how far apart the columns are.
 const CENTER_WIDTH = 208
-const QUESTION_WIDTH = 224
 const BRANCH_WIDTH = 192
 const THOUGHT_WIDTH = 160
 /** Room between two columns, for the buttons beside a card and the links. */
@@ -89,7 +82,6 @@ const MIN_HALF_HEIGHT = 240
 
 function getCardWidth(tree: Tree, node: TreeNode): number {
   if (node.id === tree.centerNodeId) return CENTER_WIDTH
-  if (node.id === tree.firstQuestionNodeId) return QUESTION_WIDTH
   return node.kind === 'branch' ? BRANCH_WIDTH : THOUGHT_WIDTH
 }
 
@@ -157,28 +149,20 @@ function findRange(numbers: number[]): { min: number; max: number } {
 function listEntries(tree: Tree, focusedBranchId: string | null): Entry[] {
   const center = getNode(tree, tree.centerNodeId)
   // The way from the center down to the chosen branch. Without a chosen
-  // branch it is the center and, if there is one, the first question.
+  // branch there are no branches, so it is just the center.
   const chain: TreeNode[] = focusedBranchId
     ? getPathFromCenter(tree, focusedBranchId)
-    : [
-        center,
-        ...(tree.firstQuestionNodeId
-          ? [getNode(tree, tree.firstQuestionNodeId)]
-          : []),
-      ]
+    : [center]
 
   const entries: Entry[] = []
-  const branchIndexes = new Map<string, number | null>()
   chain.forEach((node, index) => {
     const parentEntry = entries[index - 1]
     const branchIndex = parentEntry
       ? chooseBranchIndex(
-          tree,
           toParent(parentEntry),
           childPositionOf(parentEntry.node, node),
         )
       : null
-    branchIndexes.set(node.id, branchIndex)
     // The way to the branch is a straight line across the middle.
     entries.push({ node, depth: index, branchIndex, y: 0, isDimmed: false })
   })
@@ -229,7 +213,7 @@ function layoutSubtreeBelow(tree: Tree, branchEntry: Entry): Entry[] {
       toVisit.push({
         node: getNode(tree, childIds[index]),
         depth: entry.depth + 1,
-        branchIndex: chooseBranchIndex(tree, toParent(entry), index),
+        branchIndex: chooseBranchIndex(toParent(entry), index),
         y: 0,
         isDimmed: false,
       })
@@ -293,7 +277,7 @@ function layoutDimmedSiblings(
     entries.push({
       node: getNode(tree, siblingId),
       depth: parentEntry.depth + 1,
-      branchIndex: chooseBranchIndex(tree, toParent(parentEntry), index),
+      branchIndex: chooseBranchIndex(toParent(parentEntry), index),
       y: isAbove ? -offset : offset,
       isDimmed: true,
     })

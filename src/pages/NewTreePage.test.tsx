@@ -15,7 +15,6 @@ function makeTreeFile() {
     id: 'old',
     name: 'Imported Universe',
     centerLabel: 'Me',
-    firstQuestion: '',
     glowColorId: 'blue',
   })
   return new File([exportTreeToJson(savedTree)], 'tree.json', {
@@ -31,6 +30,8 @@ describe('NewTreePage', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/tree name/i)).toHaveValue('My Life Universe')
     expect(screen.getByLabelText(/center label/i)).toHaveValue('Me')
+    // Only branches grow from the center, so there is no question to ask here.
+    expect(screen.queryByLabelText(/first question/i)).not.toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /blank tree/i })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Gold' })).toBeChecked()
   })
@@ -152,7 +153,6 @@ describe('NewTreePage import', () => {
       id: 'old',
       name: 'Imported Universe',
       centerLabel: 'Me',
-      firstQuestion: '',
       glowColorId: 'blue',
     })
 

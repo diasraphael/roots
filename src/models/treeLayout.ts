@@ -9,9 +9,6 @@ import { getNode } from './treeOperations'
  * slice of the circle that is as wide as the number of visible leaves below
  * it (a leaf is a node with no visible children), so a branch with many
  * thoughts gets more room than a branch with one.
- *
- * The first question is a node like any other: the first branch of the
- * center, with the other branches growing out of it.
  */
 
 /**
@@ -138,7 +135,7 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
       toVisit.push({
         node: getNode(tree, childIds[index]),
         depth: visited.depth + 1,
-        branchIndex: chooseBranchIndex(tree, visited, index),
+        branchIndex: chooseBranchIndex(visited, index),
       })
     }
   }
@@ -148,25 +145,14 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
 
 /**
  * Which top-level branch a child belongs to, as a number that picks its color.
- * The children of the center and the children of the first question each
- * start a branch of their own, and deeper nodes join the branch they grow from.
- *
- * Branches under the question count up from 1 (the question is 0). Branches
- * straight from the center count down from -1. That way the two kinds do not
- * share colors, and adding one kind never changes the colors of the other.
+ * Each child of the center starts a branch of its own, and deeper nodes join
+ * the branch they grow from.
  */
 export function chooseBranchIndex(
-  tree: Tree,
   parent: BranchParent,
   childPosition: number,
 ): number | null {
-  if (parent.depth === 0) {
-    // The question, when there is one, is always the first child of the center.
-    const hasQuestion = tree.firstQuestionNodeId !== null
-    return hasQuestion && childPosition > 0 ? -childPosition : childPosition
-  }
-  if (parent.node.id === tree.firstQuestionNodeId) return childPosition + 1
-  return parent.branchIndex
+  return parent.depth === 0 ? childPosition : parent.branchIndex
 }
 
 /** For each node id, how many leaves are at or below it. A leaf counts as 1. */

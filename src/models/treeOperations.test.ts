@@ -9,11 +9,9 @@ import {
   getChildren,
   getDescendantIds,
   findNode,
-  getFirstQuestionText,
   getNode,
   renameNode,
   renameTree,
-  setFirstQuestion,
   toggleNodeCollapsed,
 } from '@/models/treeOperations'
 
@@ -22,17 +20,6 @@ function makeTree(): Tree {
     id: 'tree-1',
     name: 'My Life Universe',
     centerLabel: 'Me',
-    firstQuestion: '',
-    glowColorId: 'gold',
-  })
-}
-
-function makeTreeWithQuestion(): Tree {
-  return createTree({
-    id: 'tree-1',
-    name: 'My Life Universe',
-    centerLabel: 'Me',
-    firstQuestion: 'Who am I?',
     glowColorId: 'gold',
   })
 }
@@ -43,39 +30,18 @@ function addChild(tree: Tree, parentId: string, title: string): Tree {
 }
 
 describe('createTree', () => {
-  it('starts with the center and the first question under it', () => {
-    const tree = makeTreeWithQuestion()
+  it('starts with only the center', () => {
+    const tree = makeTree()
     const center = getNode(tree, tree.centerNodeId)
-    const question = getNode(tree, tree.firstQuestionNodeId!)
 
     expect(tree.name).toBe('My Life Universe')
     expect(center).toMatchObject({
       kind: 'center',
       title: 'Me',
       parentId: null,
-      childIds: [question.id],
-    })
-    expect(question).toMatchObject({
-      kind: 'question',
-      title: 'Who am I?',
-      parentId: center.id,
       childIds: [],
     })
-    expect(getFirstQuestionText(tree)).toBe('Who am I?')
-  })
-
-  it('starts with only the center when there is no first question', () => {
-    const tree = createTree({
-      id: 'tree-2',
-      name: 'Empty',
-      centerLabel: 'Me',
-      firstQuestion: '',
-      glowColorId: 'gold',
-    })
-
-    expect(tree.firstQuestionNodeId).toBeNull()
     expect(Object.keys(tree.nodesById)).toHaveLength(1)
-    expect(getFirstQuestionText(tree)).toBe('')
   })
 })
 
@@ -264,70 +230,5 @@ describe('copyCollapsedStates', () => {
       title: 'Work',
       isCollapsed: true,
     })
-  })
-})
-
-describe('setFirstQuestion', () => {
-  const noQuestion = makeTree
-
-  it('changes the text of an existing question', () => {
-    const tree = setFirstQuestion(
-      makeTreeWithQuestion(),
-      'What do I want next year?',
-      'x',
-    )
-
-    expect(getFirstQuestionText(tree)).toBe('What do I want next year?')
-    expect(Object.keys(tree.nodesById)).toHaveLength(2)
-  })
-
-  it('returns the same tree when the question does not change', () => {
-    const tree = makeTreeWithQuestion()
-    expect(setFirstQuestion(tree, 'Who am I?', 'x')).toBe(tree)
-  })
-
-  it('ignores an empty question', () => {
-    const tree = makeTreeWithQuestion()
-    expect(setFirstQuestion(tree, '', 'x')).toBe(tree)
-    const empty = noQuestion()
-    expect(setFirstQuestion(empty, '', 'x')).toBe(empty)
-  })
-
-  it('adds the question node the first time', () => {
-    const tree = setFirstQuestion(noQuestion(), 'Who am I?', 'question-1')
-
-    expect(tree.firstQuestionNodeId).toBe('question-1')
-    expect(getNode(tree, 'question-1')).toMatchObject({
-      kind: 'question',
-      parentId: tree.centerNodeId,
-    })
-    expect(getNode(tree, tree.centerNodeId).childIds).toEqual(['question-1'])
-  })
-
-  it('moves the branches the center already has under the new question', () => {
-    let tree = noQuestion()
-    tree = addChild(tree, tree.centerNodeId, 'Career')
-    tree = addChild(tree, tree.centerNodeId, 'Health')
-
-    tree = setFirstQuestion(tree, 'Who am I?', 'question-1')
-
-    expect(getNode(tree, tree.centerNodeId).childIds).toEqual(['question-1'])
-    expect(getNode(tree, 'question-1').childIds).toEqual(['Career', 'Health'])
-    expect(getNode(tree, 'Career').parentId).toBe('question-1')
-  })
-
-  it('refuses an id that is already used', () => {
-    const tree = addChild(noQuestion(), 'tree-1-center', 'Career')
-    expect(() => setFirstQuestion(tree, 'Who am I?', 'Career')).toThrow(
-      /already exists/,
-    )
-  })
-
-  it('cannot be deleted or changed to another kind', () => {
-    const tree = makeTreeWithQuestion()
-    const questionId = tree.firstQuestionNodeId!
-
-    expect(deleteNode(tree, questionId)).toBe(tree)
-    expect(changeNodeKind(tree, questionId, 'goal')).toBe(tree)
   })
 })

@@ -7,7 +7,6 @@ export function makeBigTree(thoughtCount: number, id = 'big'): Tree {
     id,
     name: 'Big tree',
     centerLabel: 'Me',
-    firstQuestion: '',
     glowColorId: 'gold',
   })
   const nodesById: Record<string, TreeNode> = { ...tree.nodesById }

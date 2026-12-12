@@ -5,7 +5,6 @@ import { exportTreeToJson } from '@/models/treeFile'
 import {
   chooseFocusedBranchId,
   getPathFromCenter,
-  getTopLevelBranchIds,
   layoutDeepView,
 } from '@/models/treeDeepLayout'
 import { layoutTree } from '@/models/treeLayout'
@@ -78,26 +77,14 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
     })
   }
 
-  function chooseBranch(nodeId: string) {
-    // The first question stands for its branches, so it opens the first one.
-    const questionBranchIds =
-      nodeId === tree.firstQuestionNodeId
-        ? getTopLevelBranchIds(tree).filter(
-            (id) => tree.nodesById[id]?.parentId === nodeId,
-          )
-        : [nodeId]
-    const branchId = questionBranchIds[0]
-    if (branchId) {
-      setSearchParams({ view: 'deep', branch: branchId }, { replace: true })
-    }
+  function chooseBranch(branchId: string) {
+    setSearchParams({ view: 'deep', branch: branchId }, { replace: true })
   }
 
   function addThought(parentId: string) {
     const newId = editing.addThought(parentId)
     // A new branch is what the deep view should show, so the typing is seen.
-    const isBranch =
-      parentId === tree.centerNodeId || parentId === tree.firstQuestionNodeId
-    if (newId && viewMode === 'deep' && isBranch) {
+    if (newId && viewMode === 'deep' && parentId === tree.centerNodeId) {
       setSearchParams({ view: 'deep', branch: newId }, { replace: true })
     }
   }
@@ -125,7 +112,6 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         onChangeKind={editing.changeKind}
         onToggleCollapsed={editing.toggleCollapsed}
         onDeleteNode={editing.deleteNode}
-        onFirstQuestionChange={editing.setFirstQuestion}
         onChooseBranch={chooseBranch}
       />
       <TopBar

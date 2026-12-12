@@ -18,8 +18,6 @@ type NodeEditorProps = {
   onRename: (title: string) => void
   onChangeKind: (kind: ChildNodeKind) => void
   onDelete: () => void
-  /** The first question keeps its kind and cannot be deleted. */
-  isFirstQuestion: boolean
   /** Called when editing is over, whether or not the text was kept. */
   onClose: () => void
 }
@@ -35,7 +33,6 @@ export default function NodeEditor({
   onRename,
   onChangeKind,
   onDelete,
-  isFirstQuestion,
   onClose,
 }: NodeEditorProps) {
   const { node, x, y } = placedNode
@@ -115,26 +112,22 @@ export default function NodeEditor({
         className="rounded-lg border border-gold-300/50 bg-white/5 px-3 py-2 text-xs text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
       />
       <div className="flex items-center justify-end gap-2">
-        {!isFirstQuestion && (
-          <>
-            <Dropdown
-              label="Kind of thought"
-              value={node.kind as ChildNodeKind}
-              options={kindOptions}
-              onChange={onChangeKind}
-              className="min-w-0 flex-1"
-            />
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label="Delete this thought and everything under it"
-              title="Delete this thought and everything under it"
-              className="grid size-8 place-items-center rounded-lg text-slate-300 hover:bg-red-500/20 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
-            >
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          </>
-        )}
+        <Dropdown
+          label="Kind of thought"
+          value={node.kind as ChildNodeKind}
+          options={kindOptions}
+          onChange={onChangeKind}
+          className="min-w-0 flex-1"
+        />
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label="Delete this thought and everything under it"
+          title="Delete this thought and everything under it"
+          className="grid size-8 place-items-center rounded-lg text-slate-300 hover:bg-red-500/20 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </button>
         <button
           type="submit"
           className="rounded-lg bg-gold-300 px-3 py-1.5 text-xs font-semibold text-night-950 hover:bg-gold-200"

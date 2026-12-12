@@ -17,7 +17,6 @@ function savedTreeNamed(id: string, name: string) {
       id,
       name,
       centerLabel: 'Me',
-      firstQuestion: '',
       glowColorId: 'gold',
     }),
   )

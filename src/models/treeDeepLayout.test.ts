@@ -13,24 +13,21 @@ import {
   toggleNodeCollapsed,
 } from '@/models/treeOperations'
 
-/** A center, a question, three branches under it and one more at the center. */
+/** A center with four branches, and a few thoughts under one of them. */
 function makeTree(): Tree {
   let tree = createTree({
     id: 't',
     name: 'Deep',
     centerLabel: 'Me',
-    firstQuestion: 'Who am I?',
     glowColorId: 'gold',
   })
-  const question = tree.firstQuestionNodeId!
-  for (const title of ['Purpose', 'Happiness', 'Health']) {
-    tree = addChildNode(tree, question, { id: title, kind: 'branch', title })
+  for (const title of ['Purpose', 'Happiness', 'Health', 'Dreams']) {
+    tree = addChildNode(tree, tree.centerNodeId, {
+      id: title,
+      kind: 'branch',
+      title,
+    })
   }
-  tree = addChildNode(tree, tree.centerNodeId, {
-    id: 'Dreams',
-    kind: 'branch',
-    title: 'Dreams',
-  })
   for (const title of ['Sleep', 'Food', 'Move']) {
     tree = addChildNode(tree, 'Health', { id: title, kind: 'idea', title })
   }
@@ -53,7 +50,7 @@ function ids(placed: PlacedNode[]): string[] {
 }
 
 describe('getTopLevelBranchIds', () => {
-  it('lists the branches of the question, then those of the center', () => {
+  it('lists the branches of the center', () => {
     expect(getTopLevelBranchIds(makeTree())).toEqual([
       'Purpose',
       'Happiness',
@@ -77,7 +74,6 @@ describe('chooseFocusedBranchId', () => {
       id: 'e',
       name: 'Empty',
       centerLabel: 'Me',
-      firstQuestion: '',
       glowColorId: 'gold',
     })
     expect(chooseFocusedBranchId(empty, 'x')).toBeNull()
@@ -89,7 +85,6 @@ describe('getPathFromCenter', () => {
     const path = getPathFromCenter(makeTree(), 'Greens')
     expect(path.map(({ title }) => title)).toEqual([
       'Me',
-      'Who am I?',
       'Health',
       'Food',
       'Greens',
@@ -100,14 +95,11 @@ describe('getPathFromCenter', () => {
 describe('layoutDeepView', () => {
   it('lays the way to the branch left to right on one line', () => {
     const { placedNodes } = layoutDeepView(makeTree(), 'Health')
-    const way = ['t-center', 't-question', 'Health'].map((id) =>
-      find(placedNodes, id),
-    )
+    const way = ['t-center', 'Health'].map((id) => find(placedNodes, id))
 
-    expect(way.map(({ depth }) => depth)).toEqual([0, 1, 2])
+    expect(way.map(({ depth }) => depth)).toEqual([0, 1])
     expect(way[0].x).toBeLessThan(way[1].x)
-    expect(way[1].x).toBeLessThan(way[2].x)
-    expect(new Set(way.map(({ y }) => y)).size).toBe(1)
+    expect(way[0].y).toBe(way[1].y)
   })
 
   it('puts what is under the branch in columns to its right, parents halfway up their children', () => {
@@ -120,7 +112,7 @@ describe('layoutDeepView', () => {
 
     for (const child of [sleep, food, move]) {
       expect(child.x).toBeGreaterThan(health.x)
-      expect(child.depth).toBe(3)
+      expect(child.depth).toBe(2)
     }
     expect(sleep.y).toBeLessThan(food.y)
     expect(food.y).toBeLessThan(move.y)
@@ -137,15 +129,14 @@ describe('layoutDeepView', () => {
     const health = find(placedNodes, 'Health')
     const dreams = find(placedNodes, 'Dreams')
 
-    for (const dimmed of [purpose, health]) {
+    for (const dimmed of [purpose, health, dreams]) {
       expect(dimmed.isDimmed).toBe(true)
+      expect(dimmed.depth).toBe(1)
       expect(dimmed.x).toBe(happiness.x)
     }
     expect(purpose.y).toBeLessThan(happiness.y)
     expect(health.y).toBeGreaterThan(happiness.y)
-    // A branch of the center is a sibling of the question, in its column.
-    expect(dreams.isDimmed).toBe(true)
-    expect(dreams.depth).toBe(1)
+    expect(dreams.y).toBeGreaterThan(health.y)
     expect(find(placedNodes, 'Happiness').isDimmed).toBeUndefined()
   })
 
@@ -159,26 +150,8 @@ describe('layoutDeepView', () => {
     const { placedNodes } = layoutDeepView(makeTree(), 'Health')
     const lit = placedNodes.filter(({ isDimmed }) => !isDimmed)
     expect(ids(lit).sort()).toEqual(
-      [
-        't-center',
-        't-question',
-        'Health',
-        'Sleep',
-        'Food',
-        'Move',
-        'Greens',
-      ].sort(),
+      ['t-center', 'Health', 'Sleep', 'Food', 'Move', 'Greens'].sort(),
     )
-  })
-
-  it('looks at a branch of the center without the question', () => {
-    const { placedNodes } = layoutDeepView(makeTree(), 'Dreams')
-    const dreams = find(placedNodes, 'Dreams')
-    const question = find(placedNodes, 't-question')
-
-    expect(dreams.depth).toBe(1)
-    expect(question.isDimmed).toBe(true)
-    expect(question.x).toBe(dreams.x)
   })
 
   it('keeps the colour of a branch the same as in the universe', () => {
@@ -208,17 +181,16 @@ describe('layoutDeepView', () => {
     expect(canvasSize.height / 2).toBeGreaterThan(Math.max(...ys))
   })
 
-  it('shows the center, and the question, when there are no branches', () => {
+  it('shows only the center when there are no branches', () => {
     const tree = createTree({
       id: 'e',
       name: 'Empty',
       centerLabel: 'Me',
-      firstQuestion: 'Who?',
       glowColorId: 'gold',
     })
     const { placedNodes, canvasSize } = layoutDeepView(tree, null)
 
-    expect(ids(placedNodes)).toEqual(['e-center', 'e-question'])
+    expect(ids(placedNodes)).toEqual(['e-center'])
     expect(canvasSize.height).toBeGreaterThanOrEqual(480)
   })
 })

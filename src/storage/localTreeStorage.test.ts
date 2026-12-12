@@ -9,7 +9,6 @@ function makeSavedTree(id: string) {
       id,
       name: `Tree ${id}`,
       centerLabel: 'Me',
-      firstQuestion: '',
       glowColorId: 'gold',
     }),
   )

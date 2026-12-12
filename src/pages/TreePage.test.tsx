@@ -30,7 +30,6 @@ async function importTree(
     id: 'old',
     name: 'Imported',
     centerLabel: 'Me',
-    firstQuestion: '',
     glowColorId: options.glowColorId,
   })
   for (let number = 1; number <= options.thoughtCount; number++) {
@@ -54,7 +53,7 @@ async function importTree(
 }
 
 describe('TreePage', () => {
-  it('shows the tree name, the center and the first question', async () => {
+  it('shows the tree name and the center, with nothing growing from it yet', async () => {
     const user = userEvent.setup()
     await plantTree(user)
 
@@ -64,96 +63,57 @@ describe('TreePage', () => {
     expect(
       screen.getByRole('img', { name: /me, at the center/i }),
     ).toBeInTheDocument()
+    // Only branches grow from Me, and a new tree has none yet.
     expect(
-      screen.getByRole('button', {
-        name: /^who am i, and what is my purpose/i,
-      }),
-    ).toBeInTheDocument()
+      screen
+        .getByRole('main')
+        .querySelectorAll('button[title$="click to edit"]'),
+    ).toHaveLength(0)
+    expect(screen.queryByLabelText(/first question/i)).not.toBeInTheDocument()
+  })
+
+  it('invites you to add the first branch when there is none', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    await user.click(
+      screen.getByRole('button', { name: /add your first branch/i }),
+    )
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'New branch',
+    )
+    await user.keyboard('Career{Enter}')
+
+    expect(screen.getByRole('button', { name: 'Career' })).toBeInTheDocument()
     expect(
-      screen.queryByText(/not sure where to start/i),
+      screen.queryByRole('button', { name: /add your first branch/i }),
     ).not.toBeInTheDocument()
   })
 
-  it('invites you to ask a first question when there is none', async () => {
+  it('undoes and redoes adding the first branch', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
-
-    expect(
-      screen.getByRole('button', { name: /ask your first question/i }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/not sure where to start/i)).toBeInTheDocument()
-  })
-
-  it('uses a suggestion as the first question', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
-
-    await user.click(
-      screen.getByRole('button', { name: /^what am i afraid of/i }),
-    )
-
-    expect(
-      screen.getByRole('button', { name: /^what am i afraid of/i }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByText(/not sure where to start/i),
-    ).not.toBeInTheDocument()
-  })
-
-  it('lets you type your own first question', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
-
-    await user.click(
-      screen.getByRole('button', { name: /ask your first question/i }),
-    )
-    await user.type(
-      screen.getByLabelText('First question'),
-      'Where am I going?{Enter}',
-    )
-
-    expect(
-      screen.getByRole('button', { name: 'Where am I going?' }),
-    ).toBeInTheDocument()
-  })
-
-  it('cancels typing a question with Escape', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
-
-    await user.click(
-      screen.getByRole('button', { name: /ask your first question/i }),
-    )
-    await user.type(screen.getByLabelText('First question'), 'Draft{Escape}')
-
-    expect(
-      screen.getByRole('button', { name: /ask your first question/i }),
-    ).toBeInTheDocument()
-  })
-
-  it('undoes and redoes changing the question', async () => {
-    const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
+    await plantTree(user)
     const undo = screen.getByRole('button', { name: 'Undo' })
     const redo = screen.getByRole('button', { name: 'Redo' })
     expect(undo).toBeDisabled()
     expect(redo).toBeDisabled()
 
     await user.click(
-      screen.getByRole('button', { name: /^what do i want next year/i }),
+      screen.getByRole('button', { name: /add your first branch/i }),
     )
+    await user.keyboard('Career{Enter}')
     expect(undo).toBeEnabled()
 
     await user.click(undo)
+    await user.click(undo)
     expect(
-      screen.getByRole('button', { name: /ask your first question/i }),
+      screen.getByRole('button', { name: /add your first branch/i }),
     ).toBeInTheDocument()
     expect(redo).toBeEnabled()
 
     await user.click(redo)
-    expect(
-      screen.getByRole('button', { name: /^what do i want next year/i }),
-    ).toBeInTheDocument()
+    await user.click(redo)
+    expect(screen.getByRole('button', { name: 'Career' })).toBeInTheDocument()
   })
 
   it('downloads the tree as a JSON file', async () => {
@@ -333,7 +293,7 @@ describe('TreesPage', () => {
 
   it('shows the chosen tree beside the list, as a picture and in words', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await plantTree(user)
     await user.click(screen.getByRole('button', { name: 'Add branch' }))
     await user.keyboard('Career{Enter}')
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
@@ -344,19 +304,19 @@ describe('TreesPage', () => {
     expect(
       within(detail).getByRole('heading', { name: 'My Life Universe' }),
     ).toBeInTheDocument()
-    // The first question and the branch.
-    expect(within(detail).getByText('2 thoughts')).toBeInTheDocument()
+    expect(within(detail).getByText('1 thought')).toBeInTheDocument()
     const outline = within(detail).getByRole('list', {
       name: 'Thoughts in this tree',
     })
-    expect(within(outline).getAllByRole('listitem')).toHaveLength(2)
-    expect(outline).toHaveTextContent('Who am I?')
+    expect(within(outline).getAllByRole('listitem')).toHaveLength(1)
     expect(outline).toHaveTextContent('Career')
   })
 
   it('draws the picture so that nothing in it can be used', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await plantTree(user)
+    await user.click(screen.getByRole('button', { name: 'Add branch' }))
+    await user.keyboard('Career{Enter}')
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
 
     const detail = screen.getByRole('article', {
@@ -367,13 +327,13 @@ describe('TreesPage', () => {
     expect(picture?.closest('[aria-hidden="true"]')).not.toBeNull()
     // The cards are in the picture, but hidden from the page's buttons.
     expect(
-      within(detail).queryByRole('button', { name: 'Who am I?' }),
+      within(detail).queryByRole('button', { name: 'Career' }),
     ).not.toBeInTheDocument()
   })
 
   it('zooms the picture with the buttons, and fits it again', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await plantTree(user)
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
     const tools = screen.getByRole('toolbar', { name: 'Zoom the preview' })
     // The whole tree is in view to begin with, so there is nothing to undo.
@@ -401,7 +361,7 @@ describe('TreesPage', () => {
 
   it('stops zooming in at 400%', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await plantTree(user)
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
 
@@ -413,7 +373,7 @@ describe('TreesPage', () => {
 
   it('zooms the picture when pinching over it, and leaves the rest of the page alone', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: 'Who am I?' })
+    await plantTree(user)
     await user.click(screen.getByRole('link', { name: 'My Trees' }))
     const picture = screen
       .getByRole('article', { name: 'My Life Universe, preview' })
@@ -445,7 +405,6 @@ describe('TreesPage', () => {
             id,
             name: `The ${id} tree`,
             centerLabel: 'Me',
-            firstQuestion: '',
             glowColorId: 'gold',
           }),
           new Date(id === 'first' ? '2026-01-01' : '2026-06-01'),
@@ -474,7 +433,6 @@ describe('TreesPage', () => {
             id,
             name: `The ${id} tree`,
             centerLabel: 'Me',
-            firstQuestion: '',
             glowColorId: 'gold',
           }),
           new Date(savedAt),
@@ -568,18 +526,20 @@ describe('TreesPage', () => {
   })
 })
 
-/** A tree with a question, three branches under it and a few thoughts. */
+/** A tree with three branches and a few thoughts under them. */
 async function saveDeepTree(storage = createMemoryTreeStorage()) {
   let tree = createTree({
     id: 'deep',
     name: 'Deep tree',
     centerLabel: 'Me',
-    firstQuestion: 'Who am I?',
     glowColorId: 'gold',
   })
-  const question = tree.firstQuestionNodeId!
   for (const title of ['Purpose', 'Happiness', 'Health']) {
-    tree = addChildNode(tree, question, { id: title, kind: 'branch', title })
+    tree = addChildNode(tree, tree.centerNodeId, {
+      id: title,
+      kind: 'branch',
+      title,
+    })
   }
   for (const title of ['Sleep', 'Food']) {
     tree = addChildNode(tree, 'Health', { id: title, kind: 'idea', title })
@@ -629,7 +589,7 @@ describe('TreePage deep view', () => {
       within(path)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Me', 'Who am I?', 'Health'])
+    ).toEqual(['Me', 'Health'])
     expect(within(path).getByText('Health').closest('li')).toHaveAttribute(
       'aria-current',
       'location',
@@ -701,10 +661,9 @@ describe('TreePage deep view', () => {
 
     expect(router.state.location.search).toMatch(/^\?view=deep&branch=./)
     expect(router.state.location.search).not.toContain('Health')
-    // The new branch grows from the center, so the question is dimmed beside
-    // it, and Health, which was shown before, is out of sight.
+    // Health, which was shown before, is now dimmed beside the new branch.
     expect(
-      screen.getByRole('button', { name: 'Look at Who am I?' }),
+      screen.getByRole('button', { name: 'Look at Health' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sleep' })).toBeNull()
     expect(screen.getByRole('textbox')).toBeInTheDocument()
@@ -727,7 +686,7 @@ describe('TreePage deep view', () => {
 
   it('shows the center alone in a tree without branches', async () => {
     const user = userEvent.setup()
-    await plantTree(user, { firstQuestion: '' })
+    await plantTree(user)
 
     await user.click(screen.getByRole('button', { name: 'Deep' }))
 
