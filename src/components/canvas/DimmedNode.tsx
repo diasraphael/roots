@@ -29,7 +29,7 @@ export default function DimmedNode({ placedNode, onChoose }: DimmedNodeProps) {
         onClick={onChoose}
         aria-label={`Look at ${node.title}`}
         title={`${kind.label}: look at this one`}
-        className="flex w-fit max-w-52 items-center gap-2.5 rounded-2xl border border-white/10 bg-night-900 px-3 py-2 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 cursor-pointer"
+        className="flex w-max max-w-52 items-center gap-2.5 rounded-2xl border border-white/10 bg-night-900 px-3 py-2 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 cursor-pointer"
       >
         <span
           className="grid size-8 shrink-0 place-items-center rounded-full border"

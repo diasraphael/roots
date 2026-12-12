@@ -57,18 +57,21 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
     : getCanvasSize(universe.outerRadius)
   const canvasZoom = useCanvasZoom(canvasSize.width, canvasSize.height)
 
-  // Fits the new picture to the screen when the view or the branch changes.
-  // Typing in the same view leaves the zoom alone.
-  const fitToScreen = useRef(canvasZoom.fitToScreen)
+  // A new view is fitted to the screen. Another branch of the same view is
+  // brought to the middle at the same zoom, so adding branches never zooms
+  // the picture out, and a big branch can be scrolled.
+  const viewControls = useRef(canvasZoom)
   useEffect(() => {
-    fitToScreen.current = canvasZoom.fitToScreen
+    viewControls.current = canvasZoom
   })
-  const shownView = useRef(`${viewMode}:${focusedBranchId}`)
+  const shown = useRef({ viewMode, focusedBranchId })
   useEffect(() => {
-    const view = `${viewMode}:${focusedBranchId}`
-    if (shownView.current === view) return
-    shownView.current = view
-    fitToScreen.current()
+    const before = shown.current
+    shown.current = { viewMode, focusedBranchId }
+    if (before.viewMode !== viewMode) viewControls.current.fitToScreen()
+    else if (before.focusedBranchId !== focusedBranchId) {
+      viewControls.current.centerView()
+    }
   }, [viewMode, focusedBranchId])
 
   // The branch last looked at, so coming back to Deep picks up where it was

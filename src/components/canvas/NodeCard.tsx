@@ -50,7 +50,7 @@ export default function NodeCard({
         title={`${kind.label}: click to edit`}
         className={cn(
           'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-white backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
-          isBranch ? 'w-fit max-w-52' : 'w-40',
+          isBranch ? 'w-max max-w-52' : 'w-40',
         )}
         style={{
           borderColor: `${color}b3`,

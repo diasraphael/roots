@@ -123,6 +123,8 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
       setZoom(fittedZoom)
       setCenterRequests((requests) => requests + 1)
     },
+    /** Moves the view back to the middle of the canvas, keeping the zoom. */
+    centerView: () => setCenterRequests((requests) => requests + 1),
     canZoomIn: zoom < MAX_ZOOM,
     canZoomOut: zoom > MIN_ZOOM,
   }

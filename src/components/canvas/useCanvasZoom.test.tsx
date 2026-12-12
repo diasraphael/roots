@@ -12,6 +12,7 @@ function Example({ canvasWidth = 2000, canvasHeight = 1000 }) {
       <output>{Math.round(canvasZoom.zoom * 100)}%</output>
       <button onClick={canvasZoom.zoomIn}>In</button>
       <button onClick={canvasZoom.fitToScreen}>Fit</button>
+      <button onClick={canvasZoom.centerView}>Center</button>
     </>
   )
 }
@@ -63,6 +64,17 @@ describe('useCanvasZoom', () => {
     rerender(<Example canvasWidth={400} canvasHeight={300} />)
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }))
     expect(screen.getByRole('status')).toHaveTextContent('100%')
+  })
+
+  it('centers the view without changing the zoom', () => {
+    render(<Example canvasWidth={2000} canvasHeight={1000} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Fit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'In' }))
+    const zoomBefore = screen.getByRole('status').textContent
+
+    fireEvent.click(screen.getByRole('button', { name: 'Center' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent(zoomBefore as string)
   })
 
   it('zooms with Safari pinch gestures', () => {

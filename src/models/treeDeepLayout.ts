@@ -106,20 +106,21 @@ export function layoutDeepView(
     ...(entry.isDimmed ? { isDimmed: true } : {}),
   }))
 
-  // Moves everything so the middle of what is drawn is the middle of the
-  // canvas, which is where the canvas measures every position from.
+  // Moves everything sideways so the middle of what is drawn is the middle of
+  // the canvas, which is where the canvas measures every position from.
+  // Up and down, the way to the branch stays on the middle line, so choosing
+  // another branch keeps it where the eye was, and the canvas reaches as far
+  // as the farthest thought on either side.
   const xRange = findRange(placed.map(({ x }) => x))
   const yRange = findRange(placed.map(({ y }) => y))
   const middleX = (xRange.min + xRange.max) / 2
-  const middleY = (yRange.min + yRange.max) / 2
   const centered = placed.map((placedNode) => ({
     ...placedNode,
     x: placedNode.x - middleX,
-    y: placedNode.y - middleY,
   }))
 
   const halfHeight = Math.max(
-    (yRange.max - yRange.min) / 2 + MARGIN_Y,
+    Math.max(Math.abs(yRange.min), Math.abs(yRange.max)) + MARGIN_Y,
     MIN_HALF_HEIGHT,
   )
   return {

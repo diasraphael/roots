@@ -170,13 +170,14 @@ describe('layoutDeepView', () => {
     expect(ids(placedNodes)).not.toContain('Greens')
   })
 
-  it('is centered on the middle of the canvas and holds everything', () => {
+  it('is centered sideways, keeps the way to the branch on the middle line, and holds everything', () => {
     const { placedNodes, canvasSize } = layoutDeepView(makeTree(), 'Health')
     const xs = placedNodes.map(({ x }) => x)
     const ys = placedNodes.map(({ y }) => y)
 
     expect(Math.min(...xs) + Math.max(...xs)).toBeCloseTo(0)
-    expect(Math.min(...ys) + Math.max(...ys)).toBeCloseTo(0)
+    expect(find(placedNodes, 'Health').y).toBe(0)
+    expect(find(placedNodes, 't-center').y).toBe(0)
     expect(canvasSize.width / 2).toBeGreaterThan(Math.max(...xs))
     expect(canvasSize.height / 2).toBeGreaterThan(Math.max(...ys))
   })
