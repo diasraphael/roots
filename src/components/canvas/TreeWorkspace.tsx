@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Tree } from '@/models/tree'
-import { findNode } from '@/models/treeOperations'
+import { findNode, getDescendantIds } from '@/models/treeOperations'
 import { exportTreeToJson } from '@/models/treeFile'
 import {
   chooseFocusedBranchId,
@@ -84,6 +84,8 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   }, [focusedBranchId])
 
   function changeViewMode(newViewMode: ViewMode) {
+    // What was open may not be in the new view.
+    editing.stopEditing()
     if (newViewMode === 'universe') {
       setSearchParams({}, { replace: true })
       return
@@ -96,6 +98,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   }
 
   function chooseBranch(branchId: string) {
+    editing.stopEditing()
     setSearchParams({ view: 'deep', branch: branchId }, { replace: true })
   }
 
@@ -107,13 +110,29 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
     }
   }
 
-  // The thought open in the edit panel. The center has no panel, and a thought
-  // that is gone, such as after undo, has nothing to show.
+  /** Hiding what is under a thought also closes the panel of a thought there. */
+  function toggleCollapsed(nodeId: string) {
+    const openId = editing.editingNodeId
+    if (openId && getDescendantIds(tree, nodeId).includes(openId)) {
+      editing.stopEditing()
+    }
+    editing.toggleCollapsed(nodeId)
+  }
+
+  // The thought open in the edit panel. The center has no panel, and neither
+  // has a thought that is gone, such as after undo, or one that is not on
+  // screen.
   const editedNode = editing.editingNodeId
     ? findNode(tree, editing.editingNodeId)
     : undefined
   const panelNode =
-    editedNode && editedNode.id !== tree.centerNodeId ? editedNode : undefined
+    editedNode &&
+    editedNode.id !== tree.centerNodeId &&
+    placedNodes.some(
+      ({ node, isDimmed }) => node.id === editedNode.id && !isDimmed,
+    )
+      ? editedNode
+      : undefined
 
   return (
     <>
@@ -135,7 +154,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         editingNodeId={editing.editingNodeId}
         onStartEditing={editing.startEditing}
         onAddThought={addThought}
-        onToggleCollapsed={editing.toggleCollapsed}
+        onToggleCollapsed={toggleCollapsed}
         onChooseBranch={chooseBranch}
       />
       {panelNode && (

@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { childKinds, getChildKindDetails } from '@/data/nodeKinds'
-import { getBranchColor } from '@/data/branchColors'
 import {
   DESCRIPTION_MAX_LENGTH,
   MAX_TAGS_PER_NODE,
@@ -43,9 +42,11 @@ const fieldClasses =
  * everything about the thought: its text, a longer description, its kind, its
  * tags with their notes, and the thoughts under it.
  *
- * Text is kept when the box loses focus, when another thought is chosen and
- * when the window is closed with its button. Escape closes it and leaves out
- * what was typed but not kept yet.
+ * Text is kept when a box loses focus, and again whenever the window goes away
+ * (it is closed, or another thought is chosen). That second way matters because
+ * some browsers do not move the focus when a button is clicked, so a box may
+ * never lose it. Escape closes the window and leaves out what was typed but not
+ * kept yet.
  */
 export default function NodePanel({
   tree,
@@ -90,6 +91,29 @@ export default function NodePanel({
     titleRef.current?.select()
   }, [])
 
+  // Escape closes the window without keeping what is typed.
+  const isDiscarding = useRef(false)
+  const keepEverything = useRef(() => {})
+  useEffect(() => {
+    keepEverything.current = () => {
+      const title = draftTitle.trim()
+      if (title !== '' && title !== node.title) onRename(title)
+      if (draftDescription !== node.description) {
+        onChangeDescription(draftDescription)
+      }
+      for (const [tag, note] of Object.entries(draftNotes)) {
+        onChangeTagNote(tag, note)
+      }
+      if (draftTag.trim() !== '') onAddTag(draftTag)
+    }
+  })
+  useEffect(
+    () => () => {
+      if (!isDiscarding.current) keepEverything.current()
+    },
+    [],
+  )
+
   const kind = node.kind as ChildNodeKind
   const children = node.childIds.map((childId) => tree.nodesById[childId])
   const hasMostTags = node.tags.length >= MAX_TAGS_PER_NODE
@@ -102,6 +126,7 @@ export default function NodePanel({
   }
 
   function addDraftTag() {
+    if (draftTag.trim() === '') return
     onAddTag(draftTag)
     setDraftTag('')
   }
@@ -120,18 +145,15 @@ export default function NodePanel({
     setDraftNotes(({ [tag]: _saved, ...others }) => others)
   }
 
-  function getChildColor(child: TreeNode, index: number): string {
-    return child.kind === 'branch'
-      ? getBranchColor(index)
-      : getChildKindDetails(child.kind as ChildNodeKind).color
-  }
-
   return (
     <aside
       aria-label="Edit thought"
       // Escape closes the window without keeping what was typed and not saved.
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
+        if (event.key === 'Escape') {
+          isDiscarding.current = true
+          onClose()
+        }
       }}
       className={cn(
         floatingPanelClasses,
@@ -145,10 +167,7 @@ export default function NodePanel({
         </h2>
         <button
           type="button"
-          onClick={() => {
-            saveTitle()
-            onClose()
-          }}
+          onClick={onClose}
           aria-label="Close"
           title="Close"
           className="grid size-7 place-items-center rounded-lg text-slate-300 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -174,7 +193,6 @@ export default function NodePanel({
               // named and left in one go.
               if (event.key === 'Enter') {
                 event.preventDefault()
-                saveTitle()
                 onClose()
               }
             }}
@@ -309,11 +327,10 @@ export default function NodePanel({
               Under this ({children.length})
             </h3>
             <ul className="flex flex-col gap-1">
-              {children.map((child, index) => {
-                const color = getChildColor(child, index)
-                const ChildIcon = getChildKindDetails(
+              {children.map((child) => {
+                const { color, icon: ChildIcon } = getChildKindDetails(
                   child.kind as ChildNodeKind,
-                ).icon
+                )
                 return (
                   <li key={child.id}>
                     <button

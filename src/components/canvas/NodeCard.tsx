@@ -49,6 +49,24 @@ export default function NodeCard({
   // Not every browser-like environment can scroll, so that is skipped there.
   useEffect(() => {
     if (!isSelected) return
+
+    // Only when it cannot be seen: off screen, under the bars, or under the
+    // panel. A card already in view stays where it is, so clicking never
+    // makes the canvas jump.
+    const card = cardRef.current?.getBoundingClientRect()
+    const panel = document
+      .querySelector('aside[aria-label="Edit thought"]')
+      ?.getBoundingClientRect()
+    const visibleRight =
+      panel && panel.left > 0 ? panel.left : window.innerWidth
+    const isVisible =
+      card !== undefined &&
+      card.left >= 80 &&
+      card.right <= visibleRight - 8 &&
+      card.top >= 96 &&
+      card.bottom <= window.innerHeight - 80
+    if (isVisible) return
+
     const prefersLessMotion =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     cardRef.current?.scrollIntoView?.({
@@ -62,11 +80,13 @@ export default function NodeCard({
   return (
     <div
       ref={cardRef}
-      className="pop-in absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-ml-16 scroll-mr-96"
+      className="pop-in absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-mt-24 scroll-mr-96 scroll-mb-24 scroll-ml-16"
       style={{ left: x, top: y }}
     >
       <HoverPopover
         className="flex"
+        // The open thought is in the panel, which says more than the popover.
+        isDisabled={isSelected}
         content={
           <CardHover kindLabel={kind.label} color={color} tags={node.tags} />
         }

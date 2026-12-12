@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { plantTree, type User } from '@/test/plantTree'
@@ -619,6 +619,108 @@ describe('the edit panel', () => {
       within(panel()).getByRole('textbox', { name: 'Thought text' }),
     ).toHaveValue('Health')
     expect(getThought('Work')).toBeInTheDocument()
+  })
+
+  it('keeps typed text when the panel closes without the box losing focus', async () => {
+    // Safari and Firefox on a Mac do not focus a button when it is clicked, so
+    // the boxes never blur. A bare click event stands in for that.
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      'What I do all day',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await user.click(getThought('Career'))
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
+      'What I do all day',
+    )
+  })
+
+  it('keeps the title when another thought is opened without a blur', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work')
+    fireEvent.click(getThought('Health'))
+
+    expect(getThought('Work')).toBeInTheDocument()
+  })
+
+  it('drops what was typed when the panel is closed with Escape', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.keyboard('Work{Escape}')
+
+    expect(getThought('Career')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Work' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not add a tag from an empty box', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.click(screen.getByRole('textbox', { name: 'Add a tag' }))
+    await user.keyboard('   ')
+    await user.click(screen.getByRole('textbox', { name: 'Description' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    // The one undo took back the branch, not a tag.
+    expect(
+      screen.queryByRole('button', { name: 'Career' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('closes the panel when what is under its thought is hidden', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+
+    await user.click(getThought('Why this job?'))
+    expect(panel()).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    expect(
+      screen.queryByRole('complementary', { name: 'Edit thought' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows no hover popover on the thought that is open', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+
+    const showPopover = vi.fn()
+    HTMLElement.prototype.showPopover = showPopover
+    try {
+      await user.unhover(getThought('Career'))
+      await user.hover(getThought('Career'))
+      expect(showPopover).not.toHaveBeenCalled()
+    } finally {
+      // @ts-expect-error The test browser does not have it to begin with.
+      delete HTMLElement.prototype.showPopover
+    }
   })
 
   it('adds a thought under the open one and opens it', async () => {
