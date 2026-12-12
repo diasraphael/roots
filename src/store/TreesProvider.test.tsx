@@ -327,12 +327,16 @@ describe('saving trees, in detail', () => {
       storage: ReturnType<typeof createMemoryTreeStorage>,
     ) {
       let api: ReturnType<typeof useTrees> | undefined
+      const startedListening = vi.spyOn(storage, 'subscribe')
       render(
         <TreesProvider storage={storage}>
           <TreeNames onReady={(trees) => (api = trees)} />
         </TreesProvider>,
       )
       await screen.findByText('Loaded')
+      // Starts listening a moment after the trees show. A change announced
+      // before that is missed, which a slow machine can run into.
+      await waitFor(() => expect(startedListening).toHaveBeenCalled())
       return () => api!
     }
 
