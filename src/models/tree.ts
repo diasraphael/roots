@@ -31,12 +31,21 @@ export type TreeNode = {
   /** Ids of this node's children, in display order. Any number is allowed. */
   childIds: string[]
   /** Short labels under the text, in the order they were added. */
-  tags: string[]
+  tags: NodeTag[]
+}
+
+/** A short label on a thought, with an optional note shown when hovering it. */
+export type NodeTag = {
+  label: string
+  /** More about the tag. Empty when there is nothing to say. */
+  note: string
 }
 
 /** The longest a tag can be, and the most tags one thought can have. */
 export const TAG_MAX_LENGTH = 30
 export const MAX_TAGS_PER_NODE = 12
+/** The longest the note of a tag can be. */
+export const TAG_NOTE_MAX_LENGTH = 300
 
 /** The longest a tree name can be. The online table holds no more. */
 export const TREE_NAME_MAX_LENGTH = 200

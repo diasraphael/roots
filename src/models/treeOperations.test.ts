@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_TAGS_PER_NODE,
   TAG_MAX_LENGTH,
+  TAG_NOTE_MAX_LENGTH,
   TREE_NAME_MAX_LENGTH,
   type Tree,
 } from '@/models/tree'
@@ -9,6 +10,7 @@ import {
   addChildNode,
   addNodeTag,
   changeNodeKind,
+  changeNodeTagNote,
   cleanTag,
   copyCollapsedStates,
   createTree,
@@ -241,6 +243,11 @@ describe('copyCollapsedStates', () => {
   })
 })
 
+/** The text of each tag a thought has, in order. */
+function tagLabels(tree: Tree, nodeId: string): string[] {
+  return getNode(tree, nodeId).tags.map((tag) => tag.label)
+}
+
 describe('tags', () => {
   it('starts a thought with no tags', () => {
     const tree = addChild(makeTree(), 'tree-1-center', 'Career')
@@ -253,7 +260,7 @@ describe('tags', () => {
     tree = addNodeTag(tree, 'Career', 'money')
     tree = addNodeTag(tree, 'Career', 'future')
 
-    expect(getNode(tree, 'Career').tags).toEqual(['work', 'money', 'future'])
+    expect(tagLabels(tree, 'Career')).toEqual(['work', 'money', 'future'])
   })
 
   it('cleans a tag before keeping it', () => {
@@ -281,7 +288,7 @@ describe('tags', () => {
     }
 
     expect(addNodeTag(tree, 'Career', 'one too many')).toBe(tree)
-    expect(getNode(tree, 'Career').tags).toHaveLength(MAX_TAGS_PER_NODE)
+    expect(tagLabels(tree, 'Career')).toHaveLength(MAX_TAGS_PER_NODE)
   })
 
   it('removes one tag and keeps the others in order', () => {
@@ -290,8 +297,64 @@ describe('tags', () => {
 
     tree = removeNodeTag(tree, 'Career', 'b')
 
-    expect(getNode(tree, 'Career').tags).toEqual(['a', 'c'])
+    expect(tagLabels(tree, 'Career')).toEqual(['a', 'c'])
     expect(removeNodeTag(tree, 'Career', 'missing')).toBe(tree)
+  })
+
+  it('starts a tag with no note', () => {
+    const tree = addNodeTag(
+      addChild(makeTree(), 'tree-1-center', 'Career'),
+      'Career',
+      'work',
+    )
+    expect(getNode(tree, 'Career').tags).toEqual([{ label: 'work', note: '' }])
+  })
+
+  it('sets the note of one tag and leaves the others alone', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work')
+    tree = addNodeTag(tree, 'Career', 'money')
+
+    tree = changeNodeTagNote(tree, 'Career', 'money', '  What I earn  ')
+
+    expect(getNode(tree, 'Career').tags).toEqual([
+      { label: 'work', note: '' },
+      { label: 'money', note: 'What I earn' },
+    ])
+  })
+
+  it('takes a note away when it is emptied, and keeps it when a tag is re-added', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work')
+    tree = changeNodeTagNote(tree, 'Career', 'work', 'Day job')
+    tree = changeNodeTagNote(tree, 'Career', 'work', '   ')
+
+    expect(getNode(tree, 'Career').tags[0].note).toBe('')
+  })
+
+  it('shortens a note that is too long', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work')
+    tree = changeNodeTagNote(
+      tree,
+      'Career',
+      'work',
+      'x'.repeat(TAG_NOTE_MAX_LENGTH + 50),
+    )
+
+    expect(getNode(tree, 'Career').tags[0].note).toHaveLength(
+      TAG_NOTE_MAX_LENGTH,
+    )
+  })
+
+  it('changes nothing for a note that is the same, or a tag that is not there', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work')
+    tree = changeNodeTagNote(tree, 'Career', 'work', 'Day job')
+
+    expect(changeNodeTagNote(tree, 'Career', 'work', 'Day job')).toBe(tree)
+    expect(changeNodeTagNote(tree, 'Career', 'missing', 'Hi')).toBe(tree)
+    expect(changeNodeTagNote(tree, 'nope', 'work', 'Hi')).toBe(tree)
   })
 
   it('changes nothing for a thought that is not there', () => {

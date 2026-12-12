@@ -52,6 +52,8 @@ export function useTreeEditing(tree: Tree) {
       dispatch({ type: 'nodeTagAdded', treeId, nodeId, tag }),
     removeTag: (nodeId: string, tag: string) =>
       dispatch({ type: 'nodeTagRemoved', treeId, nodeId, tag }),
+    changeTagNote: (nodeId: string, tag: string, note: string) =>
+      dispatch({ type: 'nodeTagNoteChanged', treeId, nodeId, tag, note }),
     toggleCollapsed: (nodeId: string) =>
       dispatch({ type: 'nodeCollapseToggled', treeId, nodeId }),
     deleteNode: (nodeId: string) => {

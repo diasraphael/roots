@@ -3,14 +3,17 @@ import {
   NODE_KINDS,
   TREE_NAME_MAX_LENGTH,
   type NodeKind,
+  type NodeTag,
   type Tree,
   type TreeNode,
 } from '@/models/tree'
 import {
   cleanTag,
+  cleanTagNote,
   findNode,
   getDescendantIds,
   getNode,
+  isSameTag,
 } from '@/models/treeOperations'
 
 /*
@@ -263,24 +266,46 @@ function readNode(nodeId: string, rawNode: unknown): TreeNode {
 }
 
 /**
- * Files made before tags existed have none, which is fine. Tags are cleaned
- * the way new ones are, and a repeated or surplus tag is left out.
+ * Files made before tags existed have none, which is fine. A tag is its text,
+ * or an object with the text and a note. Tags are cleaned the way new ones
+ * are, and a repeated or surplus tag is left out.
  */
-function readTags(rawTags: unknown, nodeId: string): string[] {
+function readTags(rawTags: unknown, nodeId: string): NodeTag[] {
   if (rawTags === undefined) return []
-  if (!Array.isArray(rawTags) || !rawTags.every(isString)) {
+  if (!Array.isArray(rawTags)) {
     throw new InvalidTreeFileError(
       `Node "${nodeId}" has an invalid list of tags.`,
     )
   }
 
-  const tags: string[] = []
+  const tags: NodeTag[] = []
   for (const rawTag of rawTags) {
-    const tag = cleanTag(rawTag)
-    const isRepeat = tags.some((t) => t.toLowerCase() === tag.toLowerCase())
-    if (tag !== '' && !isRepeat) tags.push(tag)
+    const tag = readTag(rawTag, nodeId)
+    const isRepeat = tags.some((existing) =>
+      isSameTag(existing.label, tag.label),
+    )
+    if (tag.label !== '' && !isRepeat) tags.push(tag)
   }
   return tags.slice(0, MAX_TAGS_PER_NODE)
+}
+
+function readTag(rawTag: unknown, nodeId: string): NodeTag {
+  if (isString(rawTag)) return { label: cleanTag(rawTag), note: '' }
+
+  if (
+    isPlainObject(rawTag) &&
+    isString(rawTag.label) &&
+    (rawTag.note === undefined || isString(rawTag.note))
+  ) {
+    return {
+      label: cleanTag(rawTag.label),
+      note: cleanTagNote(rawTag.note ?? ''),
+    }
+  }
+
+  throw new InvalidTreeFileError(
+    `Node "${nodeId}" has an invalid list of tags.`,
+  )
 }
 
 /**

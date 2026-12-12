@@ -130,6 +130,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         onChangeKind={editing.changeKind}
         onAddTag={editing.addTag}
         onRemoveTag={editing.removeTag}
+        onChangeTagNote={editing.changeTagNote}
         onToggleCollapsed={editing.toggleCollapsed}
         onDeleteNode={editing.deleteNode}
         onChooseBranch={chooseBranch}

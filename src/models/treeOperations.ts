@@ -1,6 +1,7 @@
 import {
   MAX_TAGS_PER_NODE,
   TAG_MAX_LENGTH,
+  TAG_NOTE_MAX_LENGTH,
   TREE_NAME_MAX_LENGTH,
   type ChildNodeKind,
   type Tree,
@@ -169,8 +170,13 @@ export function cleanTag(text: string): string {
     .trim()
 }
 
+/** Cleans up the note of a tag: no spaces at the ends, and not too long. */
+export function cleanTagNote(text: string): string {
+  return text.trim().slice(0, TAG_NOTE_MAX_LENGTH).trim()
+}
+
 /** Whether two tags are the same tag, ignoring capital letters. */
-function isSameTag(first: string, second: string): boolean {
+export function isSameTag(first: string, second: string): boolean {
   return first.toLowerCase() === second.toLowerCase()
 }
 
@@ -183,18 +189,42 @@ export function addNodeTag(tree: Tree, nodeId: string, text: string): Tree {
   const tag = cleanTag(text)
   if (!node || tag === '') return tree
   if (node.tags.length >= MAX_TAGS_PER_NODE) return tree
-  if (node.tags.some((existing) => isSameTag(existing, tag))) return tree
+  if (node.tags.some((existing) => isSameTag(existing.label, tag))) return tree
 
-  return updateNode(tree, nodeId, { tags: [...node.tags, tag] })
+  return updateNode(tree, nodeId, {
+    tags: [...node.tags, { label: tag, note: '' }],
+  })
 }
 
 /** Takes a tag off a node. Nothing changes if the node does not have it. */
-export function removeNodeTag(tree: Tree, nodeId: string, tag: string): Tree {
+export function removeNodeTag(tree: Tree, nodeId: string, label: string): Tree {
   const node = findNode(tree, nodeId)
-  if (!node || !node.tags.includes(tag)) return tree
+  if (!node || !node.tags.some((tag) => tag.label === label)) return tree
 
   return updateNode(tree, nodeId, {
-    tags: node.tags.filter((existing) => existing !== tag),
+    tags: node.tags.filter((tag) => tag.label !== label),
+  })
+}
+
+/**
+ * Sets the note shown when a tag is hovered. An empty note takes it away.
+ * Nothing changes if the node does not have the tag, or the note is the same.
+ */
+export function changeNodeTagNote(
+  tree: Tree,
+  nodeId: string,
+  label: string,
+  text: string,
+): Tree {
+  const node = findNode(tree, nodeId)
+  const note = cleanTagNote(text)
+  const tag = node?.tags.find((existing) => existing.label === label)
+  if (!node || !tag || tag.note === note) return tree
+
+  return updateNode(tree, nodeId, {
+    tags: node.tags.map((existing) =>
+      existing === tag ? { ...existing, note } : existing,
+    ),
   })
 }
 

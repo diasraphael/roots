@@ -251,12 +251,32 @@ describe('saving and loading a tree', () => {
 
   it('keeps tags through saving and loading, in order', () => {
     const result = loadAfterEditing((treeData) => {
-      treeData.nodesById.career.tags = ['work', 'money']
+      treeData.nodesById.career.tags = [
+        { label: 'work', note: 'Day job' },
+        { label: 'money', note: '' },
+      ]
     })
 
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.tree.nodesById.career.tags).toEqual(['work', 'money'])
+      expect(result.tree.nodesById.career.tags).toEqual([
+        { label: 'work', note: 'Day job' },
+        { label: 'money', note: '' },
+      ])
+    }
+  })
+
+  it('reads a tag written as plain text, and one without a note', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tags = ['work', { label: 'money' }]
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tags).toEqual([
+        { label: 'work', note: '' },
+        { label: 'money', note: '' },
+      ])
     }
   })
 
@@ -277,12 +297,20 @@ describe('saving and loading a tree', () => {
 
   it('cleans the tags of a file and leaves out repeats', () => {
     const result = loadAfterEditing((treeData) => {
-      treeData.nodesById.career.tags = [' work ', 'Work', '', '#money']
+      treeData.nodesById.career.tags = [
+        { label: ' work ', note: ' Day job ' },
+        'Work',
+        '',
+        '#money',
+      ]
     })
 
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.tree.nodesById.career.tags).toEqual(['work', 'money'])
+      expect(result.tree.nodesById.career.tags).toEqual([
+        { label: 'work', note: 'Day job' },
+        { label: 'money', note: '' },
+      ])
     }
   })
 
@@ -290,6 +318,12 @@ describe('saving and loading a tree', () => {
     expectError(
       loadAfterEditing((treeData) => {
         treeData.nodesById.career.tags = 'work'
+      }),
+      /invalid list of tags/,
+    )
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.tags = [{ label: 'work', note: 3 }]
       }),
       /invalid list of tags/,
     )
