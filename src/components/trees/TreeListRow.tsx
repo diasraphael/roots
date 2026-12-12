@@ -1,5 +1,7 @@
 import { useId } from 'react'
 import type { Tree } from '@/models/tree'
+import { countThoughts } from '@/models/treeOperations'
+import { formatThoughtCount } from '@/utils/formatThoughtCount'
 import { cn } from '@/utils/cn'
 
 type TreeListRowProps = {
@@ -16,13 +18,12 @@ export default function TreeListRow({
 }: TreeListRowProps) {
   const nameId = useId()
   const detailsId = useId()
-  const thoughtCount = Object.keys(tree.nodesById).length - 1
 
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-pressed={isSelected}
+      aria-current={isSelected ? 'true' : undefined}
       // The name is the button's name, and the count is extra detail.
       aria-labelledby={nameId}
       aria-describedby={detailsId}
@@ -40,7 +41,7 @@ export default function TreeListRow({
         {tree.name}
       </span>
       <span id={detailsId} className="mt-0.5 block text-xs text-slate-400">
-        {thoughtCount === 1 ? '1 thought' : `${thoughtCount} thoughts`}
+        {formatThoughtCount(countThoughts(tree))}
       </span>
     </button>
   )

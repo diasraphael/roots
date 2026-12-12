@@ -64,6 +64,11 @@ export function getNode(tree: Tree, nodeId: string): TreeNode {
   return node
 }
 
+/** How many thoughts a tree has: every node but the center. */
+export function countThoughts(tree: Tree): number {
+  return Object.keys(tree.nodesById).length - 1
+}
+
 /** The direct children of a node, in display order. */
 export function getChildren(tree: Tree, nodeId: string): TreeNode[] {
   return getNode(tree, nodeId).childIds.map((childId) => getNode(tree, childId))

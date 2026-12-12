@@ -1,5 +1,6 @@
 import type { Tree } from '@/models/tree'
 import { exportTreeToJson, loadTreeFromJson } from '@/models/treeFile'
+import { countThoughts } from '@/models/treeOperations'
 
 /**
  * A tree as it is kept in storage: the tree itself as text, with the few
@@ -23,7 +24,7 @@ export function toSavedTree(tree: Tree, savedAt: Date = new Date()): SavedTree {
     id: tree.id,
     name: tree.name,
     isTemplate: false,
-    thoughtCount: Object.keys(tree.nodesById).length - 1,
+    thoughtCount: countThoughts(tree),
     updatedAt: savedAt.toISOString(),
     treeJson: exportTreeToJson(tree, 0),
   }

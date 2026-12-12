@@ -1,9 +1,10 @@
 import type { RefObject } from 'react'
-import { glowColors } from '@/data/newTree'
+import { getGlowColor } from '@/data/newTree'
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
 import { getDescendantIds } from '@/models/treeOperations'
 import AddThoughtButton from './AddThoughtButton'
+import { CENTER_FIGURE_RADIUS } from './canvasSize'
 import CanvasLinks from './CanvasLinks'
 import CenterFigure from './CenterFigure'
 import FirstQuestionPill from './FirstQuestionPill'
@@ -33,9 +34,6 @@ type TreeCanvasProps = {
   onFirstQuestionChange: (question: string) => void
 }
 
-/** Half the height of the center's glow, which is the figure's reach. */
-const CENTER_FIGURE_RADIUS = 104
-
 /**
  * Everything on the canvas: the center, and every thought around it.
  * The tree can be bigger than the screen, so the canvas scrolls.
@@ -56,9 +54,7 @@ export default function TreeCanvas({
   onDeleteNode,
   onFirstQuestionChange,
 }: TreeCanvasProps) {
-  const glowColor = (
-    glowColors.find((color) => color.id === tree.glowColorId) ?? glowColors[0]
-  ).hex
+  const glowColor = getGlowColor(tree.glowColorId).hex
 
   const centerNode = tree.nodesById[tree.centerNodeId]
   const hasFirstQuestion = tree.firstQuestionNodeId !== null

@@ -321,7 +321,7 @@ describe('TreesPage', () => {
 
     expect(
       screen.getByRole('button', { name: 'My Life Universe' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    ).toHaveAttribute('aria-current', 'true')
     expect(screen.getByRole('link', { name: 'Open tree' })).toHaveAttribute(
       'href',
       treePath,

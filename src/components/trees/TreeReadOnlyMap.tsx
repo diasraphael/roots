@@ -10,9 +10,12 @@ import CanvasIconButton from '@/components/canvas/CanvasIconButton'
 import CanvasLinks from '@/components/canvas/CanvasLinks'
 import CenterFigure from '@/components/canvas/CenterFigure'
 import NodeCard from '@/components/canvas/NodeCard'
-import { getCanvasSize } from '@/components/canvas/canvasSize'
+import {
+  CENTER_FIGURE_RADIUS,
+  getCanvasSize,
+} from '@/components/canvas/canvasSize'
 import { floatingPanelClasses } from '@/components/canvas/styles'
-import { glowColors } from '@/data/newTree'
+import { getGlowColor } from '@/data/newTree'
 import { useElementWidth } from '@/hooks/useElementWidth'
 import { usePinchZoom } from '@/hooks/usePinchZoom'
 import type { Tree } from '@/models/tree'
@@ -30,15 +33,29 @@ const MAP_HEIGHT = 340
 const FALLBACK_WIDTH = 560
 /** Room left around the tree, so the whole of it fits without scrollbars. */
 const FIT_SLACK = 4
-/** Half the height of the center's glow, which is the figure's reach. */
-const CENTER_FIGURE_RADIUS = 104
-
 /** 1 is the whole tree in view. Zooming in goes up from there. */
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 const ZOOM_STEP = 1.25
 
 const doNothing = () => {}
+
+/** Where a scrolling box is scrolled to, and how big its contents are. */
+type ScrollView = {
+  left: number
+  top: number
+  scrollWidth: number
+  scrollHeight: number
+}
+
+function readScrollView(box: HTMLElement): ScrollView {
+  return {
+    left: box.scrollLeft,
+    top: box.scrollTop,
+    scrollWidth: box.scrollWidth,
+    scrollHeight: box.scrollHeight,
+  }
+}
 
 function keepWithinLimits(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
@@ -57,9 +74,7 @@ export default function TreeReadOnlyMap({ tree }: TreeReadOnlyMapProps) {
   const { placedNodes, outerRadius } = useMemo(() => layoutTree(tree), [tree])
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const canvasSize = getCanvasSize(outerRadius)
-  const glowColor = (
-    glowColors.find((color) => color.id === tree.glowColorId) ?? glowColors[0]
-  ).hex
+  const glowColor = getGlowColor(tree.glowColorId).hex
   const centerNode = tree.nodesById[tree.centerNodeId]
 
   usePinchZoom({
@@ -81,12 +96,9 @@ export default function TreeReadOnlyMap({ tree }: TreeReadOnlyMapProps) {
   const scale = fitScale * zoom
 
   // Zooming keeps whatever is in the middle of the picture in the middle.
-  const lastViewRef = useRef<{
-    left: number
-    top: number
-    scrollWidth: number
-    scrollHeight: number
-  } | null>(null)
+  // The view is remembered as it scrolls, since by the time a zoom has been
+  // drawn the browser may already have moved it.
+  const lastViewRef = useRef<ScrollView | null>(null)
   useLayoutEffect(() => {
     const frame = frameRef.current
     if (!frame) return
@@ -98,24 +110,8 @@ export default function TreeReadOnlyMap({ tree }: TreeReadOnlyMapProps) {
       frame.scrollLeft = centerX * frame.scrollWidth - frame.clientWidth / 2
       frame.scrollTop = centerY * frame.scrollHeight - frame.clientHeight / 2
     }
-    lastViewRef.current = {
-      left: frame.scrollLeft,
-      top: frame.scrollTop,
-      scrollWidth: frame.scrollWidth,
-      scrollHeight: frame.scrollHeight,
-    }
+    lastViewRef.current = readScrollView(frame)
   }, [scale, frameRef])
-
-  function rememberView() {
-    const frame = frameRef.current
-    if (!frame) return
-    lastViewRef.current = {
-      left: frame.scrollLeft,
-      top: frame.scrollTop,
-      scrollWidth: frame.scrollWidth,
-      scrollHeight: frame.scrollHeight,
-    }
-  }
 
   // Dragging with the mouse moves the picture, like grabbing it.
   const dragRef = useRef<{
@@ -159,7 +155,12 @@ export default function TreeReadOnlyMap({ tree }: TreeReadOnlyMapProps) {
       <div
         ref={frameRef}
         aria-hidden="true"
-        onScroll={rememberView}
+        // Not a stop for the keyboard: it is only a picture. Some browsers make
+        // every scrolling box one unless it says otherwise.
+        tabIndex={-1}
+        onScroll={(event) => {
+          lastViewRef.current = readScrollView(event.currentTarget)
+        }}
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import Button from '@/components/Button'
 import type { Tree } from '@/models/tree'
+import { countThoughts } from '@/models/treeOperations'
+import { formatThoughtCount } from '@/utils/formatThoughtCount'
 import { cn } from '@/utils/cn'
 import TreeOutline from './TreeOutline'
 import TreeReadOnlyMap from './TreeReadOnlyMap'
@@ -24,8 +26,6 @@ export default function TreeDetail({ tree, onDelete }: TreeDetailProps) {
   const [isAsking, setIsAsking] = useState(false)
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
   const shouldRestoreFocusRef = useRef(false)
-  // Every node but the center is a thought.
-  const thoughtCount = Object.keys(tree.nodesById).length - 1
 
   // Cancelling removes the button that had the focus, so give it back to
   // the one that opened the question.
@@ -48,7 +48,7 @@ export default function TreeDetail({ tree, onDelete }: TreeDetailProps) {
             {tree.name}
           </h2>
           <p className="text-xs text-slate-400">
-            {thoughtCount === 1 ? '1 thought' : `${thoughtCount} thoughts`}
+            {formatThoughtCount(countThoughts(tree))}
           </p>
         </div>
 

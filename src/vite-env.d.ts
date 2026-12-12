@@ -6,7 +6,3 @@ interface ImportMetaEnv {
   /** The "anon" key of the Supabase project. Public. */
   readonly VITE_SUPABASE_ANON_KEY?: string
 }
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv
-}

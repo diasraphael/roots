@@ -36,3 +36,8 @@ export const glowColors: GlowColor[] = [
   { id: 'orange', label: 'Orange', hex: '#f4a261' },
   { id: 'pink', label: 'Pink', hex: '#f472a8' },
 ]
+
+/** The glow color with this id, or the default when it is not known. */
+export function getGlowColor(glowColorId: string): GlowColor {
+  return glowColors.find((color) => color.id === glowColorId) ?? glowColors[0]
+}
