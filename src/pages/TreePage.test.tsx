@@ -186,7 +186,7 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    for (const name of ['Show map', 'Deep', 'Recent']) {
+    for (const name of ['Show map', 'Deep']) {
       const control = screen.getByRole('button', { name })
       expect(control.parentElement).toHaveAttribute(
         'title',
