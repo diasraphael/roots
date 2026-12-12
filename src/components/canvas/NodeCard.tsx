@@ -8,7 +8,6 @@ import { cn } from '@/utils/cn'
 import { tint } from '@/utils/tint'
 import AddThoughtButton from './AddThoughtButton'
 import HoverPopover from './HoverPopover'
-import type { NodeTag } from '@/models/tree'
 
 type NodeCardProps = {
   placedNode: PlacedNode
@@ -75,7 +74,6 @@ export default function NodeCard({
       behavior: prefersLessMotion ? 'instant' : 'smooth',
     })
   }, [isSelected])
-  const tagsDescriptionId = `${node.id}-tags`
 
   return (
     <div
@@ -87,18 +85,13 @@ export default function NodeCard({
         className="flex"
         // The open thought is in the panel, which says more than the popover.
         isDisabled={isSelected}
-        content={
-          <CardHover kindLabel={kind.label} color={color} tags={node.tags} />
-        }
+        content={<CardHover kindLabel={kind.label} color={color} />}
       >
         <button
           type="button"
           onClick={onEdit}
           // The kind is in the tooltip, so the name read out is just the text.
           aria-label={node.title}
-          aria-describedby={
-            node.tags.length > 0 ? tagsDescriptionId : undefined
-          }
           className={cn(
             // An outline, since the card's own shadow is set from its color.
             isSelected && 'outline-2 outline-offset-4 outline-accent',
@@ -144,16 +137,8 @@ export default function NodeCard({
               )}
             </span>
           </span>
-          <TagChips tags={node.tags} color={color} />
         </button>
       </HoverPopover>
-
-      {node.tags.length > 0 && (
-        // The card is named by its text alone, so the tags are read as a note.
-        <span id={tagsDescriptionId} className="sr-only">
-          Tags: {node.tags.map(describeTag).join('; ')}
-        </span>
-      )}
 
       {hasChildren && (
         <button
@@ -187,58 +172,11 @@ export default function NodeCard({
   )
 }
 
-/** How many tags show on a card. The rest are counted, and show when editing. */
-const VISIBLE_TAG_COUNT = 3
-
-/** The tags of a thought as small chips under its text, in the order added. */
-function TagChips({ tags, color }: { tags: NodeTag[]; color: string }) {
-  if (tags.length === 0) return null
-
-  const hiddenCount = tags.length - VISIBLE_TAG_COUNT
-  const chipClasses =
-    'tint-text max-w-full truncate rounded-full border px-1.5 py-px text-[9px] leading-snug font-medium'
-
-  return (
-    <span className="flex flex-wrap gap-1">
-      {tags.slice(0, VISIBLE_TAG_COUNT).map((tag) => (
-        <span
-          key={tag.label}
-          className={chipClasses}
-          style={{
-            ...tint(color),
-            borderColor: `${color}66`,
-            backgroundColor: `${color}1a`,
-          }}
-        >
-          {tag.label}
-          {tag.note && <NoteMark />}
-        </span>
-      ))}
-      {hiddenCount > 0 && (
-        <span
-          className={chipClasses}
-          style={{ ...tint(color), borderColor: `${color}66` }}
-        >
-          +{hiddenCount}
-        </span>
-      )}
-    </span>
-  )
-}
-
 /**
- * What the popover of a card says: the kind of thought and how to edit it,
- * then every tag with its note, so nothing a card hides is lost.
+ * What the popover of a card says: the kind of thought and how to edit it.
+ * Tags are only in the edit panel.
  */
-function CardHover({
-  kindLabel,
-  color,
-  tags,
-}: {
-  kindLabel: string
-  color: string
-  tags: NodeTag[]
-}) {
+function CardHover({ kindLabel, color }: { kindLabel: string; color: string }) {
   return (
     <span className="flex flex-col gap-1.5">
       <span className="flex items-baseline justify-between gap-3">
@@ -250,37 +188,8 @@ function CardHover({
         </span>
         <span className="text-[10px] text-slate-400">Click to edit</span>
       </span>
-      {tags.length > 0 && (
-        <span className="flex flex-col gap-1 border-t border-ink/10 pt-1.5">
-          {tags.map((tag) => (
-            <span key={tag.label} className="flex flex-col">
-              <span className="font-semibold">{tag.label}</span>
-              {tag.note && (
-                <span className="whitespace-pre-wrap text-slate-300">
-                  {tag.note}
-                </span>
-              )}
-            </span>
-          ))}
-        </span>
-      )}
     </span>
   )
-}
-
-/** A small dot after a tag that has a note, so it can be told from the rest. */
-function NoteMark() {
-  return (
-    <span
-      className="ml-1 inline-block size-1 rounded-full bg-current align-middle"
-      aria-hidden
-    />
-  )
-}
-
-/** A tag in words, with its note if it has one. */
-function describeTag(tag: NodeTag): string {
-  return tag.note ? `${tag.label} (${tag.note})` : tag.label
 }
 
 /** The small capital letters naming the kind of a thought. */

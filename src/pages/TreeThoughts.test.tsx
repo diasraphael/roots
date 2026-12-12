@@ -329,7 +329,7 @@ describe('tags on thoughts', () => {
     return screen.getByRole('textbox', { name: 'Add a tag' })
   }
 
-  it('adds several tags, each with Enter, and shows them on the card', async () => {
+  it('adds several tags, each with Enter, and shows them in the panel', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
@@ -344,9 +344,10 @@ describe('tags on thoughts', () => {
 
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    const card = getThought('Career')
-    expect(card).toHaveTextContent('work')
-    expect(card).toHaveTextContent('money')
+    // The card does not show them. They are in the panel when it is reopened.
+    expect(getThought('Career')).not.toHaveTextContent('work')
+    await user.click(getThought('Career'))
+    expect(getTagNames()).toEqual(['work', 'money'])
   })
 
   it('adds a tag with a comma, and keeps one that was typed but not added', async () => {
@@ -358,9 +359,8 @@ describe('tags on thoughts', () => {
     await user.type(tagBox, 'work,future')
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    const card = getThought('Career')
-    expect(card).toHaveTextContent('work')
-    expect(card).toHaveTextContent('future')
+    await user.click(getThought('Career'))
+    expect(getTagNames()).toEqual(['work', 'future'])
   })
 
   it('does not add the same tag twice', async () => {
@@ -392,18 +392,6 @@ describe('tags on thoughts', () => {
     expect(getTagNames()).toEqual(['money'])
   })
 
-  it('counts the tags that do not fit on the card', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-    await addBranch(user, 'Career')
-
-    const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'a{Enter}b{Enter}c{Enter}d{Enter}e{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-
-    expect(getThought('Career')).toHaveTextContent('+2')
-  })
-
   it('adds a note to a tag, and keeps it when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)
@@ -417,44 +405,14 @@ describe('tags on thoughts', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(getThought('Career')).toHaveAccessibleDescription(
-      'Tags: work (My day job); money',
-    )
-    // Opening the editor again shows the note.
+    // Opening the panel again shows the note.
     await user.click(getThought('Career'))
     expect(
       screen.getByRole('textbox', { name: 'Note for the tag work' }),
     ).toHaveValue('My day job')
   })
 
-  it('shows the note in a popover while its tag is hovered', async () => {
-    const user = userEvent.setup()
-    await plantTree(user)
-    await addBranch(user, 'Career')
-    const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'work{Enter}')
-    await user.type(
-      screen.getByRole('textbox', { name: 'Note for the tag work' }),
-      'My day job',
-    )
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-
-    // The test browser has no popovers, so they are stood in for.
-    const showPopover = vi.fn()
-    HTMLElement.prototype.showPopover = showPopover
-    try {
-      await user.hover(getThought('Career'))
-      expect(showPopover).toHaveBeenCalled()
-      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
-        'My day job',
-      )
-    } finally {
-      // @ts-expect-error The test browser does not have it to begin with.
-      delete HTMLElement.prototype.showPopover
-    }
-  })
-
-  it('has one popover for a card, with no browser tooltip next to it', async () => {
+  it('keeps tags off the card, and off its hover popover too', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
@@ -467,18 +425,17 @@ describe('tags on thoughts', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
     const card = getThought('Career')
+    expect(card).not.toHaveTextContent('work')
+    expect(card).not.toHaveAccessibleDescription()
     expect(card).not.toHaveAttribute('title')
-    expect(card.querySelector('[title]')).toBeNull()
 
-    // The kind, how to edit, and the tag with its note are all in one popover.
-    const popover = card.parentElement!.querySelector('[role="tooltip"]')!
-    expect(popover).toHaveTextContent('Branch')
-    expect(popover).toHaveTextContent('Click to edit')
-    expect(popover).toHaveTextContent('work')
-    expect(popover).toHaveTextContent('My day job')
-    expect(
-      card.closest('div')!.querySelectorAll('[role="tooltip"]'),
-    ).toHaveLength(1)
+    // One popover, with the kind and how to edit, and nothing of the tags.
+    const popovers = card.parentElement!.querySelectorAll('[role="tooltip"]')
+    expect(popovers).toHaveLength(1)
+    expect(popovers[0]).toHaveTextContent('Branch')
+    expect(popovers[0]).toHaveTextContent('Click to edit')
+    expect(popovers[0]).not.toHaveTextContent('work')
+    expect(popovers[0]).not.toHaveTextContent('My day job')
   })
 
   it('removes a note by emptying it', async () => {
@@ -492,7 +449,10 @@ describe('tags on thoughts', () => {
     await user.clear(note)
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(getThought('Career')).toHaveAccessibleDescription('Tags: work')
+    await user.click(getThought('Career'))
+    expect(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+    ).toHaveValue('')
   })
 
   it('undoes adding a tag', async () => {
@@ -505,7 +465,8 @@ describe('tags on thoughts', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    expect(getThought('Career')).not.toHaveTextContent('work')
+    await user.click(getThought('Career'))
+    expect(screen.queryByRole('list', { name: 'Tags' })).toBeNull()
   })
 })
 
