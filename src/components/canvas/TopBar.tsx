@@ -5,9 +5,11 @@ import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
 import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
+import TreeNameField from './TreeNameField'
 
 type TopBarProps = {
   treeName: string
+  onRename: (name: string) => void
   saveStatus: SaveStatus
   /** Where the tree is being saved, so the words say the right place. */
   savesTo: SavesTo
@@ -31,6 +33,7 @@ const saveStatusText: Record<SaveStatus, Record<SavesTo, string>> = {
 
 export default function TopBar({
   treeName,
+  onRename,
   saveStatus,
   savesTo,
   canUndo,
@@ -49,7 +52,7 @@ export default function TopBar({
     >
       <Logo />
       <span className="h-5 w-px bg-white/10" aria-hidden="true" />
-      <h1 className="truncate text-xs font-semibold text-white">{treeName}</h1>
+      <TreeNameField name={treeName} onRename={onRename} />
 
       <ComingSoonHint
         label="Search thoughts"
