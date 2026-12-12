@@ -1,4 +1,5 @@
 import type { Tree, TreeNode } from './tree'
+import { estimateCardHeight } from './cardSize'
 import { getNode } from './treeOperations'
 
 /**
@@ -72,6 +73,8 @@ const FIRST_RING_RADIUS = 175
 const RING_GAP = 105
 /** Nodes on the same ring are pushed apart until they are this far apart. */
 const MIN_DISTANCE_BETWEEN_NODES = 100
+/** Room left between a tall card and the next one. */
+const CARD_AIR = 24
 
 const FULL_CIRCLE = Math.PI * 2
 /**
@@ -235,9 +238,15 @@ function chooseRadii(
   angles: Record<string, number>,
 ): number[] {
   const anglesByDepth: number[][] = []
+  // The tallest card on each ring, which sets how far apart its cards must be.
+  const tallestByDepth: number[] = []
   for (const { node, depth } of visibleNodes) {
     if (!anglesByDepth[depth]) anglesByDepth[depth] = []
     anglesByDepth[depth].push(angles[node.id])
+    tallestByDepth[depth] = Math.max(
+      tallestByDepth[depth] ?? 0,
+      estimateCardHeight(node),
+    )
   }
 
   const radii = [0]
@@ -247,8 +256,12 @@ function chooseRadii(
 
     // On a circle, an arc of `angle` radians is `radius * angle` long, so
     // this radius is the smallest that keeps neighbours far enough apart.
+    const minDistance = Math.max(
+      MIN_DISTANCE_BETWEEN_NODES,
+      tallestByDepth[depth] + CARD_AIR,
+    )
     const radiusToAvoidCrowding =
-      MIN_DISTANCE_BETWEEN_NODES / getSmallestGap(anglesByDepth[depth])
+      minDistance / getSmallestGap(anglesByDepth[depth])
 
     radii.push(Math.max(smallestRadius, radiusToAvoidCrowding))
   }

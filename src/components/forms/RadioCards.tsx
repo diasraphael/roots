@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { cn } from '@/utils/cn'
 import { fieldLabelClasses } from './styles'
 
-export type RadioCardOption = {
+type RadioCardOption = {
   id: string
   title: string
   description: string

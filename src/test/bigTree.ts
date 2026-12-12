@@ -20,6 +20,7 @@ export function makeBigTree(thoughtCount: number, id = 'big'): Tree {
       parentId: centerId,
       kind: 'idea',
       title: nodeId,
+      description: '',
       isCollapsed: false,
       childIds: [],
       tags: [],

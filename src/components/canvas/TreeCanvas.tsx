@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import { getGlowColor } from '@/data/newTree'
-import type { ChildNodeKind, Tree } from '@/models/tree'
+import type { Tree } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
 import { getDescendantIds } from '@/models/treeOperations'
 import AddThoughtButton from './AddThoughtButton'
@@ -9,7 +9,6 @@ import CenterFigure from './CenterFigure'
 import FirstBranchPill from './FirstBranchPill'
 import DimmedNode from './DimmedNode'
 import GhostBranches from './GhostBranches'
-import NodeEditor from './NodeEditor'
 import NodeCard from './NodeCard'
 
 type TreeCanvasProps = {
@@ -23,18 +22,11 @@ type TreeCanvasProps = {
   zoom: number
   /** The scrolling area, so the zoom can measure how much room there is. */
   scrollAreaRef: RefObject<HTMLDivElement | null>
-  /** The thought being edited, if any. */
+  /** The thought open in the edit panel, if any. */
   editingNodeId: string | null
   onStartEditing: (nodeId: string) => void
-  onStopEditing: () => void
   onAddThought: (parentId: string) => void
-  onRenameNode: (nodeId: string, title: string) => void
-  onChangeKind: (nodeId: string, kind: ChildNodeKind) => void
-  onAddTag: (nodeId: string, tag: string) => void
-  onRemoveTag: (nodeId: string, tag: string) => void
-  onChangeTagNote: (nodeId: string, tag: string, note: string) => void
   onToggleCollapsed: (nodeId: string) => void
-  onDeleteNode: (nodeId: string) => void
   /** Called to look at another branch, when dimmed branches can be chosen. */
   onChooseBranch: (nodeId: string) => void
 }
@@ -52,15 +44,8 @@ export default function TreeCanvas({
   scrollAreaRef,
   editingNodeId,
   onStartEditing,
-  onStopEditing,
   onAddThought,
-  onRenameNode,
-  onChangeKind,
-  onAddTag,
-  onRemoveTag,
-  onChangeTagNote,
   onToggleCollapsed,
-  onDeleteNode,
   onChooseBranch,
 }: TreeCanvasProps) {
   const glowColor = getGlowColor(tree.glowColorId).hex
@@ -136,30 +121,11 @@ export default function TreeCanvas({
                       placedNode={placedNode}
                       onChoose={() => onChooseBranch(placedNode.node.id)}
                     />
-                  ) : placedNode.node.id === editingNodeId ? (
-                    <NodeEditor
-                      key={placedNode.node.id}
-                      placedNode={placedNode}
-                      onRename={(title) =>
-                        onRenameNode(placedNode.node.id, title)
-                      }
-                      onChangeKind={(kind) =>
-                        onChangeKind(placedNode.node.id, kind)
-                      }
-                      onAddTag={(tag) => onAddTag(placedNode.node.id, tag)}
-                      onRemoveTag={(tag) =>
-                        onRemoveTag(placedNode.node.id, tag)
-                      }
-                      onChangeTagNote={(tag, note) =>
-                        onChangeTagNote(placedNode.node.id, tag, note)
-                      }
-                      onDelete={() => onDeleteNode(placedNode.node.id)}
-                      onClose={onStopEditing}
-                    />
                   ) : (
                     <NodeCard
                       key={placedNode.node.id}
                       placedNode={placedNode}
+                      isSelected={placedNode.node.id === editingNodeId}
                       hiddenCount={
                         placedNode.node.isCollapsed
                           ? getDescendantIds(tree, placedNode.node.id).length

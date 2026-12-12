@@ -2,6 +2,7 @@ import type { ChildNodeKind, Tree } from '@/models/tree'
 import {
   addChildNode,
   addNodeTag,
+  changeNodeDescription,
   changeNodeTagNote,
   changeNodeKind,
   copyCollapsedStates,
@@ -59,6 +60,12 @@ export type TreesAction =
       treeId: string
       nodeId: string
       kind: ChildNodeKind
+    }
+  | {
+      type: 'nodeDescriptionChanged'
+      treeId: string
+      nodeId: string
+      description: string
     }
   | { type: 'nodeTagAdded'; treeId: string; nodeId: string; tag: string }
   | { type: 'nodeTagRemoved'; treeId: string; nodeId: string; tag: string }
@@ -154,6 +161,11 @@ export function treesReducer(
     case 'nodeKindChanged':
       return recordTreeChange(state, action.treeId, (tree) =>
         changeNodeKind(tree, action.nodeId, action.kind),
+      )
+
+    case 'nodeDescriptionChanged':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        changeNodeDescription(tree, action.nodeId, action.description),
       )
 
     case 'nodeTagAdded':

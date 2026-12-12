@@ -1,7 +1,7 @@
 import type { Point } from '@/data/topics'
 
 /** Which edge of the label pill the branch connects to. */
-export type PillSide = 'top' | 'bottom' | 'left' | 'right'
+type PillSide = 'top' | 'bottom' | 'left' | 'right'
 
 export type Placement = {
   /** Center of the label pill in layout coordinates. */

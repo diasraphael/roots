@@ -1,11 +1,4 @@
-import {
-  Crosshair,
-  GitBranch,
-  Map,
-  Maximize,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react'
+import { GitBranch, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 import Button from '@/components/Button'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
@@ -74,17 +67,6 @@ export default function BottomToolbar({
       >
         Add branch
       </Button>
-
-      <CanvasIconButton
-        label="Center the tree"
-        icon={<Crosshair className={iconClasses} aria-hidden />}
-        isComingSoon
-      />
-      <CanvasIconButton
-        label="Show map"
-        icon={<Map className={iconClasses} aria-hidden />}
-        isComingSoon
-      />
     </div>
   )
 }

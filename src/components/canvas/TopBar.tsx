@@ -1,10 +1,9 @@
-import { Download, Redo2, Search, Share2, Undo2 } from 'lucide-react'
+import { Download, Redo2, Share2, Undo2 } from 'lucide-react'
 import Logo from '@/components/Logo'
 import ThemeToggle from '@/components/ThemeToggle'
 import type { SaveStatus, SavesTo } from '@/store/TreesContext'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
-import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
 import TreeNameField from '@/components/TreeNameField'
 
@@ -55,36 +54,17 @@ export default function TopBar({
       <span className="h-5 w-px bg-ink/10" aria-hidden="true" />
       <TreeNameField name={treeName} onRename={onRename} />
 
-      <ComingSoonHint
-        label="Search thoughts"
-        className="mx-auto hidden w-full max-w-sm md:flex"
-      >
-        <div
-          role="search"
-          className="flex w-full items-center gap-2 rounded-xl border border-ink/10 bg-ink/5 px-3 py-1.5"
-        >
-          <Search className="size-3.5 text-slate-400" aria-hidden />
-          <input
-            type="search"
-            disabled
-            aria-label="Search thoughts"
-            placeholder="Search thoughts"
-            className="pointer-events-none min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-slate-500"
-          />
-        </div>
-      </ComingSoonHint>
-
       <p
         role="status"
         className={cn(
-          'ml-auto hidden text-[11px] lg:block md:ml-0',
+          'ml-auto hidden text-[11px] lg:block',
           saveStatus === 'failed' ? 'text-red-300' : 'text-slate-400',
         )}
       >
         {saveStatusText[saveStatus][savesTo]}
       </p>
 
-      <div className="ml-auto flex items-center gap-1 md:ml-0">
+      <div className="ml-auto flex items-center gap-1 lg:ml-0">
         <CanvasIconButton
           label="Undo"
           icon={<Undo2 className="size-4" aria-hidden />}
