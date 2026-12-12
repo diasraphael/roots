@@ -2,13 +2,17 @@ import { useMemo, type ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { localTreeStorage } from '@/storage/localTreeStorage'
 import { createCloudTreeStorage } from '@/storage/cloudTreeStorage'
+import { createLazyTreeTable } from '@/storage/lazyTreeTable'
 import { createSupabaseTreeTable } from '@/storage/supabaseTreeTable'
 import type { TreeTable } from '@/storage/treeTable'
-import { supabaseClient } from '@/supabase/client'
+import { loadSupabaseClient } from '@/supabase/client'
+import { isSupabaseConfigured } from '@/supabase/config'
 import TreesProvider from './TreesProvider'
 
-const supabaseTreeTable = supabaseClient
-  ? createSupabaseTreeTable(supabaseClient)
+const supabaseTreeTable = isSupabaseConfigured
+  ? createLazyTreeTable(async () =>
+      createSupabaseTreeTable(await loadSupabaseClient()),
+    )
   : null
 
 type UserTreesProviderProps = {

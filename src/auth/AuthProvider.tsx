@@ -1,14 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { supabaseClient } from '@/supabase/client'
+import { loadSupabaseClient } from '@/supabase/client'
+import { isSupabaseConfigured, mightBeSignedIn } from '@/supabase/config'
 import { AuthContext, type AuthStatus } from './AuthContext'
 import {
   createSupabaseAuthBackend,
   type AuthBackend,
   type AuthUser,
 } from './authBackend'
+import { createLazyAuthBackend } from './lazyAuthBackend'
 
-const supabaseAuthBackend = supabaseClient
-  ? createSupabaseAuthBackend(supabaseClient)
+const supabaseAuthBackend = isSupabaseConfigured
+  ? createLazyAuthBackend({
+      load: async () => createSupabaseAuthBackend(await loadSupabaseClient()),
+      mightBeSignedIn,
+    })
   : null
 
 type AuthProviderProps = {

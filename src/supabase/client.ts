@@ -1,19 +1,31 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { AUTH_STORAGE_KEY, supabaseAnonKey, supabaseUrl } from './config'
+
+let clientPromise: Promise<SupabaseClient> | null = null
 
 /**
  * The connection to Supabase, which holds accounts and saved trees online.
- * It is null when the site was built without the Supabase address and key,
- * and then the app works the way it did before: trees stay in this browser.
+ * The code for it is big, so it is only fetched the first time it is needed,
+ * and the same connection is shared after that.
  *
- * Both values are made to be public. What keeps trees private is the
+ * The address and key are made to be public. What keeps trees private is the
  * row-level security in `supabase/schema.sql`, not hiding the key.
  */
-function createSupabaseClient(): SupabaseClient | null {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-  if (!url || !anonKey) return null
+export function loadSupabaseClient(): Promise<SupabaseClient> {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return Promise.reject(new Error('Supabase is not set up.'))
+  }
 
-  return createClient(url, anonKey)
+  const url = supabaseUrl
+  const anonKey = supabaseAnonKey
+  clientPromise ??= import('@supabase/supabase-js')
+    .then(({ createClient }) =>
+      createClient(url, anonKey, { auth: { storageKey: AUTH_STORAGE_KEY } }),
+    )
+    .catch((error: unknown) => {
+      // Failing to fetch it, such as when offline, should not be remembered.
+      clientPromise = null
+      throw error
+    })
+  return clientPromise
 }
-
-export const supabaseClient = createSupabaseClient()
