@@ -4,6 +4,7 @@ import { getChildKindDetails } from '@/data/nodeKinds'
 import type { ChildNodeKind } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
 import { cn } from '@/utils/cn'
+import { tint } from '@/utils/tint'
 import AddThoughtButton from './AddThoughtButton'
 
 type NodeCardProps = {
@@ -49,13 +50,13 @@ export default function NodeCard({
         aria-label={node.title}
         title={`${kind.label}: click to edit`}
         className={cn(
-          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-white backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
+          'flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-ink backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
           isBranch ? 'w-max max-w-52' : 'w-40',
         )}
         style={{
           borderColor: `${color}b3`,
           backgroundImage: `linear-gradient(135deg, ${color}2e, ${color}0f)`,
-          backgroundColor: '#0b1129',
+          backgroundColor: 'var(--color-surface)',
           boxShadow: `0 0 22px ${color}38`,
         }}
       >
@@ -63,7 +64,11 @@ export default function NodeCard({
           className="grid size-8 shrink-0 place-items-center rounded-full border"
           style={{ borderColor: `${color}99`, backgroundColor: `${color}22` }}
         >
-          <KindIcon className="size-4" style={{ color }} aria-hidden />
+          <KindIcon
+            className="tint-text size-4"
+            style={tint(color)}
+            aria-hidden
+          />
         </span>
         <span className="min-w-0">
           {isBranch ? (
@@ -94,7 +99,7 @@ export default function NodeCard({
               ? `Show the ${hiddenCount} hidden under ${node.title}`
               : `Hide everything under ${node.title}`
           }
-          className="absolute top-full left-1/2 flex h-5 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border border-white/20 bg-night-900 px-2 text-[10px] font-semibold text-slate-200 hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+          className="absolute top-full left-1/2 flex h-5 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border border-ink/20 bg-surface px-2 text-[10px] font-semibold text-slate-200 hover:border-ink/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {node.isCollapsed ? hiddenCount : node.childIds.length}
           {node.isCollapsed ? (
@@ -120,8 +125,8 @@ export default function NodeCard({
 function KindLabel({ color, children }: { color: string; children: string }) {
   return (
     <span
-      className="block text-[8px] leading-tight font-bold tracking-[0.18em] uppercase"
-      style={{ color }}
+      className="tint-text block text-[8px] leading-tight font-bold tracking-[0.18em] uppercase"
+      style={tint(color)}
     >
       {children}
     </span>

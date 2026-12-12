@@ -166,7 +166,7 @@ export default function TreeReadOnlyMap({ tree }: TreeReadOnlyMapProps) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         className={cn(
-          'flex overflow-auto overscroll-contain rounded-2xl border border-white/10 bg-night-900/60 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin]',
+          'flex overflow-auto overscroll-contain rounded-2xl border border-ink/10 bg-surface/60 [scrollbar-color:color-mix(in_oklab,var(--color-ink)_25%,transparent)_transparent] [scrollbar-width:thin]',
           zoom > MIN_ZOOM && 'cursor-grab active:cursor-grabbing',
         )}
         style={{ height: MAP_HEIGHT }}

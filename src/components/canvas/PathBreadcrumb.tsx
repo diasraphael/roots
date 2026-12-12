@@ -27,7 +27,7 @@ export default function PathBreadcrumb({ path }: PathBreadcrumbProps) {
               aria-current={isLast ? 'location' : undefined}
               className={cn(
                 'flex min-w-0 items-center gap-1.5',
-                isLast ? 'font-semibold text-gold-300' : 'shrink-[3]',
+                isLast ? 'font-semibold text-accent' : 'shrink-[3]',
               )}
             >
               <span className="truncate">{node.title}</span>

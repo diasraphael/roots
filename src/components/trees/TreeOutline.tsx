@@ -66,7 +66,7 @@ export default function TreeOutline({ tree }: TreeOutlineProps) {
         <ul
           tabIndex={0}
           aria-label="Thoughts in this tree"
-          className="mt-2 max-h-52 space-y-1 overflow-auto rounded-xl border border-white/10 bg-white/5 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+          className="mt-2 max-h-52 space-y-1 overflow-auto rounded-xl border border-ink/10 bg-ink/5 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {thoughts.map(({ id, title, kindLabel, depth }) => (
             <li

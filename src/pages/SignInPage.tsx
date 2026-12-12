@@ -38,7 +38,7 @@ export default function SignInPage() {
 
       {status === 'unavailable' ? (
         <>
-          <h1 className="mt-3 font-serif text-3xl font-semibold text-white">
+          <h1 className="mt-3 font-serif text-3xl font-semibold text-ink">
             Sign-in is not available yet
           </h1>
           <p className="mt-2 text-sm text-slate-300/80">
@@ -50,11 +50,11 @@ export default function SignInPage() {
         </>
       ) : status === 'signedIn' && user ? (
         <>
-          <h1 className="mt-3 font-serif text-3xl font-semibold text-white">
+          <h1 className="mt-3 font-serif text-3xl font-semibold text-ink">
             You are signed in
           </h1>
           <p className="mt-2 text-sm text-slate-300/80">
-            Signed in as <strong className="text-white">{user.email}</strong>.
+            Signed in as <strong className="text-ink">{user.email}</strong>.
             Your trees are saved to your account, so you can open them from any
             browser.
           </p>
@@ -67,12 +67,12 @@ export default function SignInPage() {
         </>
       ) : sentTo ? (
         <>
-          <h1 className="mt-3 font-serif text-3xl font-semibold text-white">
+          <h1 className="mt-3 font-serif text-3xl font-semibold text-ink">
             Check your email
           </h1>
           <p role="status" className="mt-2 text-sm text-slate-300/80">
             We sent a sign-in link to{' '}
-            <strong className="text-white">{sentTo}</strong>. Open it in the
+            <strong className="text-ink">{sentTo}</strong>. Open it in the
             browser you want to sign in on. You can close this page.
           </p>
           <Button
@@ -85,7 +85,7 @@ export default function SignInPage() {
         </>
       ) : (
         <>
-          <h1 className="mt-3 font-serif text-3xl font-semibold text-white">
+          <h1 className="mt-3 font-serif text-3xl font-semibold text-ink">
             Sign in
           </h1>
           <p className="mt-2 text-sm text-slate-300/80">
@@ -109,7 +109,7 @@ export default function SignInPage() {
           </form>
           <p className="mt-6 text-xs text-slate-400">
             Without an account, trees stay in this browser.{' '}
-            <Link to="/trees" className="underline hover:text-white">
+            <Link to="/trees" className="underline hover:text-ink">
               Go to my trees
             </Link>
           </p>

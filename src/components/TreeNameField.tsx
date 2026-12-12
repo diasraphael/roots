@@ -16,19 +16,19 @@ type TreeNameFieldProps = {
 
 const variantClasses = {
   bar: {
-    heading: 'min-w-0 text-xs font-semibold text-white',
+    heading: 'min-w-0 text-xs font-semibold text-ink',
     text: '',
     input: 'w-56 text-xs font-semibold',
   },
   title: {
-    heading: '-ml-2 mb-1 min-w-0 font-serif text-2xl font-semibold text-white',
+    heading: '-ml-2 mb-1 min-w-0 font-serif text-2xl font-semibold text-ink',
     text: 'truncate',
     input: 'w-full max-w-md text-lg font-semibold',
   },
 }
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 /**
  * The name of the tree, which is the heading of the screen. Choosing it turns
@@ -99,7 +99,7 @@ export default function TreeNameField({
               if (event.key === 'Escape') finish(false, true)
             }}
             className={cn(
-              'max-w-full min-w-0 rounded-lg border border-gold-300/60 bg-white/5 px-2 py-1 text-white',
+              'max-w-full min-w-0 rounded-lg border border-gold-300/60 bg-ink/5 px-2 py-1 text-ink',
               classes.input,
               focusRing,
             )}
@@ -114,7 +114,7 @@ export default function TreeNameField({
           // The list beside it has a button with the same name, so tell them apart.
           aria-label={variant === 'title' ? `Rename ${name}` : undefined}
           className={cn(
-            'group flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left hover:bg-white/10',
+            'group flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left hover:bg-ink/10',
             focusRing,
           )}
         >

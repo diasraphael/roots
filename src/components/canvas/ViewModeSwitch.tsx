@@ -61,10 +61,10 @@ export default function ViewModeSwitch({
             aria-pressed={isCurrent}
             onClick={() => onChange(mode)}
             className={cn(
-              'rounded-lg px-3 py-1 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
+              'rounded-lg px-3 py-1 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
               isCurrent
-                ? 'bg-gold-300 text-night-950'
-                : 'text-slate-300 hover:bg-white/10 hover:text-white',
+                ? 'bg-gold-300 text-on-gold'
+                : 'text-slate-300 hover:bg-ink/10 hover:text-ink',
             )}
           >
             {label}

@@ -135,7 +135,7 @@ export default function NewTreeForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="pr-10">
-        <h1 className="font-serif text-2xl font-semibold text-white">
+        <h1 className="font-serif text-2xl font-semibold text-ink">
           Plant a new tree
         </h1>
         <p className="mt-1.5 text-sm text-slate-300/80 sm:text-[11px]">

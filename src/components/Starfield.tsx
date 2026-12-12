@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useColorScheme } from '@/theme/colorScheme'
 
 type Star = {
   x: number
@@ -60,6 +61,11 @@ const shootingStars: ShootingStar[] = [
 ]
 
 export default function Starfield() {
+  const { colorScheme } = useColorScheme()
+
+  // The sky is only there at night.
+  if (colorScheme === 'light') return null
+
   return (
     <div
       className="pointer-events-none absolute inset-0 -z-10"
@@ -68,7 +74,7 @@ export default function Starfield() {
       {stars.map((star, i) => (
         <span
           key={i}
-          className={`absolute rounded-full bg-white ${star.twinkles ? 'star-twinkle' : ''}`}
+          className={`absolute rounded-full bg-star ${star.twinkles ? 'star-twinkle' : ''}`}
           style={
             {
               left: `${star.x}%`,

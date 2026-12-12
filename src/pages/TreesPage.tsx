@@ -60,7 +60,7 @@ export default function TreesPage() {
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mt-3 font-serif text-3xl font-semibold text-white focus:outline-none"
+        className="mt-3 font-serif text-3xl font-semibold text-ink focus:outline-none"
       >
         Your trees
       </h1>
@@ -73,7 +73,7 @@ export default function TreesPage() {
           <>
             Trees are saved in this browser, so they are still here after a
             reload.{' '}
-            <Link to="/sign-in" className="underline hover:text-white">
+            <Link to="/sign-in" className="underline hover:text-ink">
               Sign in
             </Link>{' '}
             to keep them in your account and open them from any browser.
@@ -82,7 +82,7 @@ export default function TreesPage() {
       </p>
 
       {treesInBrowserCount > 0 && (
-        <div className="mt-4 max-w-xl rounded-xl border border-white/10 bg-white/5 p-4">
+        <div className="mt-4 max-w-xl rounded-xl border border-ink/10 bg-ink/5 p-4">
           <p className="text-sm text-slate-200">
             {treesInBrowserCount === 1
               ? '1 tree is saved only in this browser.'

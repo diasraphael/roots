@@ -13,7 +13,7 @@ type FileFieldProps = {
 }
 
 const inputClasses =
-  'mt-1.5 block w-full rounded-xl border border-white/10 bg-white/5 text-xs text-slate-300 file:mr-3 file:cursor-pointer file:border-0 file:bg-white/10 file:px-3.5 file:py-2.5 file:text-xs file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'mt-1.5 block w-full rounded-xl border border-ink/10 bg-ink/5 text-xs text-slate-300 file:mr-3 file:cursor-pointer file:border-0 file:bg-ink/10 file:px-3.5 file:py-2.5 file:text-xs file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 export default function FileField({
   label,

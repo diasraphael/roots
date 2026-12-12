@@ -42,7 +42,7 @@ export default function TemplateDetail({
     <article aria-label={`${template.name}, preview`} className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate font-serif text-2xl font-semibold text-white">
+          <h2 className="truncate font-serif text-2xl font-semibold text-ink">
             {template.name}
           </h2>
           <p className="truncate text-xs text-slate-400">

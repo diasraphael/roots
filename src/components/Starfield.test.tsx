@@ -1,8 +1,28 @@
 import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Starfield from '@/components/Starfield'
 
+function setSystemScheme(scheme: 'light' | 'dark') {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('dark') ? scheme === 'dark' : scheme === 'light',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+}
+
 describe('Starfield', () => {
+  beforeEach(() => setSystemScheme('dark'))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is not drawn in the light theme', () => {
+    setSystemScheme('light')
+    const { container } = render(<Starfield />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('is hidden from assistive technology and ignores pointer events', () => {
     const { container } = render(<Starfield />)
     const root = container.firstElementChild

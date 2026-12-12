@@ -17,14 +17,13 @@ export default function Figure({ center, auraId, softGlowId }: FigureProps) {
       <circle
         r={62}
         fill="none"
-        stroke="#f2c96d"
-        strokeOpacity={0.25}
+        className="stroke-figure-edge"
+        strokeOpacity={0.3}
         strokeDasharray="1 4"
         strokeLinecap="round"
       />
       <g
-        fill="#f7dc9b"
-        stroke="#f2c96d"
+        className="fill-figure stroke-figure-edge"
         strokeLinecap="round"
         filter={url(softGlowId)}
       >

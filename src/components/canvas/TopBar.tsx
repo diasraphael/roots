@@ -1,5 +1,6 @@
 import { Download, Redo2, Search, Share2, Undo2 } from 'lucide-react'
 import Logo from '@/components/Logo'
+import ThemeToggle from '@/components/ThemeToggle'
 import type { SaveStatus, SavesTo } from '@/store/TreesContext'
 import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
@@ -51,7 +52,7 @@ export default function TopBar({
       )}
     >
       <Logo />
-      <span className="h-5 w-px bg-white/10" aria-hidden="true" />
+      <span className="h-5 w-px bg-ink/10" aria-hidden="true" />
       <TreeNameField name={treeName} onRename={onRename} />
 
       <ComingSoonHint
@@ -60,7 +61,7 @@ export default function TopBar({
       >
         <div
           role="search"
-          className="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5"
+          className="flex w-full items-center gap-2 rounded-xl border border-ink/10 bg-ink/5 px-3 py-1.5"
         >
           <Search className="size-3.5 text-slate-400" aria-hidden />
           <input
@@ -68,7 +69,7 @@ export default function TopBar({
             disabled
             aria-label="Search thoughts"
             placeholder="Search thoughts"
-            className="pointer-events-none min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-500"
+            className="pointer-events-none min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-slate-500"
           />
         </div>
       </ComingSoonHint>
@@ -108,6 +109,7 @@ export default function TopBar({
           icon={<Download className="size-4" aria-hidden />}
           onClick={onDownload}
         />
+        <ThemeToggle />
       </div>
     </header>
   )

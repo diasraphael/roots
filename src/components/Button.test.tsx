@@ -26,6 +26,6 @@ describe('Button', () => {
 
   it('applies the chosen variant', () => {
     render(<Button variant="secondary">Secondary</Button>)
-    expect(screen.getByRole('button')).toHaveClass('bg-white/5')
+    expect(screen.getByRole('button')).toHaveClass('bg-ink/5')
   })
 })

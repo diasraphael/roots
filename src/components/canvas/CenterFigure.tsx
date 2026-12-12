@@ -66,7 +66,7 @@ export default function CenterFigure({
       </div>
       <div className="relative -mt-6">
         <p
-          className="rounded-md bg-night-950/90 px-2 font-serif text-xl font-semibold tracking-[0.3em] text-gold-200 uppercase"
+          className="rounded-md bg-canvas/90 px-2 font-serif text-xl font-semibold tracking-[0.3em] text-accent-strong uppercase"
           style={{ filter: `drop-shadow(0 0 8px ${glowColor}88)` }}
         >
           {label}

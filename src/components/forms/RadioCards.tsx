@@ -18,7 +18,7 @@ type RadioCardsProps = {
 }
 
 const cardClasses =
-  'block h-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 transition-colors hover:border-white/20 peer-checked:border-gold-300/60 peer-checked:bg-gold-300/10 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-disabled:hover:border-white/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold-300'
+  'block h-full rounded-xl border border-ink/10 bg-ink/[0.03] px-3.5 py-2.5 transition-colors hover:border-ink/20 peer-checked:border-gold-300/60 peer-checked:bg-gold-300/10 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-disabled:hover:border-ink/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent'
 
 /**
  * A group of selectable cards where exactly one can be chosen.
@@ -56,7 +56,7 @@ export default function RadioCards({
               className="peer sr-only"
             />
             <span className={cardClasses}>
-              <span className="block text-sm font-semibold text-white sm:text-[11px]">
+              <span className="block text-sm font-semibold text-ink sm:text-[11px]">
                 {option.title}
               </span>
               <span className="mt-1 block text-xs text-slate-400 sm:text-[10px]">

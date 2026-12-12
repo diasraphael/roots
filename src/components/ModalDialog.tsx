@@ -31,7 +31,7 @@ export default function ModalDialog({
       ref={setDialog}
       aria-labelledby={labelledBy}
       onClose={onClose}
-      className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-3xl border border-white/10 bg-night-900 p-6 text-white shadow-2xl shadow-black/40 backdrop:bg-night-950/70 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-3xl border border-ink/10 bg-surface p-6 text-ink shadow-2xl shadow-shade/40 backdrop:bg-scrim/70 backdrop:backdrop-blur-sm"
     >
       {children(() => dialog?.close())}
     </dialog>
