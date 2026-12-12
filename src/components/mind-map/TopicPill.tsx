@@ -35,7 +35,7 @@ export default function TopicPill({
         y={y}
         textAnchor="middle"
         dominantBaseline="central"
-        fill="white"
+        className="fill-ink"
         fontSize={fontSize}
         fontWeight={700}
         letterSpacing={letterSpacing}

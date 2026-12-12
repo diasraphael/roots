@@ -17,7 +17,7 @@ export default function GhostBranches() {
       {ghostBoxPositions.map((position) => (
         <div
           key={`${position.left}-${position.top}`}
-          className="absolute h-9 w-28 rounded-xl border border-dashed border-white/10 bg-white/[0.02] sm:w-32"
+          className="absolute h-9 w-28 rounded-xl border border-dashed border-ink/10 bg-ink/[0.02] sm:w-32"
           style={position}
         />
       ))}

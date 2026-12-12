@@ -76,7 +76,7 @@ export default function TreeCanvas({
 
       <div
         ref={scrollAreaRef}
-        className="absolute inset-0 flex overflow-auto scroll-px-28 scroll-pt-24 scroll-pb-24 px-4 pt-20 pb-20 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin]"
+        className="absolute inset-0 flex overflow-auto scroll-px-28 scroll-pt-24 scroll-pb-24 px-4 pt-20 pb-20 [scrollbar-color:color-mix(in_oklab,var(--color-ink)_25%,transparent)_transparent] [scrollbar-width:thin]"
       >
         {/* `m-auto` centers a canvas that fits, and lets a big one scroll. */}
         <div

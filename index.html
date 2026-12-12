@@ -8,7 +8,27 @@
       name="description"
       content="Roots turns your questions, ideas and goals into a living tree."
     />
-    <meta name="theme-color" content="#070b1e" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Applies a saved choice of light or dark before the page is drawn, so
+      // it does not flash the other one. Everything else is in src/theme.
+      try {
+        var saved = localStorage.getItem('color-scheme')
+        if (saved === 'light' || saved === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = saved
+        }
+      } catch (error) {}
+    </script>
+    <meta
+      name="theme-color"
+      content="#fbfaf6"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#070b1e"
+      media="(prefers-color-scheme: dark)"
+    />
     <title>roots</title>
   </head>
   <body>

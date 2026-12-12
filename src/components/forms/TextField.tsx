@@ -11,8 +11,8 @@ type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
 }
 
 const inputBaseClasses =
-  'mt-1.5 w-full rounded-xl border bg-white/5 px-3.5 py-2.5 text-sm font-medium text-white placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 sm:py-2 sm:text-[12px]'
-const inputNormalBorderClasses = 'border-white/10 focus:border-gold-300/60'
+  'mt-1.5 w-full rounded-xl border bg-ink/5 px-3.5 py-2.5 text-sm font-medium text-ink placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:py-2 sm:text-[12px]'
+const inputNormalBorderClasses = 'border-ink/10 focus:border-gold-300/60'
 const inputErrorBorderClasses = 'border-rose-400/70'
 
 export default function TextField({

@@ -68,7 +68,7 @@ export default function Starfield() {
       {stars.map((star, i) => (
         <span
           key={i}
-          className={`absolute rounded-full bg-white ${star.twinkles ? 'star-twinkle' : ''}`}
+          className={`absolute rounded-full bg-star ${star.twinkles ? 'star-twinkle' : ''}`}
           style={
             {
               left: `${star.x}%`,

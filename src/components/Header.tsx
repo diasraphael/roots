@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import Button from '@/components/Button'
 import Logo from '@/components/Logo'
+import ThemeToggle from '@/components/ThemeToggle'
 import { useAuth } from '@/auth/AuthContext'
 
 export default function Header() {
@@ -12,16 +13,17 @@ export default function Header() {
       <nav className="flex items-center gap-5" aria-label="Main">
         <Link
           to="/trees"
-          className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-white"
+          className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-ink"
         >
           My trees
         </Link>
         <Link
           to="/templates"
-          className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-white"
+          className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-ink"
         >
           Templates
         </Link>
+        <ThemeToggle />
         <Button to="/sign-in" variant="secondary" className="px-5">
           {status === 'signedIn' ? 'Account' : 'Sign in'}
         </Button>

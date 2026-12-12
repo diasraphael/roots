@@ -12,7 +12,7 @@ type RailItemProps = {
 }
 
 const itemClasses =
-  'pressable flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'pressable flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 function RailItem({ label, icon, to }: RailItemProps) {
   return (
@@ -20,7 +20,7 @@ function RailItem({ label, icon, to }: RailItemProps) {
       to={to}
       className={cn(
         itemClasses,
-        'text-slate-300 hover:bg-white/5 hover:text-white',
+        'text-slate-300 hover:bg-ink/5 hover:text-ink',
       )}
     >
       {icon}
@@ -37,7 +37,7 @@ function CurrentPageItem({
   return (
     <div
       aria-current="page"
-      className={cn(itemClasses, 'bg-white/10 text-gold-300')}
+      className={cn(itemClasses, 'bg-ink/10 text-accent')}
     >
       {icon}
       {label}

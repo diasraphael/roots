@@ -10,9 +10,9 @@ export default function FirstBranchPill({ onAddBranch }: FirstBranchPillProps) {
     <button
       type="button"
       onClick={onAddBranch}
-      className="inline-flex max-w-md items-center justify-center gap-2 rounded-xl border border-dashed border-gold-300/40 bg-night-900 px-5 py-2 text-xs font-medium text-slate-200 hover:border-gold-300/70 hover:bg-night-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+      className="inline-flex max-w-md items-center justify-center gap-2 rounded-xl border border-dashed border-gold-300/40 bg-surface px-5 py-2 text-xs font-medium text-slate-200 hover:border-gold-300/70 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
-      <Plus className="size-3.5 text-gold-300" aria-hidden />
+      <Plus className="size-3.5 text-accent" aria-hidden />
       Add your first branch
     </button>
   )

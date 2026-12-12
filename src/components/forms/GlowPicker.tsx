@@ -16,11 +16,11 @@ const circleSizeClasses = 'block size-6 rounded-full'
 // White ring around the circle when it is the chosen color.
 // "peer-checked" reads the state of the hidden radio input just before it.
 const chosenColorRingClasses =
-  'ring-offset-2 ring-offset-night-900 peer-checked:ring-2 peer-checked:ring-white'
+  'ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-checked:ring-ink'
 
 // Gold outline when the circle is reached with the keyboard (not the mouse).
 const keyboardFocusOutlineClasses =
-  'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold-300'
+  'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent'
 
 const colorCircleClasses = cn(
   circleSizeClasses,

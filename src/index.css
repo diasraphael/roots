@@ -6,19 +6,83 @@
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-serif: 'Fraunces Variable', Georgia, serif;
 
-  --color-night-950: #070b1e;
-  --color-night-900: #0b1129;
-  --color-night-800: #131a3a;
-
   --color-gold-200: #f7dc9b;
   --color-gold-300: #f2c96d;
   --color-gold-400: #e9b44c;
+
+  /*
+   * Colors that change with the color scheme, written as light-dark(light,
+   * dark). Dark is the original look. Which one is used follows the
+   * `color-scheme` of the page, set below.
+   */
+  --color-canvas: light-dark(#fbfaf6, #070b1e);
+  --color-canvas-glow: light-dark(#f3ecdb, #131a3a);
+  --color-surface: light-dark(#ffffff, #0b1129);
+  --color-surface-2: light-dark(#f1eee6, #131a3a);
+  /* Text and the faint lines and fills drawn over a surface (ink/10). */
+  --color-ink: light-dark(#161c33, #ffffff);
+  /* Gold used as text or a focus ring, darker in light so it can be read. */
+  --color-accent: light-dark(#946300, #f2c96d);
+  --color-accent-strong: light-dark(#6f4a00, #f7dc9b);
+  /* Text on a gold fill is dark in both. */
+  --color-on-gold: #070b1e;
+  /* Behind a dialog, the shadow of floating panels, stars and the dot grid. */
+  --color-scrim: light-dark(#1b2036, #070b1e);
+  --color-shade: light-dark(#6d5a2e, #000000);
+  --color-star: light-dark(transparent, #ffffff);
+  --color-dot: light-dark(#ddd7c8, transparent);
+
+  /* The greys of text, flipped so they stay readable on a light page. */
+  --color-slate-100: light-dark(#1f2740, #f1f5f9);
+  --color-slate-200: light-dark(#2d3652, #e2e8f0);
+  --color-slate-300: light-dark(#444d66, #cbd5e1);
+  --color-slate-400: light-dark(#5a6379, #94a3b8);
+  --color-slate-500: light-dark(#6e7791, #64748b);
+  --color-red-200: light-dark(#912018, #fecaca);
+  --color-red-300: light-dark(#b42318, #fca5a5);
+}
+
+/*
+ * The page follows the system's light or dark setting. A choice made with
+ * the theme button is kept as the content of <meta name="color-scheme">,
+ * which is mapped back to the property here, since CSS beats the meta tag.
+ */
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
 }
 
 body {
   margin: 0;
-  background-color: var(--color-night-950);
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/*
+ * Text in a color picked by the data, like the kind of a thought. It is used
+ * as it is on dark, and mixed with black on light, so it can be read there.
+ * Set the color with the custom property `--tint`.
+ */
+.tint-text {
+  color: light-dark(color-mix(in oklab, var(--tint) 58%, black), var(--tint));
+}
+
+/* A faint grid of dots behind the canvas, only in light. */
+.dot-grid {
+  background-image: radial-gradient(
+    circle,
+    var(--color-dot) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
 }
 
 /*
@@ -116,7 +180,7 @@ body {
 }
 
 .shooting-star {
-  background: linear-gradient(90deg, transparent, white);
+  background: linear-gradient(90deg, transparent, var(--color-star));
   opacity: 0;
   rotate: 35deg;
   animation: shooting-star linear infinite;

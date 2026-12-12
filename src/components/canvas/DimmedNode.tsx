@@ -2,6 +2,7 @@ import { getBranchColor } from '@/data/branchColors'
 import { getChildKindDetails } from '@/data/nodeKinds'
 import type { ChildNodeKind } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
+import { tint } from '@/utils/tint'
 
 type DimmedNodeProps = {
   placedNode: PlacedNode
@@ -29,13 +30,17 @@ export default function DimmedNode({ placedNode, onChoose }: DimmedNodeProps) {
         onClick={onChoose}
         aria-label={`Look at ${node.title}`}
         title={`${kind.label}: look at this one`}
-        className="flex w-max max-w-52 items-center gap-2.5 rounded-2xl border border-white/10 bg-night-900 px-3 py-2 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300 cursor-pointer"
+        className="flex w-max max-w-52 items-center gap-2.5 rounded-2xl border border-ink/10 bg-surface px-3 py-2 text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
       >
         <span
           className="grid size-8 shrink-0 place-items-center rounded-full border"
           style={{ borderColor: `${color}66`, backgroundColor: `${color}14` }}
         >
-          <KindIcon className="size-4" style={{ color }} aria-hidden />
+          <KindIcon
+            className="tint-text size-4"
+            style={tint(color)}
+            aria-hidden
+          />
         </span>
         <span className="min-w-0">
           <span className="block text-[12px] leading-tight font-bold tracking-[0.1em] break-words uppercase">

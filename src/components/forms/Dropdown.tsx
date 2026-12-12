@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react'
 import { cn } from '@/utils/cn'
+import { tint } from '@/utils/tint'
 
 export type DropdownOption<Value extends string> = {
   value: Value
@@ -146,12 +147,12 @@ export default function Dropdown<Value extends string>({
         }
         onClick={() => (isOpen ? setIsOpen(false) : open())}
         onKeyDown={handleKeyDown}
-        className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-night-800 px-2.5 py-1.5 text-left text-xs text-white hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+        className="flex w-full items-center gap-2 rounded-lg border border-ink/10 bg-surface-2 px-2.5 py-1.5 text-left text-xs text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {SelectedIcon && (
           <SelectedIcon
-            className="size-3.5 shrink-0"
-            style={{ color: selectedOption.color }}
+            className="tint-text size-3.5 shrink-0"
+            style={tint(selectedOption.color)}
             aria-hidden
           />
         )}
@@ -171,7 +172,7 @@ export default function Dropdown<Value extends string>({
           role="listbox"
           aria-label={label}
           className={cn(
-            'pop-in absolute left-0 z-30 w-full min-w-40 rounded-xl border border-white/10 bg-night-900/95 p-1 shadow-xl shadow-black/50 backdrop-blur',
+            'pop-in absolute left-0 z-30 w-full min-w-40 rounded-xl border border-ink/10 bg-surface/95 p-1 shadow-xl shadow-shade/50 backdrop-blur',
             opensUpwards
               ? 'bottom-full mb-1.5 origin-bottom'
               : 'top-full mt-1.5 origin-top',
@@ -194,21 +195,21 @@ export default function Dropdown<Value extends string>({
                 className={cn(
                   'flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors',
                   index === highlightedIndex
-                    ? 'bg-white/10 text-white'
+                    ? 'bg-ink/10 text-ink'
                     : 'text-slate-300',
-                  isSelected && 'font-semibold text-white',
+                  isSelected && 'font-semibold text-ink',
                 )}
               >
                 {OptionIcon && (
                   <OptionIcon
-                    className="size-3.5 shrink-0"
-                    style={{ color: option.color }}
+                    className="tint-text size-3.5 shrink-0"
+                    style={tint(option.color)}
                     aria-hidden
                   />
                 )}
                 <span className="flex-1">{option.label}</span>
                 {isSelected && (
-                  <Check className="size-3.5 text-gold-300" aria-hidden />
+                  <Check className="size-3.5 text-accent" aria-hidden />
                 )}
               </li>
             )

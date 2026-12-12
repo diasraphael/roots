@@ -28,4 +28,4 @@ export default function AddThoughtButton({
 }
 
 const smallRoundButtonClasses =
-  'group grid size-6 place-items-center rounded-full border border-white/20 bg-night-900 text-slate-300 hover:border-gold-300/70 hover:bg-night-800 hover:text-gold-200 motion-safe:hover:scale-125 motion-safe:active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'group grid size-6 place-items-center rounded-full border border-ink/20 bg-surface text-slate-300 hover:border-gold-300/70 hover:bg-surface-2 hover:text-accent-strong motion-safe:hover:scale-125 motion-safe:active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'

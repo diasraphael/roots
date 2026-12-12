@@ -21,11 +21,11 @@ export default function Logo() {
   return (
     <Link
       to="/"
-      className="inline-flex items-center gap-3 text-gold-300"
+      className="inline-flex items-center gap-3 text-accent"
       aria-label="roots home"
     >
       <LogoMark className="size-[18px]" />
-      <span className="font-serif text-sm font-semibold tracking-[0.3em] text-white">
+      <span className="font-serif text-sm font-semibold tracking-[0.3em] text-ink">
         ROOTS
       </span>
     </Link>

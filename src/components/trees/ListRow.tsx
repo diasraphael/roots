@@ -28,15 +28,15 @@ export default function ListRow({
       aria-labelledby={nameId}
       aria-describedby={detailsId}
       className={cn(
-        'pressable block w-full rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300',
+        'pressable block w-full rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         isSelected
-          ? 'border-gold-300/60 bg-white/10'
-          : 'border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10',
+          ? 'border-gold-300/60 bg-ink/10'
+          : 'border-ink/10 bg-ink/5 hover:border-ink/20 hover:bg-ink/10',
       )}
     >
       <span
         id={nameId}
-        className="block truncate text-sm font-semibold text-white"
+        className="block truncate text-sm font-semibold text-ink"
       >
         {name}
       </span>

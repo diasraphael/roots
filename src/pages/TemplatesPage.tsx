@@ -72,7 +72,7 @@ export default function TemplatesPage() {
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mt-3 font-serif text-3xl font-semibold text-white focus:outline-none"
+        className="mt-3 font-serif text-3xl font-semibold text-ink focus:outline-none"
       >
         Templates
       </h1>

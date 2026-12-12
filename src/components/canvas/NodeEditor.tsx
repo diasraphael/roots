@@ -109,7 +109,7 @@ export default function NodeEditor({
         aria-label="Thought text"
         value={draftTitle}
         onChange={(event) => setDraftTitle(event.target.value)}
-        className="rounded-lg border border-gold-300/50 bg-white/5 px-3 py-2 text-xs text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+        className="rounded-lg border border-gold-300/50 bg-ink/5 px-3 py-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
       <div className="flex items-center justify-end gap-2">
         <Dropdown
@@ -124,13 +124,13 @@ export default function NodeEditor({
           onClick={onDelete}
           aria-label="Delete this thought and everything under it"
           title="Delete this thought and everything under it"
-          className="grid size-8 place-items-center rounded-lg text-slate-300 hover:bg-red-500/20 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+          className="grid size-8 place-items-center rounded-lg text-slate-300 hover:bg-red-500/20 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Trash2 className="size-4" aria-hidden />
         </button>
         <button
           type="submit"
-          className="rounded-lg bg-gold-300 px-3 py-1.5 text-xs font-semibold text-night-950 hover:bg-gold-200"
+          className="rounded-lg bg-gold-300 px-3 py-1.5 text-xs font-semibold text-on-gold hover:bg-gold-200"
         >
           Done
         </button>

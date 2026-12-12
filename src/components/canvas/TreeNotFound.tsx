@@ -6,7 +6,7 @@ export default function TreeNotFound() {
   return (
     <div className="flex h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
       <Logo />
-      <h1 className="font-serif text-3xl font-semibold text-white">
+      <h1 className="font-serif text-3xl font-semibold text-ink">
         This tree isn’t here
       </h1>
       <p className="max-w-sm text-sm text-slate-300/80">

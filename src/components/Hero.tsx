@@ -24,7 +24,7 @@ export default function Hero({
       <div className="grid flex-1 grid-cols-[minmax(0,1fr)] items-center gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-0">
         <div>
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="mt-4 max-w-[10.5em] font-serif text-4xl leading-[1.1] font-semibold text-white sm:text-[44px] xl:text-6xl">
+          <h1 className="mt-4 max-w-[10.5em] font-serif text-4xl leading-[1.1] font-semibold text-ink sm:text-[44px] xl:text-6xl">
             {title}
           </h1>
           <p className="mt-5 max-w-sm text-sm sm:text-[13px] leading-relaxed text-slate-300/80">

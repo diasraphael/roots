@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 type RemoveButtonProps = {
   label: string
@@ -19,7 +19,7 @@ export function RemoveButton({ label, onClick, ref }: RemoveButtonProps) {
       type="button"
       onClick={onClick}
       className={cn(
-        'pressable inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200 sm:py-2 sm:text-[11px]',
+        'pressable inline-flex items-center gap-2 rounded-xl border border-ink/10 bg-ink/5 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200 sm:py-2 sm:text-[11px]',
         focusRing,
       )}
     >
@@ -61,7 +61,7 @@ export function RemoveQuestion({
         type="button"
         onClick={onConfirm}
         className={cn(
-          'pressable rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-400',
+          'pressable rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-red-400',
           focusRing,
         )}
       >
@@ -72,7 +72,7 @@ export function RemoveQuestion({
         autoFocus
         onClick={onCancel}
         className={cn(
-          'pressable rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10',
+          'pressable rounded-lg border border-ink/10 bg-ink/5 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/10',
           focusRing,
         )}
       >
