@@ -171,7 +171,7 @@ describe('thoughts on the canvas', () => {
     await user.click(screen.getByRole('option', { name: 'Goal' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(getThought('Career')).toHaveAttribute('title', 'Goal: click to edit')
+    expect(getThought('Career')).toHaveTextContent('Goal')
   })
 
   it('closes only the kind list when Escape is pressed inside it', async () => {
@@ -298,7 +298,7 @@ describe('thoughts on the canvas', () => {
     await addBranch(user, 'Health')
 
     for (const title of ['Career', 'Health']) {
-      expect(getThought(title).getAttribute('title')).toMatch(/^Branch:/)
+      expect(getThought(title)).toHaveTextContent('Branch')
     }
     // Nothing else sits between Me and the branches.
     expect(
@@ -469,7 +469,7 @@ describe('tags on thoughts', () => {
     const showPopover = vi.fn()
     HTMLElement.prototype.showPopover = showPopover
     try {
-      await user.hover(screen.getByText('work'))
+      await user.hover(getThought('Career'))
       expect(showPopover).toHaveBeenCalled()
       expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
         'My day job',
@@ -478,6 +478,36 @@ describe('tags on thoughts', () => {
       // @ts-expect-error The test browser does not have it to begin with.
       delete HTMLElement.prototype.showPopover
     }
+  })
+
+  it('has one popover for a card, with no browser tooltip next to it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Note for the tag work' }),
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+      'My day job',
+    )
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    const card = getThought('Career')
+    expect(card).not.toHaveAttribute('title')
+    expect(card.querySelector('[title]')).toBeNull()
+
+    // The kind, how to edit, and the tag with its note are all in one popover.
+    const popover = card.parentElement!.querySelector('[role="tooltip"]')!
+    expect(popover).toHaveTextContent('Branch')
+    expect(popover).toHaveTextContent('Click to edit')
+    expect(popover).toHaveTextContent('work')
+    expect(popover).toHaveTextContent('My day job')
+    expect(
+      card.closest('div')!.querySelectorAll('[role="tooltip"]'),
+    ).toHaveLength(1)
   })
 
   it('removes a note by emptying it', async () => {

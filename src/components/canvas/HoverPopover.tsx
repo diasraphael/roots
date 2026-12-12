@@ -1,30 +1,32 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { cn } from '@/utils/cn'
 
-type NoteHoverProps = {
-  /** The text shown in the popover. */
-  note: string
-  /** What is hovered, like a tag. */
+type HoverPopoverProps = {
+  /** What the popover says. */
+  content: ReactNode
+  /** What is hovered, like a card or a tag. */
   children: ReactNode
   className?: string
 }
 
 /** How far the popover sits from what is hovered, and from the screen edge. */
-const GAP = 8
+const GAP = 12
 
 /**
- * Shows a note in a small popover while its children are hovered or focused.
+ * The one popover used on the canvas. It shows while its children are hovered
+ * or focused, so a thing has one popover however many parts of it say
+ * something, instead of a browser tooltip next to a popover of ours.
+ *
  * The popover is in the top layer, so no scrolling area or neighbouring card
  * can cut it off, and it is placed from where its trigger is on the screen.
  * It sits below the trigger, so the card's own text stays readable, or above
  * it when there is no room below.
  */
-export default function NoteHover({
-  note,
+export default function HoverPopover({
+  content,
   children,
   className,
-}: NoteHoverProps) {
-  const noteId = useId()
+}: HoverPopoverProps) {
   const triggerRef = useRef<HTMLSpanElement>(null)
   const popoverRef = useRef<HTMLSpanElement>(null)
 
@@ -64,18 +66,18 @@ export default function NoteHover({
       onPointerLeave={hide}
       onFocus={show}
       onBlur={hide}
-      aria-describedby={noteId}
     >
       {children}
       <span
         ref={popoverRef}
-        id={noteId}
         role="tooltip"
+        // What it says is also given to screen readers by what is hovered.
+        aria-hidden="true"
         // Manual, so it stays until the pointer leaves and nothing else closes it.
         popover="manual"
-        className="pointer-events-none m-0 max-w-56 inset-auto rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-left text-[11px] leading-snug font-normal tracking-normal whitespace-pre-wrap text-ink normal-case shadow-lg shadow-shade/30"
+        className="pointer-events-none m-0 max-w-60 inset-auto rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-left text-[11px] leading-snug font-normal tracking-normal text-ink normal-case shadow-lg shadow-shade/30"
       >
-        {note}
+        {content}
       </span>
     </span>
   )

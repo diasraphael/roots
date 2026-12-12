@@ -17,7 +17,7 @@ import {
 } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
 import Dropdown, { type DropdownOption } from '@/components/forms/Dropdown'
-import NoteHover from './NoteHover'
+import HoverPopover from './HoverPopover'
 import { floatingPanelClasses } from './styles'
 import { cn } from '@/utils/cn'
 
@@ -178,7 +178,13 @@ export default function NodeEditor({
                 key={tag.label}
                 className="flex max-w-full items-center gap-0.5 rounded-full border border-gold-300/40 bg-gold-300/10 py-0.5 pr-0.5 pl-1 text-[10px] font-medium text-accent-strong"
               >
-                <NoteHover note={tag.note || 'Click to add a note'}>
+                <HoverPopover
+                  content={
+                    <span className="whitespace-pre-wrap">
+                      {tag.note || 'Click to add a note'}
+                    </span>
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => toggleNote(tag)}
@@ -194,16 +200,17 @@ export default function NodeEditor({
                       />
                     )}
                   </button>
-                </NoteHover>
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag.label)}
-                  aria-label={`Remove the tag ${tag.label}`}
-                  title={`Remove the tag ${tag.label}`}
-                  className="grid size-4 shrink-0 place-items-center rounded-full hover:bg-ink/15 focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <X className="size-2.5" aria-hidden />
-                </button>
+                </HoverPopover>
+                <HoverPopover content="Remove tag">
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tag.label)}
+                    aria-label={`Remove the tag ${tag.label}`}
+                    className="grid size-4 shrink-0 place-items-center rounded-full hover:bg-ink/15 focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <X className="size-2.5" aria-hidden />
+                  </button>
+                </HoverPopover>
               </li>
             ))}
           </ul>
