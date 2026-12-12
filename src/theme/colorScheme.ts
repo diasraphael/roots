@@ -89,7 +89,7 @@ function showScheme(scheme: ColorScheme | null) {
  * the system uses anyway, the saved choice is dropped, so the page follows
  * the system again. Otherwise it is saved.
  */
-export function toggleColorScheme() {
+function toggleColorScheme() {
   const target: ColorScheme = getColorScheme() === 'dark' ? 'light' : 'dark'
   const isSystemChoice = target === getSystemScheme()
   saveScheme(isSystemChoice ? null : target)

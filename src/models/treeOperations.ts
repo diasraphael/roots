@@ -73,11 +73,6 @@ export function countThoughts(tree: Tree): number {
   return Object.keys(tree.nodesById).length - 1
 }
 
-/** The direct children of a node, in display order. */
-export function getChildren(tree: Tree, nodeId: string): TreeNode[] {
-  return getNode(tree, nodeId).childIds.map((childId) => getNode(tree, childId))
-}
-
 /** The ids of every node below this one: children, grandchildren, and so on. */
 export function getDescendantIds(tree: Tree, nodeId: string): string[] {
   const descendantIds = [...getNode(tree, nodeId).childIds]
@@ -223,7 +218,7 @@ export function removeNodeTag(tree: Tree, nodeId: string, label: string): Tree {
 }
 
 /**
- * Sets the note shown when a tag is hovered. An empty note takes it away.
+ * Sets the note of a tag. An empty note takes it away.
  * Nothing changes if the node does not have the tag, or the note is the same.
  */
 export function changeNodeTagNote(

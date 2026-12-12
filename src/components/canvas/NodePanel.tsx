@@ -296,7 +296,7 @@ export default function NodePanel({
                       })
                     }
                     onBlur={() => saveNote(tag.label)}
-                    placeholder="A note, shown when you hover this tag"
+                    placeholder="A note about this tag"
                     className={cn(fieldClasses, 'resize-y text-[11px]')}
                   />
                 </li>

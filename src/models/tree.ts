@@ -36,7 +36,7 @@ export type TreeNode = {
   tags: NodeTag[]
 }
 
-/** A short label on a thought, with an optional note shown when hovering it. */
+/** A short label on a thought, with an optional note. */
 export type NodeTag = {
   label: string
   /** More about the tag. Empty when there is nothing to say. */

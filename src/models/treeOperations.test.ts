@@ -17,7 +17,6 @@ import {
   copyCollapsedStates,
   createTree,
   deleteNode,
-  getChildren,
   getDescendantIds,
   findNode,
   getNode,
@@ -63,8 +62,11 @@ describe('addChildNode', () => {
     tree = addChild(tree, tree.centerNodeId, 'Career')
     tree = addChild(tree, tree.centerNodeId, 'Health')
 
-    const children = getChildren(tree, tree.centerNodeId)
-    expect(children.map((child) => child.title)).toEqual(['Career', 'Health'])
+    const childIds = getNode(tree, tree.centerNodeId).childIds
+    expect(childIds.map((id) => getNode(tree, id).title)).toEqual([
+      'Career',
+      'Health',
+    ])
     expect(getNode(tree, 'Career').parentId).toBe(tree.centerNodeId)
   })
 
@@ -81,7 +83,7 @@ describe('addChildNode', () => {
       tree = addChild(tree, tree.centerNodeId, `Branch ${number}`)
     }
 
-    expect(getChildren(tree, tree.centerNodeId)).toHaveLength(200)
+    expect(getNode(tree, tree.centerNodeId).childIds).toHaveLength(200)
   })
 
   it('allows a tree to grow as deep as needed', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { TemplateCatalog, TemplateSummary } from './templateCatalog'
 
-export type TemplateList =
+type TemplateList =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'ready'; templates: TemplateSummary[] }
