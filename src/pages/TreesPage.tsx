@@ -112,11 +112,7 @@ export default function TreesPage() {
         <ul className="mt-8 space-y-2">
           {trees.map((tree) => (
             <li key={tree.id}>
-              <TreeListItem
-                treeId={tree.id}
-                treeName={tree.name}
-                onDelete={() => deleteTree(tree.id)}
-              />
+              <TreeListItem tree={tree} onDelete={() => deleteTree(tree.id)} />
             </li>
           ))}
         </ul>

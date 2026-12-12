@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
+import TreePreview from '@/components/TreePreview'
+import type { Tree } from '@/models/tree'
 import { cn } from '@/utils/cn'
 
 type TreeListItemProps = {
-  treeId: string
-  treeName: string
+  tree: Tree
   onDelete: () => void
 }
 
@@ -13,14 +14,17 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300'
 
 /**
- * One tree in the list: a link to open it, and a button to delete it.
- * A deleted tree is gone for good, so the button asks first.
+ * One tree in the list: a link to open it, with a small picture to tell it
+ * apart from the others, and a button to delete it. A deleted tree is gone
+ * for good, so the button asks first.
  */
-export default function TreeListItem({
-  treeId,
-  treeName,
-  onDelete,
-}: TreeListItemProps) {
+export default function TreeListItem({ tree, onDelete }: TreeListItemProps) {
+  const { id: treeId, name: treeName } = tree
+  const nameId = useId()
+  const detailsId = useId()
+  // Every node but the center is a thought.
+  const thoughtCount = Object.keys(tree.nodesById).length - 1
+
   const [isAsking, setIsAsking] = useState(false)
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
   const shouldRestoreFocusRef = useRef(false)
@@ -80,12 +84,23 @@ export default function TreeListItem({
     <div className="flex items-center gap-2">
       <Link
         to={`/trees/${treeId}`}
+        // The name is the link's name, and the count is extra detail.
+        aria-labelledby={nameId}
+        aria-describedby={detailsId}
         className={cn(
-          'block min-w-0 flex-1 truncate rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-white/20 hover:bg-white/10',
+          'flex min-w-0 flex-1 items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-2 pr-4 text-white transition-colors hover:border-white/20 hover:bg-white/10',
           focusRing,
         )}
       >
-        {treeName}
+        <TreePreview tree={tree} />
+        <span className="min-w-0 flex-1">
+          <span id={nameId} className="block truncate text-sm font-semibold">
+            {treeName}
+          </span>
+          <span id={detailsId} className="mt-0.5 block text-xs text-slate-400">
+            {thoughtCount === 1 ? '1 thought' : `${thoughtCount} thoughts`}
+          </span>
+        </span>
       </Link>
       <button
         ref={deleteButtonRef}

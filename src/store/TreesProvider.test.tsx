@@ -76,10 +76,13 @@ describe('saving trees', () => {
 
     await renderRoute('/trees', storage)
 
-    const names = (
-      await screen.findAllByRole('link', { name: /^The (old|new) tree$/ })
-    ).map((link) => link.textContent)
-    expect(names).toEqual(['The new tree', 'The old tree'])
+    const links = await screen.findAllByRole('link', {
+      name: /^The (old|new) tree$/,
+    })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/trees/new',
+      '/trees/old',
+    ])
   })
 
   it('forgets a tree that is deleted', async () => {
