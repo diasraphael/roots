@@ -11,8 +11,11 @@ function LogoMark({ className }: { className?: string }) {
       className={className}
       aria-hidden="true"
     >
-      <circle cx="12" cy="8" r="5" />
-      <path d="M12 13v8M12 17l-3 2.5M12 17l3 2.5" />
+      {/* A tree: a trunk with roots, and branches that end in thoughts. */}
+      <path d="M12 21V9M12 16l-5-4.5M12 13l5-4.5M9.5 22l2.5-1 2.5 1" />
+      <circle cx="12" cy="5.5" r="2.5" />
+      <circle cx="6" cy="10.5" r="2" />
+      <circle cx="18" cy="7.5" r="2" />
     </svg>
   )
 }
