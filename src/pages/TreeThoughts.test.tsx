@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { plantTree, type User } from '@/test/plantTree'
 
 /** Adds a branch under the center and types its name, like a person would. */
@@ -38,6 +38,19 @@ describe('thoughts on the canvas', () => {
     expect(
       screen.queryByRole('textbox', { name: 'Thought text' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('focuses the new thought without letting the browser scroll to it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+
+    await user.click(screen.getByRole('button', { name: 'Add branch' }))
+
+    // The browser would center a far-away field and make the canvas jump.
+    // The editor scrolls only as far as needed by itself.
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    focus.mockRestore()
   })
 
   it('adds as many branches as you like', async () => {
