@@ -93,6 +93,18 @@ describe('treesReducer', () => {
     expect(findTree(state, 'a')!.nodesById[tree.centerNodeId].title).toBe('I')
   })
 
+  it('renames a tree as a step that can be undone', () => {
+    let state = applyActions(
+      { type: 'treeCreated', tree: makeTree('a') },
+      { type: 'treeRenamed', treeId: 'a', name: 'New name' },
+    )
+    expect(findTree(state, 'a')!.name).toBe('New name')
+
+    state = treesReducer(state, { type: 'undone', treeId: 'a' })
+
+    expect(findTree(state, 'a')!.name).toBe('Tree a')
+  })
+
   it('does not count collapsing a node as an undo step', () => {
     const tree = makeTree('a')
     const state = applyActions(

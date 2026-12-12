@@ -39,6 +39,8 @@ export function useTreeEditing(tree: Tree) {
     startEditing: setEditingNodeId,
     stopEditing: () => setEditingNodeId(null),
     addThought,
+    renameTree: (name: string) =>
+      dispatch({ type: 'treeRenamed', treeId, name }),
     renameNode: (nodeId: string, title: string) =>
       dispatch({ type: 'nodeRenamed', treeId, nodeId, title }),
     changeKind: (nodeId: string, kind: ChildNodeKind) =>

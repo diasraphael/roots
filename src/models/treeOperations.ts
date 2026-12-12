@@ -1,4 +1,9 @@
-import type { ChildNodeKind, Tree, TreeNode } from '@/models/tree'
+import {
+  TREE_NAME_MAX_LENGTH,
+  type ChildNodeKind,
+  type Tree,
+  type TreeNode,
+} from '@/models/tree'
 
 /*
  * Every function here is "pure": it never changes the tree you give it.
@@ -177,6 +182,12 @@ export function setFirstQuestion(
   nodesById[centerNode.id] = { ...centerNode, childIds: [newNodeId] }
 
   return { ...tree, firstQuestionNodeId: newNodeId, nodesById }
+}
+
+/** Gives the tree a new name. A name that is too long is cut short. */
+export function renameTree(tree: Tree, name: string): Tree {
+  const newName = name.slice(0, TREE_NAME_MAX_LENGTH)
+  return newName === tree.name ? tree : { ...tree, name: newName }
 }
 
 export function renameNode(tree: Tree, nodeId: string, title: string): Tree {

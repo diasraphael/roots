@@ -5,6 +5,7 @@ import {
   copyCollapsedStates,
   deleteNode,
   renameNode,
+  renameTree,
   setFirstQuestion,
   toggleNodeCollapsed,
   type NewNodeDetails,
@@ -56,6 +57,7 @@ export type TreesAction =
       parentId: string
       newNode: NewNodeDetails
     }
+  | { type: 'treeRenamed'; treeId: string; name: string }
   | { type: 'nodeRenamed'; treeId: string; nodeId: string; title: string }
   | {
       type: 'nodeKindChanged'
@@ -138,6 +140,11 @@ export function treesReducer(
     case 'nodeAdded':
       return recordTreeChange(state, action.treeId, (tree) =>
         addChildNode(tree, action.parentId, action.newNode),
+      )
+
+    case 'treeRenamed':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        renameTree(tree, action.name),
       )
 
     case 'nodeRenamed':

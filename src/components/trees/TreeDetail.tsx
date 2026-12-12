@@ -1,4 +1,5 @@
 import Button from '@/components/Button'
+import TreeNameField from '@/components/TreeNameField'
 import type { Tree } from '@/models/tree'
 import { countThoughts } from '@/models/treeOperations'
 import { formatThoughtCount } from '@/utils/formatThoughtCount'
@@ -9,6 +10,7 @@ import { useRemoval } from './useRemoval'
 
 type TreeDetailProps = {
   tree: Tree
+  onRename: (name: string) => void
   onDelete: () => void
 }
 
@@ -18,16 +20,18 @@ type TreeDetailProps = {
  * open it, or to delete it after a question. The tree stays in view while
  * you decide, so you can see what you are deleting.
  */
-export default function TreeDetail({ tree, onDelete }: TreeDetailProps) {
+export default function TreeDetail({
+  tree,
+  onRename,
+  onDelete,
+}: TreeDetailProps) {
   const removal = useRemoval()
 
   return (
     <article aria-label={`${tree.name}, preview`} className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate font-serif text-2xl font-semibold text-white">
-            {tree.name}
-          </h2>
+          <TreeNameField variant="title" name={tree.name} onRename={onRename} />
           <p className="text-xs text-slate-400">
             {formatThoughtCount(countThoughts(tree))}
           </p>

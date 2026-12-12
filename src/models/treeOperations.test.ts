@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Tree } from '@/models/tree'
+import { TREE_NAME_MAX_LENGTH, type Tree } from '@/models/tree'
 import {
   addChildNode,
   changeNodeKind,
@@ -12,6 +12,7 @@ import {
   getFirstQuestionText,
   getNode,
   renameNode,
+  renameTree,
   setFirstQuestion,
   toggleNodeCollapsed,
 } from '@/models/treeOperations'
@@ -142,6 +143,26 @@ describe('getDescendantIds', () => {
       'What do I want?',
     ])
     expect(getDescendantIds(tree, 'Health')).toEqual([])
+  })
+})
+
+describe('renameTree', () => {
+  it('changes only the name', () => {
+    const tree = makeTree()
+
+    expect(renameTree(tree, 'My Roots')).toEqual({ ...tree, name: 'My Roots' })
+  })
+
+  it('gives back the same tree when the name is the same', () => {
+    const tree = makeTree()
+
+    expect(renameTree(tree, tree.name)).toBe(tree)
+  })
+
+  it('cuts a name that is too long', () => {
+    const name = renameTree(makeTree(), 'x'.repeat(500)).name
+
+    expect(name).toHaveLength(TREE_NAME_MAX_LENGTH)
   })
 })
 

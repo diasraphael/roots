@@ -51,6 +51,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       />
       <TopBar
         treeName={tree.name}
+        onRename={editing.renameTree}
         saveStatus={saveStatus}
         savesTo={savesTo}
         canUndo={canUndoTree(state, tree.id)}
