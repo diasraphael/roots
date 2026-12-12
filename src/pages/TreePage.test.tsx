@@ -578,6 +578,23 @@ describe('TreePage deep view', () => {
     expect(screen.queryByRole('button', { name: 'Look at Purpose' })).toBeNull()
   })
 
+  it('closes the edit panel when the view changes', async () => {
+    const user = userEvent.setup()
+    await renderRoute('/trees/deep', await saveDeepTree())
+
+    await user.click(screen.getByRole('button', { name: 'Sleep' }))
+    expect(
+      screen.getByRole('complementary', { name: 'Edit thought' }),
+    ).toBeInTheDocument()
+
+    // Sleep is under Health, which is not the branch lit first.
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(
+      screen.queryByRole('complementary', { name: 'Edit thought' }),
+    ).toBeNull()
+  })
+
   it('shows the way from the center to the branch', async () => {
     await renderRoute(
       '/trees/deep?view=deep&branch=Health',
