@@ -48,6 +48,12 @@ export function useTreeEditing(tree: Tree) {
       dispatch({ type: 'nodeRenamed', treeId, nodeId, title }),
     changeKind: (nodeId: string, kind: ChildNodeKind) =>
       dispatch({ type: 'nodeKindChanged', treeId, nodeId, kind }),
+    addTag: (nodeId: string, tag: string) =>
+      dispatch({ type: 'nodeTagAdded', treeId, nodeId, tag }),
+    removeTag: (nodeId: string, tag: string) =>
+      dispatch({ type: 'nodeTagRemoved', treeId, nodeId, tag }),
+    changeTagNote: (nodeId: string, tag: string, note: string) =>
+      dispatch({ type: 'nodeTagNoteChanged', treeId, nodeId, tag, note }),
     toggleCollapsed: (nodeId: string) =>
       dispatch({ type: 'nodeCollapseToggled', treeId, nodeId }),
     deleteNode: (nodeId: string) => {

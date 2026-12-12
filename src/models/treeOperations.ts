@@ -1,4 +1,7 @@
 import {
+  MAX_TAGS_PER_NODE,
+  TAG_MAX_LENGTH,
+  TAG_NOTE_MAX_LENGTH,
   TREE_NAME_MAX_LENGTH,
   type ChildNodeKind,
   type Tree,
@@ -32,6 +35,7 @@ export function createTree(details: NewTreeDetails): Tree {
     title: details.centerLabel,
     isCollapsed: false,
     childIds: [],
+    tags: [],
   }
 
   return {
@@ -117,6 +121,7 @@ export function addChildNode(
     title: newNode.title,
     isCollapsed: false,
     childIds: [],
+    tags: [],
   }
 
   return {
@@ -149,6 +154,78 @@ export function changeNodeKind(
   if (!node || node.kind === 'center') return tree
 
   return updateNode(tree, nodeId, { kind })
+}
+
+/**
+ * Cleans up the text of a tag: no spaces at the ends or doubled inside, no
+ * "#" in front, and not longer than a tag can be. Returns "" when nothing is
+ * left.
+ */
+export function cleanTag(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^#+\s*/, '')
+    .slice(0, TAG_MAX_LENGTH)
+    .trim()
+}
+
+/** Cleans up the note of a tag: no spaces at the ends, and not too long. */
+export function cleanTagNote(text: string): string {
+  return text.trim().slice(0, TAG_NOTE_MAX_LENGTH).trim()
+}
+
+/** Whether two tags are the same tag, ignoring capital letters. */
+export function isSameTag(first: string, second: string): boolean {
+  return first.toLowerCase() === second.toLowerCase()
+}
+
+/**
+ * Adds a tag after the tags the node already has. Nothing changes when the
+ * tag is empty, the node already has it, or the node has the most it can.
+ */
+export function addNodeTag(tree: Tree, nodeId: string, text: string): Tree {
+  const node = findNode(tree, nodeId)
+  const tag = cleanTag(text)
+  if (!node || tag === '') return tree
+  if (node.tags.length >= MAX_TAGS_PER_NODE) return tree
+  if (node.tags.some((existing) => isSameTag(existing.label, tag))) return tree
+
+  return updateNode(tree, nodeId, {
+    tags: [...node.tags, { label: tag, note: '' }],
+  })
+}
+
+/** Takes a tag off a node. Nothing changes if the node does not have it. */
+export function removeNodeTag(tree: Tree, nodeId: string, label: string): Tree {
+  const node = findNode(tree, nodeId)
+  if (!node || !node.tags.some((tag) => tag.label === label)) return tree
+
+  return updateNode(tree, nodeId, {
+    tags: node.tags.filter((tag) => tag.label !== label),
+  })
+}
+
+/**
+ * Sets the note shown when a tag is hovered. An empty note takes it away.
+ * Nothing changes if the node does not have the tag, or the note is the same.
+ */
+export function changeNodeTagNote(
+  tree: Tree,
+  nodeId: string,
+  label: string,
+  text: string,
+): Tree {
+  const node = findNode(tree, nodeId)
+  const note = cleanTagNote(text)
+  const tag = node?.tags.find((existing) => existing.label === label)
+  if (!node || !tag || tag.note === note) return tree
+
+  return updateNode(tree, nodeId, {
+    tags: node.tags.map((existing) =>
+      existing === tag ? { ...existing, note } : existing,
+    ),
+  })
 }
 
 /** Shows the node's children if they are hidden, and hides them if shown. */

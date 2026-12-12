@@ -171,7 +171,7 @@ describe('thoughts on the canvas', () => {
     await user.click(screen.getByRole('option', { name: 'Goal' }))
     await user.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(getThought('Career')).toHaveAttribute('title', 'Goal: click to edit')
+    expect(getThought('Career')).toHaveTextContent('Goal')
   })
 
   it('closes only the kind list when Escape is pressed inside it', async () => {
@@ -298,7 +298,7 @@ describe('thoughts on the canvas', () => {
     await addBranch(user, 'Health')
 
     for (const title of ['Career', 'Health']) {
-      expect(getThought(title).getAttribute('title')).toMatch(/^Branch:/)
+      expect(getThought(title)).toHaveTextContent('Branch')
     }
     // Nothing else sits between Me and the branches.
     expect(
@@ -330,5 +330,213 @@ describe('thoughts on the canvas', () => {
 
     const canvas = screen.getByRole('main')
     expect(within(canvas).getByRole('button', { name: 'Career' })).toBeVisible()
+  })
+})
+
+/** The names of the tags in the open editor, in order. */
+function getTagNames() {
+  return screen
+    .getAllByRole('button', { name: /^Note for the tag / })
+    .map((button) => button.getAttribute('aria-label')!.slice(17))
+}
+
+describe('tags on thoughts', () => {
+  async function openEditor(user: User, title: string) {
+    await user.click(getThought(title))
+    return screen.getByRole('textbox', { name: 'Add a tag' })
+  }
+
+  it('adds several tags, each with Enter, and shows them on the card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}money{Enter}')
+
+    expect(getTagNames()).toEqual(['work', 'money'])
+    // Enter added a tag, it did not close the panel.
+    expect(tagBox).toHaveValue('')
+    expect(tagBox).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    const card = getThought('Career')
+    expect(card).toHaveTextContent('work')
+    expect(card).toHaveTextContent('money')
+  })
+
+  it('adds a tag with a comma, and keeps one that was typed but not added', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work,future')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    const card = getThought('Career')
+    expect(card).toHaveTextContent('work')
+    expect(card).toHaveTextContent('future')
+  })
+
+  it('does not add the same tag twice', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}Work{Enter}')
+
+    expect(
+      within(screen.getByRole('list', { name: 'Tags' })).getAllByRole(
+        'listitem',
+      ),
+    ).toHaveLength(1)
+  })
+
+  it('removes a tag', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}money{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the tag work' }),
+    )
+
+    expect(getTagNames()).toEqual(['money'])
+  })
+
+  it('counts the tags that do not fit on the card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'a{Enter}b{Enter}c{Enter}d{Enter}e{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(getThought('Career')).toHaveTextContent('+2')
+  })
+
+  it('adds a note to a tag, and keeps it when the panel closes', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}money{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Note for the tag work' }),
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+      'My day job',
+    )
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(getThought('Career')).toHaveAccessibleDescription(
+      'Tags: work (My day job); money',
+    )
+    // Opening the editor again shows the note.
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: 'Note for the tag work' }),
+    )
+    expect(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+    ).toHaveValue('My day job')
+  })
+
+  it('shows the note in a popover while its tag is hovered', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Note for the tag work' }),
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+      'My day job',
+    )
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    // The test browser has no popovers, so they are stood in for.
+    const showPopover = vi.fn()
+    HTMLElement.prototype.showPopover = showPopover
+    try {
+      await user.hover(getThought('Career'))
+      expect(showPopover).toHaveBeenCalled()
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+        'My day job',
+      )
+    } finally {
+      // @ts-expect-error The test browser does not have it to begin with.
+      delete HTMLElement.prototype.showPopover
+    }
+  })
+
+  it('has one popover for a card, with no browser tooltip next to it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Note for the tag work' }),
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+      'My day job',
+    )
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    const card = getThought('Career')
+    expect(card).not.toHaveAttribute('title')
+    expect(card.querySelector('[title]')).toBeNull()
+
+    // The kind, how to edit, and the tag with its note are all in one popover.
+    const popover = card.parentElement!.querySelector('[role="tooltip"]')!
+    expect(popover).toHaveTextContent('Branch')
+    expect(popover).toHaveTextContent('Click to edit')
+    expect(popover).toHaveTextContent('work')
+    expect(popover).toHaveTextContent('My day job')
+    expect(
+      card.closest('div')!.querySelectorAll('[role="tooltip"]'),
+    ).toHaveLength(1)
+  })
+
+  it('removes a note by emptying it', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Note for the tag work' }),
+    )
+    const note = screen.getByRole('textbox', { name: 'Note for the tag work' })
+    await user.type(note, 'My day job')
+    await user.clear(note)
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(getThought('Career')).toHaveAccessibleDescription('Tags: work')
+  })
+
+  it('undoes adding a tag', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(getThought('Career')).not.toHaveTextContent('work')
   })
 })

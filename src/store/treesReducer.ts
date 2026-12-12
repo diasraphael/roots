@@ -1,9 +1,12 @@
 import type { ChildNodeKind, Tree } from '@/models/tree'
 import {
   addChildNode,
+  addNodeTag,
+  changeNodeTagNote,
   changeNodeKind,
   copyCollapsedStates,
   deleteNode,
+  removeNodeTag,
   renameNode,
   renameTree,
   toggleNodeCollapsed,
@@ -56,6 +59,15 @@ export type TreesAction =
       treeId: string
       nodeId: string
       kind: ChildNodeKind
+    }
+  | { type: 'nodeTagAdded'; treeId: string; nodeId: string; tag: string }
+  | { type: 'nodeTagRemoved'; treeId: string; nodeId: string; tag: string }
+  | {
+      type: 'nodeTagNoteChanged'
+      treeId: string
+      nodeId: string
+      tag: string
+      note: string
     }
   | { type: 'nodeCollapseToggled'; treeId: string; nodeId: string }
   | { type: 'nodeDeleted'; treeId: string; nodeId: string }
@@ -142,6 +154,21 @@ export function treesReducer(
     case 'nodeKindChanged':
       return recordTreeChange(state, action.treeId, (tree) =>
         changeNodeKind(tree, action.nodeId, action.kind),
+      )
+
+    case 'nodeTagAdded':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        addNodeTag(tree, action.nodeId, action.tag),
+      )
+
+    case 'nodeTagRemoved':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        removeNodeTag(tree, action.nodeId, action.tag),
+      )
+
+    case 'nodeTagNoteChanged':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        changeNodeTagNote(tree, action.nodeId, action.tag, action.note),
       )
 
     case 'nodeDeleted':
