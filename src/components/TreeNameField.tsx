@@ -6,6 +6,25 @@ import { cn } from '@/utils/cn'
 type TreeNameFieldProps = {
   name: string
   onRename: (name: string) => void
+  /**
+   * `bar` is the small name in the top bar of the canvas, as the heading of
+   * the screen. `title` is the large name above a tree on the page of trees,
+   * as a heading under the page's own.
+   */
+  variant?: 'bar' | 'title'
+}
+
+const variantClasses = {
+  bar: {
+    heading: 'min-w-0 text-xs font-semibold text-white',
+    text: '',
+    input: 'w-56 text-xs font-semibold',
+  },
+  title: {
+    heading: '-ml-2 mb-1 min-w-0 font-serif text-2xl font-semibold text-white',
+    text: 'truncate',
+    input: 'w-full max-w-md text-lg font-semibold',
+  },
 }
 
 const focusRing =
@@ -16,7 +35,13 @@ const focusRing =
  * it into a field. Enter or leaving the field keeps the new name, and Escape
  * keeps the old one.
  */
-export default function TreeNameField({ name, onRename }: TreeNameFieldProps) {
+export default function TreeNameField({
+  name,
+  onRename,
+  variant = 'bar',
+}: TreeNameFieldProps) {
+  const classes = variantClasses[variant]
+  const Heading = variant === 'bar' ? 'h1' : 'h2'
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(name)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -58,7 +83,7 @@ export default function TreeNameField({ name, onRename }: TreeNameFieldProps) {
   }
 
   return (
-    <h1 className="min-w-0 text-xs font-semibold text-white">
+    <Heading className={classes.heading}>
       {isEditing ? (
         <form onSubmit={handleSubmit}>
           <input
@@ -74,7 +99,8 @@ export default function TreeNameField({ name, onRename }: TreeNameFieldProps) {
               if (event.key === 'Escape') finish(false, true)
             }}
             className={cn(
-              'w-56 max-w-full min-w-0 rounded-lg border border-gold-300/60 bg-white/5 px-2 py-1 text-xs font-semibold text-white',
+              'max-w-full min-w-0 rounded-lg border border-gold-300/60 bg-white/5 px-2 py-1 text-white',
+              classes.input,
               focusRing,
             )}
           />
@@ -85,18 +111,20 @@ export default function TreeNameField({ name, onRename }: TreeNameFieldProps) {
           type="button"
           onClick={startEditing}
           title="Rename tree"
+          // The list beside it has a button with the same name, so tell them apart.
+          aria-label={variant === 'title' ? `Rename ${name}` : undefined}
           className={cn(
             'group flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left hover:bg-white/10',
             focusRing,
           )}
         >
-          <span className="truncate">{name}</span>
+          <span className={cn('truncate', classes.text)}>{name}</span>
           <Pencil
             className="size-3 shrink-0 text-slate-500 group-hover:text-slate-200"
             aria-hidden
           />
         </button>
       )}
-    </h1>
+    </Heading>
   )
 }

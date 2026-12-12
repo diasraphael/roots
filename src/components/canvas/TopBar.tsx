@@ -5,7 +5,7 @@ import { cn } from '@/utils/cn'
 import CanvasIconButton from './CanvasIconButton'
 import ComingSoonHint from './ComingSoonHint'
 import { floatingPanelClasses } from './styles'
-import TreeNameField from './TreeNameField'
+import TreeNameField from '@/components/TreeNameField'
 
 type TopBarProps = {
   treeName: string

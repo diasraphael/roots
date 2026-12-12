@@ -138,6 +138,9 @@ export default function TreesPage() {
           <TreeDetail
             key={selectedTree.id}
             tree={selectedTree}
+            onRename={(name) =>
+              dispatch({ type: 'treeRenamed', treeId: selectedTree.id, name })
+            }
             onDelete={() => deleteTree(selectedTree.id)}
           />
         </div>

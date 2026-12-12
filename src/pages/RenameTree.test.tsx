@@ -1,7 +1,9 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { createTree } from '@/models/treeOperations'
 import { createMemoryTreeStorage } from '@/storage/memoryTreeStorage'
+import { toSavedTree } from '@/storage/savedTree'
 import { plantTree } from '@/test/plantTree'
 import { renderRoute } from '@/test/renderRoute'
 
@@ -115,5 +117,78 @@ describe('renaming a tree on the canvas', () => {
       expect(records.map((record) => record.name)).toEqual(['My Roots'])
     })
     expect(router.state.location.pathname).toMatch(/^\/trees\//)
+  })
+})
+
+describe('renaming a tree in the list of trees', () => {
+  async function renderList() {
+    const storage = createMemoryTreeStorage()
+    for (const [id, name] of [
+      ['a', 'First tree'],
+      ['b', 'Second tree'],
+    ]) {
+      await storage.save(
+        toSavedTree(
+          createTree({
+            id,
+            name,
+            centerLabel: 'Me',
+            firstQuestion: '',
+            glowColorId: 'gold',
+          }),
+        ),
+      )
+    }
+    await renderRoute('/trees', storage)
+    return storage
+  }
+
+  it('renames the tree being looked at, in the list and in the preview', async () => {
+    const user = userEvent.setup()
+    const storage = await renderList()
+    await user.click(await screen.findByRole('button', { name: 'Second tree' }))
+    const article = await screen.findByRole('article', {
+      name: 'Second tree, preview',
+    })
+
+    await user.click(within(article).getByTitle('Rename tree'))
+    const field = within(article).getByRole('textbox', { name: 'Tree name' })
+    await user.clear(field)
+    await user.type(field, 'Renamed{Enter}')
+
+    const list = screen.getByRole('list', { name: 'Saved trees' })
+    expect(within(list).getByRole('button', { name: 'Renamed' })).toBeVisible()
+    expect(
+      within(list).getByRole('button', { name: 'First tree' }),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('article', { name: 'Renamed, preview' }),
+    ).toBeVisible()
+    await waitFor(async () => {
+      const { records } = await storage.list()
+      expect(records.map((record) => record.name).sort()).toEqual([
+        'First tree',
+        'Renamed',
+      ])
+    })
+  })
+
+  it('keeps the name when Escape is pressed', async () => {
+    const user = userEvent.setup()
+    await renderList()
+    await user.click(await screen.findByRole('button', { name: 'Second tree' }))
+    const article = await screen.findByRole('article', {
+      name: 'Second tree, preview',
+    })
+
+    await user.click(within(article).getByTitle('Rename tree'))
+    await user.type(
+      within(article).getByRole('textbox', { name: 'Tree name' }),
+      ' changed{Escape}',
+    )
+
+    expect(
+      screen.getByRole('article', { name: 'Second tree, preview' }),
+    ).toBeVisible()
   })
 })
