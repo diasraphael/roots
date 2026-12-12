@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useColorScheme } from '@/theme/colorScheme'
 
 type Star = {
   x: number
@@ -60,6 +61,11 @@ const shootingStars: ShootingStar[] = [
 ]
 
 export default function Starfield() {
+  const { colorScheme } = useColorScheme()
+
+  // The sky is only there at night.
+  if (colorScheme === 'light') return null
+
   return (
     <div
       className="pointer-events-none absolute inset-0 -z-10"

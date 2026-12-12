@@ -24,6 +24,9 @@
   /* Gold used as text or a focus ring, darker in light so it can be read. */
   --color-accent: light-dark(#946300, #f2c96d);
   --color-accent-strong: light-dark(#6f4a00, #f7dc9b);
+  /* The glowing figure at the center: deeper gold in light, so it stands out. */
+  --color-figure: light-dark(#eaaa2c, #f7dc9b);
+  --color-figure-edge: light-dark(#dd9c1c, #f2c96d);
   /* Text on a gold fill is dark in both. */
   --color-on-gold: #070b1e;
   /* Behind a dialog, the shadow of floating panels, stars and the dot grid. */

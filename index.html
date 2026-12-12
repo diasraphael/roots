@@ -12,12 +12,14 @@
     <script>
       // Applies a saved choice of light or dark before the page is drawn, so
       // it does not flash the other one. Everything else is in src/theme.
-      try {
-        var saved = localStorage.getItem('color-scheme')
-        if (saved === 'light' || saved === 'dark') {
-          document.querySelector('meta[name="color-scheme"]').content = saved
-        }
-      } catch (error) {}
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('color-scheme')
+          if (saved === 'light' || saved === 'dark') {
+            document.querySelector('meta[name="color-scheme"]').content = saved
+          }
+        } catch (error) {}
+      })()
     </script>
     <meta
       name="theme-color"

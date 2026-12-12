@@ -30,6 +30,9 @@ describe('color scheme', () => {
 
   afterEach(() => {
     getMeta().remove()
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((tag) => tag.remove())
     vi.unstubAllGlobals()
   })
 
@@ -70,6 +73,22 @@ describe('color scheme', () => {
 
     expect(getMeta().content).toBe('light dark')
     expect(localStorage.getItem('color-scheme')).toBeNull()
+  })
+
+  it('colors the browser bars to match what is shown', async () => {
+    setSystemScheme('dark')
+    const user = userEvent.setup()
+    render(<ThemeToggle />)
+    const themeColors = () =>
+      [...document.querySelectorAll('meta[name="theme-color"]')].map((tag) =>
+        tag.getAttribute('content'),
+      )
+
+    expect(themeColors()).toEqual(['#070b1e'])
+    await user.click(
+      screen.getByRole('button', { name: 'Switch to light theme' }),
+    )
+    expect(themeColors()).toEqual(['#fbfaf6'])
   })
 
   it('follows a choice made in another tab', () => {

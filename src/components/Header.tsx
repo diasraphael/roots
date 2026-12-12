@@ -10,7 +10,10 @@ export default function Header() {
   return (
     <header className="flex items-center justify-between px-6 py-5 sm:px-10">
       <Logo />
-      <nav className="flex items-center gap-5" aria-label="Main">
+      <nav
+        className="flex items-center gap-3 whitespace-nowrap sm:gap-5"
+        aria-label="Main"
+      >
         <Link
           to="/trees"
           className="text-xs text-slate-400 sm:text-[11px] transition-colors hover:text-ink"
