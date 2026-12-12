@@ -643,7 +643,7 @@ describe('TreePage deep view', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Sleep' }))
-    const field = screen.getByRole('textbox')
+    const field = screen.getByRole('textbox', { name: 'Thought text' })
     await user.clear(field)
     await user.type(field, 'Rest{Enter}')
 
@@ -666,7 +666,9 @@ describe('TreePage deep view', () => {
       screen.getByRole('button', { name: 'Look at Health' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sleep' })).toBeNull()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: 'Thought text' }),
+    ).toBeInTheDocument()
   })
 
   it('goes back to the universe and shows every thought again', async () => {

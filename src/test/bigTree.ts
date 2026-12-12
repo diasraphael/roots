@@ -22,6 +22,7 @@ export function makeBigTree(thoughtCount: number, id = 'big'): Tree {
       title: nodeId,
       isCollapsed: false,
       childIds: [],
+      tags: [],
     }
   }
   nodesById[centerId] = { ...nodesById[centerId], childIds }

@@ -30,6 +30,9 @@ type TreeCanvasProps = {
   onAddThought: (parentId: string) => void
   onRenameNode: (nodeId: string, title: string) => void
   onChangeKind: (nodeId: string, kind: ChildNodeKind) => void
+  onAddTag: (nodeId: string, tag: string) => void
+  onRemoveTag: (nodeId: string, tag: string) => void
+  onChangeTagNote: (nodeId: string, tag: string, note: string) => void
   onToggleCollapsed: (nodeId: string) => void
   onDeleteNode: (nodeId: string) => void
   /** Called to look at another branch, when dimmed branches can be chosen. */
@@ -53,6 +56,9 @@ export default function TreeCanvas({
   onAddThought,
   onRenameNode,
   onChangeKind,
+  onAddTag,
+  onRemoveTag,
+  onChangeTagNote,
   onToggleCollapsed,
   onDeleteNode,
   onChooseBranch,
@@ -139,6 +145,13 @@ export default function TreeCanvas({
                       }
                       onChangeKind={(kind) =>
                         onChangeKind(placedNode.node.id, kind)
+                      }
+                      onAddTag={(tag) => onAddTag(placedNode.node.id, tag)}
+                      onRemoveTag={(tag) =>
+                        onRemoveTag(placedNode.node.id, tag)
+                      }
+                      onChangeTagNote={(tag, note) =>
+                        onChangeTagNote(placedNode.node.id, tag, note)
                       }
                       onDelete={() => onDeleteNode(placedNode.node.id)}
                       onClose={onStopEditing}

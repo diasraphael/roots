@@ -234,6 +234,7 @@ describe('saving and loading a tree', () => {
         title: id,
         isCollapsed: false,
         childIds: [],
+        tags: [],
       }
     }
     nodesById[centerId] = { ...nodesById[centerId], childIds }
@@ -246,6 +247,86 @@ describe('saving and loading a tree', () => {
 
     expect(result.ok).toBe(true)
     expect(performance.now() - startedAt).toBeLessThan(2000)
+  })
+
+  it('keeps tags through saving and loading, in order', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tags = [
+        { label: 'work', note: 'Day job' },
+        { label: 'money', note: '' },
+      ]
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tags).toEqual([
+        { label: 'work', note: 'Day job' },
+        { label: 'money', note: '' },
+      ])
+    }
+  })
+
+  it('reads a tag written as plain text, and one without a note', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tags = ['work', { label: 'money' }]
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tags).toEqual([
+        { label: 'work', note: '' },
+        { label: 'money', note: '' },
+      ])
+    }
+  })
+
+  it('loads a file from before tags with no tags', () => {
+    const result = loadAfterEditing((treeData) => {
+      for (const node of Object.values<Record<string, unknown>>(
+        treeData.nodesById,
+      )) {
+        delete node.tags
+      }
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tags).toEqual([])
+    }
+  })
+
+  it('cleans the tags of a file and leaves out repeats', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tags = [
+        { label: ' work ', note: ' Day job ' },
+        'Work',
+        '',
+        '#money',
+      ]
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tags).toEqual([
+        { label: 'work', note: 'Day job' },
+        { label: 'money', note: '' },
+      ])
+    }
+  })
+
+  it('rejects tags that are not a list of text', () => {
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.tags = 'work'
+      }),
+      /invalid list of tags/,
+    )
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.tags = [{ label: 'work', note: 3 }]
+      }),
+      /invalid list of tags/,
+    )
   })
 
   it('drops fields it does not know about', () => {
