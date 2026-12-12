@@ -96,7 +96,7 @@ export default function NodeCard({
             // An outline, since the card's own shadow is set from its color.
             isSelected && 'outline-2 outline-offset-4 outline-accent',
             'flex flex-col items-stretch gap-1.5 rounded-2xl border px-3 py-2 text-left text-ink backdrop-blur hover:brightness-125 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-            isBranch ? 'w-max max-w-52' : 'w-40',
+            isBranch ? (node.description ? 'w-56' : 'w-max max-w-56') : 'w-44',
           )}
           style={{
             borderColor: `${color}b3`,
@@ -121,7 +121,7 @@ export default function NodeCard({
             </span>
             <span
               className={cn(
-                'line-clamp-2 min-w-0 break-words',
+                'min-w-0 break-words',
                 isBranch
                   ? 'text-[12px] leading-tight font-bold tracking-[0.1em] uppercase'
                   : 'text-[13px] leading-snug font-semibold',
@@ -131,8 +131,8 @@ export default function NodeCard({
             </span>
           </span>
           {node.description && (
-            // A short look at it. All of it is in the edit panel.
-            <span className="line-clamp-3 border-t border-ink/10 pt-1.5 text-[11px] leading-snug break-words text-ink/70">
+            // All of it, so the card grows with it and the layout leaves room.
+            <span className="border-t border-ink/10 pt-1.5 text-[11px] leading-snug break-words whitespace-pre-wrap text-ink/70">
               {node.description}
             </span>
           )}
