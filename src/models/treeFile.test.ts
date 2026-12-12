@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Tree, TreeNode } from '@/models/tree'
+import { TREE_NAME_MAX_LENGTH, type Tree, type TreeNode } from '@/models/tree'
 import { exportTreeToJson, loadTreeFromJson } from '@/models/treeFile'
 import {
   addChildNode,
@@ -211,6 +211,14 @@ describe('loading a file that is wrong', () => {
     file.formatVersion = 99
 
     expectError(loadTreeFromJson(JSON.stringify(file), 'x'), /version 99/)
+  })
+
+  it('shortens a tree name that is too long to be saved online', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.name = 'x'.repeat(TREE_NAME_MAX_LENGTH + 50)
+    })
+
+    expect(result.ok && result.tree.name).toBe('x'.repeat(TREE_NAME_MAX_LENGTH))
   })
 
   it('rejects a missing tree name', () => {

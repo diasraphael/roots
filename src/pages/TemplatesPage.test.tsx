@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createTree } from '@/models/treeOperations'
 import { toSavedTree } from '@/storage/savedTree'
 import { createFakeAuthBackend } from '@/test/fakeAuthBackend'
@@ -10,7 +10,10 @@ import {
 } from '@/test/memoryTemplateCatalog'
 import { createMemoryTreeTable } from '@/test/memoryTreeTable'
 import { renderRoute, renderRouteWithAccounts } from '@/test/renderRoute'
+import { exportTreeToJson } from '@/models/treeFile'
+import { makeBigTree } from '@/test/bigTree'
 import { templateIdFor } from '@/templates/templateCatalog'
+import { MAX_TEMPLATE_THOUGHTS } from '@/templates/templateLimits'
 
 const ada = { id: 'ada-id', email: 'ada@example.com' }
 
@@ -75,6 +78,50 @@ describe('TemplatesPage', () => {
       await screen.findByRole('article', { name: 'Reading list, preview' }),
     ).toBeVisible()
     expect(await screen.findAllByText('What is next?')).not.toHaveLength(0)
+  })
+
+  it('does not draw a template too big to preview, but still lets you use it', async () => {
+    const huge = makeSharedTemplate({
+      id: templateIdFor('huge'),
+      name: 'Huge',
+      // Says it is small, which cannot be trusted.
+      thoughtCount: 3,
+      treeJson: exportTreeToJson(makeBigTree(MAX_TEMPLATE_THOUGHTS + 1), 0),
+    })
+    await renderRoute(
+      '/templates',
+      undefined,
+      null,
+      createMemoryTemplateCatalog([huge]),
+    )
+
+    expect(await screen.findByText(/too big to preview/i)).toBeVisible()
+    expect(screen.queryByText('What is inside')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Use this template' }),
+    ).toBeEnabled()
+  })
+
+  it('does not fetch a template again when you come back to it', async () => {
+    const user = userEvent.setup()
+    const catalog = createMemoryTemplateCatalog([
+      readingTemplate,
+      careerTemplate,
+    ])
+    const getTreeJson = vi.spyOn(catalog, 'getTreeJson')
+    await renderRoute('/templates', undefined, null, catalog)
+    await screen.findByRole('article', { name: 'Career map, preview' })
+    await screen.findAllByText('What is next?')
+
+    await user.click(screen.getByRole('button', { name: 'Reading list' }))
+    await screen.findAllByText('What is next?')
+    await user.click(screen.getByRole('button', { name: 'Career map' }))
+    await screen.findAllByText('What is next?')
+
+    expect(getTreeJson.mock.calls.map(([id]) => id)).toEqual([
+      careerTemplate.id,
+      readingTemplate.id,
+    ])
   })
 
   it('says when nothing has been shared yet', async () => {
@@ -230,6 +277,25 @@ describe('TemplatesPage', () => {
       expect(
         await screen.findByRole('article', { name: 'Reading list, preview' }),
       ).toBeVisible()
+    })
+
+    it('forgets a failed removal when you look at another template', async () => {
+      const user = userEvent.setup()
+      const catalog = createMemoryTemplateCatalog([
+        careerTemplate,
+        readingTemplate,
+      ])
+      await renderAsAda(catalog)
+      await user.click(
+        await screen.findByRole('button', { name: 'Remove template' }),
+      )
+      catalog.setOffline(true)
+      await user.click(screen.getByRole('button', { name: 'Remove for good' }))
+      await screen.findByRole('alert')
+
+      await user.click(screen.getByRole('button', { name: 'Reading list' }))
+
+      expect(screen.queryByRole('alert')).toBeNull()
     })
 
     it('keeps the template when you change your mind', async () => {

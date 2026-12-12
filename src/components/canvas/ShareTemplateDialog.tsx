@@ -8,9 +8,13 @@ import type { Tree } from '@/models/tree'
 import { toSavedTree } from '@/storage/savedTree'
 import { readAuthorName, rememberAuthorName } from '@/templates/authorName'
 import {
+  ShareRefusedError,
   templateIdFor,
   type TemplateCatalog,
 } from '@/templates/templateCatalog'
+import { MAX_TEMPLATE_THOUGHTS } from '@/templates/templateLimits'
+import { countThoughts } from '@/models/treeOperations'
+import { formatThoughtCount } from '@/utils/formatThoughtCount'
 
 const AUTHOR_NAME_MAX_LENGTH = 60
 
@@ -31,9 +35,11 @@ export default function ShareTemplateDialog({
   onClose,
 }: ShareTemplateDialogProps) {
   const titleId = useId()
+  const thoughtCount = countThoughts(tree)
   const { user } = useAuth()
   const [authorName, setAuthorName] = useState(readAuthorName)
-  const [error, setError] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [shareError, setShareError] = useState('')
   const [isSharing, setIsSharing] = useState(false)
   const [isShared, setIsShared] = useState(false)
 
@@ -43,11 +49,12 @@ export default function ShareTemplateDialog({
 
     const name = authorName.trim()
     if (name === '') {
-      setError('Add the name to show as the author.')
+      setNameError('Add the name to show as the author.')
       return
     }
 
-    setError('')
+    setNameError('')
+    setShareError('')
     setIsSharing(true)
     try {
       const { thoughtCount, treeJson } = toSavedTree(tree)
@@ -60,8 +67,12 @@ export default function ShareTemplateDialog({
       })
       rememberAuthorName(name)
       setIsShared(true)
-    } catch {
-      setError('Could not share it. Check your connection and try again.')
+    } catch (error) {
+      setShareError(
+        error instanceof ShareRefusedError
+          ? error.message
+          : 'Could not share it. Check your connection and try again.',
+      )
     } finally {
       setIsSharing(false)
     }
@@ -90,6 +101,17 @@ export default function ShareTemplateDialog({
                 <Button onClick={close} autoFocus>
                   Done
                 </Button>
+              </div>
+            </>
+          ) : thoughtCount > MAX_TEMPLATE_THOUGHTS ? (
+            <>
+              <p className="mt-3 text-sm text-slate-200">
+                This tree has {formatThoughtCount(thoughtCount)}, which is too
+                many to share. A template can have up to {MAX_TEMPLATE_THOUGHTS}
+                .
+              </p>
+              <div className="mt-6 flex justify-end">
+                <Button onClick={close}>Close</Button>
               </div>
             </>
           ) : !user ? (
@@ -123,11 +145,16 @@ export default function ShareTemplateDialog({
                 label="Name to show as the author"
                 value={authorName}
                 onChange={(event) => setAuthorName(event.target.value)}
-                error={error}
+                error={nameError}
                 maxLength={AUTHOR_NAME_MAX_LENGTH}
                 autoComplete="nickname"
                 required
               />
+              {shareError && (
+                <p role="alert" className="text-sm text-red-300">
+                  {shareError}
+                </p>
+              )}
               <div className="flex justify-end gap-3 pt-2">
                 <Button variant="secondary" onClick={close}>
                   Cancel

@@ -2,8 +2,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import { createLazyTemplateCatalog } from './lazyTemplateCatalog'
 import { createSupabaseTemplateCatalog } from './supabaseTemplateCatalog'
+import { ShareRefusedError } from './templateCatalog'
 
-type Result = { data?: unknown; error: { message: string } | null }
+type Result = {
+  data?: unknown
+  error: { message: string; code?: string } | null
+}
 
 /**
  * A pretend Supabase client. Every step of a query is recorded, and the
@@ -134,6 +138,22 @@ describe('Supabase template catalog', () => {
     expect(calls).toContainEqual(['eq', 'id', 'template-1'])
     expect(calls).toContainEqual(['eq', 'owner_id', 'ada-id'])
     expect(calls).toContainEqual(['eq', 'is_template', true])
+  })
+
+  it('passes on the database’s own reason for turning a share down', async () => {
+    const { client } = createFakeClient({
+      error: { message: 'You can share up to 20 templates.', code: 'P0001' },
+    })
+
+    await expect(
+      createSupabaseTemplateCatalog(client).publish('ada-id', {
+        id: 't',
+        name: 'n',
+        authorName: 'a',
+        thoughtCount: 0,
+        treeJson: '{}',
+      }),
+    ).rejects.toBeInstanceOf(ShareRefusedError)
   })
 
   it('fails when the database says no', async () => {

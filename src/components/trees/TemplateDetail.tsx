@@ -1,6 +1,8 @@
 import Button from '@/components/Button'
+import type { Tree } from '@/models/tree'
 import type { TemplateTree } from '@/templates/useTemplateTree'
 import type { TemplateSummary } from '@/templates/templateCatalog'
+import { MAX_TEMPLATE_THOUGHTS } from '@/templates/templateLimits'
 import { formatThoughtCount } from '@/utils/formatThoughtCount'
 import TreeOutline from './TreeOutline'
 import TreeReadOnlyMap from './TreeReadOnlyMap'
@@ -83,6 +85,7 @@ export default function TemplateDetail({
         <p className="mt-2 text-xs text-slate-400">
           This is yours. Edit opens the tree it was made from. Share that tree
           as a template again to update it.
+          {!canEdit && ' Edit is ready once your trees have loaded.'}
         </p>
       )}
 
@@ -97,7 +100,11 @@ export default function TemplateDetail({
       )}
 
       <div className="mt-4 space-y-5">
-        {treeState.status === 'ready' ? (
+        {treeState.status === 'ready' && isTooBigToPreview(treeState.tree) ? (
+          <p role="status" className="text-sm text-slate-400">
+            This template is too big to preview here. You can still use it.
+          </p>
+        ) : treeState.status === 'ready' ? (
           <>
             <TreeReadOnlyMap tree={treeState.tree} />
             <TreeOutline tree={treeState.tree} />
@@ -114,4 +121,13 @@ export default function TemplateDetail({
       </div>
     </article>
   )
+}
+
+/**
+ * A template comes from anyone, and its own count of thoughts cannot be
+ * trusted, so the tree itself is counted. Drawing a huge one would freeze
+ * the page.
+ */
+function isTooBigToPreview(tree: Tree): boolean {
+  return Object.keys(tree.nodesById).length > MAX_TEMPLATE_THOUGHTS + 1
 }

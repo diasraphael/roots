@@ -35,6 +35,9 @@ export type TemplateCatalog = {
   remove(ownerId: string, templateId: string): Promise<void>
 }
 
+/** Sharing was turned down, for a reason that is worth telling the person. */
+export class ShareRefusedError extends Error {}
+
 const TEMPLATE_ID_PREFIX = 'template-'
 
 /**

@@ -6,7 +6,7 @@ import GlowPicker from '@/components/forms/GlowPicker'
 import RadioCards from '@/components/forms/RadioCards'
 import TextField from '@/components/forms/TextField'
 import { glowColors, startOptions } from '@/data/newTree'
-import type { Tree } from '@/models/tree'
+import { TREE_NAME_MAX_LENGTH, type Tree } from '@/models/tree'
 import { loadTreeFromJson } from '@/models/treeFile'
 import { createTree } from '@/models/treeOperations'
 import { createId } from '@/utils/createId'
@@ -166,6 +166,7 @@ export default function NewTreeForm({
             value={treeName}
             onChange={(event) => setTreeName(event.target.value)}
             error={errors.treeName}
+            maxLength={TREE_NAME_MAX_LENGTH}
             autoComplete="off"
             required
           />

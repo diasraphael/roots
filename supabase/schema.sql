@@ -69,3 +69,28 @@ create policy "delete own trees"
   on public.trees for delete
   to authenticated
   using (owner_id = (select auth.uid()));
+
+-- One account can share only so many templates, so the public list cannot be
+-- filled by one person. Sharing a tree again replaces its template, and does
+-- not count twice.
+create or replace function public.limit_templates_per_owner()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.is_template and (
+    select count(*)
+    from public.trees
+    where owner_id = new.owner_id and is_template and id <> new.id
+  ) >= 20 then
+    raise exception 'You can share up to 20 templates. Remove one first.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trees_limit_templates on public.trees;
+create trigger trees_limit_templates
+  before insert or update of is_template on public.trees
+  for each row execute function public.limit_templates_per_owner();

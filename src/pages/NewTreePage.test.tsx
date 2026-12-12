@@ -46,6 +46,15 @@ describe('NewTreePage', () => {
     expect(router.state.location.pathname).toBe('/templates')
   })
 
+  it('does not take a tree name too long to be saved', async () => {
+    await renderPage()
+
+    expect(screen.getByLabelText(/tree name/i)).toHaveAttribute(
+      'maxlength',
+      '200',
+    )
+  })
+
   it('lets the user choose a glow color', async () => {
     const user = userEvent.setup()
     await renderPage()

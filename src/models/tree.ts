@@ -32,6 +32,9 @@ export type TreeNode = {
   childIds: string[]
 }
 
+/** The longest a tree name can be. The online table holds no more. */
+export const TREE_NAME_MAX_LENGTH = 200
+
 /**
  * A whole tree. Nodes are kept in one flat lookup table instead of being
  * nested, so a node can be found by its id at any depth, and the tree can

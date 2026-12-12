@@ -115,7 +115,10 @@ export default function TemplatesPage() {
                   name={template.name}
                   details={`By ${template.authorName} · ${formatThoughtCount(template.thoughtCount)}`}
                   isSelected={template.id === selectedTemplate.id}
-                  onSelect={() => setChosenTemplateId(template.id)}
+                  onSelect={() => {
+                    setChosenTemplateId(template.id)
+                    setRemoveFailed(false)
+                  }}
                 />
               </li>
             ))}

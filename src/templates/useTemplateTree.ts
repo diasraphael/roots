@@ -13,24 +13,26 @@ export type TemplateTree =
 
 type Answer = Exclude<TemplateTree, { status: 'loading' }>
 
-/** The tree of one template, fetched when it is chosen. */
+/**
+ * The tree of one template, fetched when it is chosen. Trees already fetched
+ * are kept, so going back to one shows it at once. A failed fetch is not
+ * kept, so choosing it again tries again.
+ */
 export function useTemplateTree(
   catalog: TemplateCatalog | null,
   templateId: string | null,
 ): TemplateTree {
-  // Kept with the template it belongs to, so choosing another one shows
-  // "loading" instead of the previous tree.
-  const [answer, setAnswer] = useState<{
-    templateId: string
-    result: Answer
-  } | null>(null)
+  const [answers, setAnswers] = useState<Record<string, Answer>>({})
+  const answer = templateId === null ? undefined : answers[templateId]
+  const isKept = answer !== undefined && answer.status !== 'failed'
 
   useEffect(() => {
-    if (!catalog || templateId === null) return
+    if (!catalog || templateId === null || isKept) return
 
     let isCancelled = false
     const finish = (result: Answer) => {
-      if (!isCancelled) setAnswer({ templateId, result })
+      if (!isCancelled)
+        setAnswers((kept) => ({ ...kept, [templateId]: result }))
     }
     catalog.getTreeJson(templateId).then(
       (treeJson) => {
@@ -48,9 +50,7 @@ export function useTemplateTree(
     return () => {
       isCancelled = true
     }
-  }, [catalog, templateId])
+  }, [catalog, templateId, isKept])
 
-  return answer?.templateId === templateId
-    ? answer.result
-    : { status: 'loading' }
+  return answer ?? { status: 'loading' }
 }

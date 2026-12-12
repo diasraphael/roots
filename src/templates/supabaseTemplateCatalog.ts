@@ -1,7 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { TemplateCatalog, TemplateSummary } from './templateCatalog'
+import {
+  ShareRefusedError,
+  type TemplateCatalog,
+  type TemplateSummary,
+} from './templateCatalog'
 
 const TABLE = 'trees'
+/** What the database answers when a rule in `schema.sql` raises its own error. */
+const REFUSED_CODE = 'P0001'
 /** The list stops here, so it stays quick however many are shared. */
 const LIST_LIMIT = 100
 
@@ -51,6 +57,9 @@ export function createSupabaseTemplateCatalog(
         },
         { onConflict: 'id' },
       )
+      // The database's own rule about how many one account can share.
+      if (error?.code === REFUSED_CODE)
+        throw new ShareRefusedError(error.message)
       if (error) throw new Error(error.message)
     },
 
