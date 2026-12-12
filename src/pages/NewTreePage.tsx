@@ -25,7 +25,10 @@ export default function NewTreePage() {
           <X className="size-3.5" aria-hidden />
         </Link>
 
-        <NewTreeForm onTreeReady={openNewTree} />
+        <NewTreeForm
+          onTreeReady={openNewTree}
+          onBrowseTemplates={() => navigate('/templates')}
+        />
       </div>
     </div>
   )

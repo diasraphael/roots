@@ -35,11 +35,24 @@ describe('NewTreePage', () => {
     expect(screen.getByRole('radio', { name: 'Gold' })).toBeChecked()
   })
 
-  it('shows the template option as not available yet', async () => {
+  it('takes you to the templates when you start from a template', async () => {
+    const user = userEvent.setup()
+    const router = await renderPage()
+
+    await user.click(screen.getByRole('radio', { name: /from a template/i }))
+    expect(screen.queryByLabelText(/tree name/i)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Browse templates' }))
+
+    expect(router.state.location.pathname).toBe('/templates')
+  })
+
+  it('does not take a tree name too long to be saved', async () => {
     await renderPage()
-    expect(
-      screen.getByRole('radio', { name: /from a template/i }),
-    ).toBeDisabled()
+
+    expect(screen.getByLabelText(/tree name/i)).toHaveAttribute(
+      'maxlength',
+      '200',
+    )
   })
 
   it('lets the user choose a glow color', async () => {

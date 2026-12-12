@@ -8,7 +8,6 @@ function savedTree(id: string, name = `Tree ${id}`): SavedTree {
   return {
     id,
     name,
-    isTemplate: false,
     thoughtCount: 0,
     updatedAt: '2026-12-11T20:00:00.000Z',
     treeJson: '{}',

@@ -6,7 +6,7 @@ import GlowPicker from '@/components/forms/GlowPicker'
 import RadioCards from '@/components/forms/RadioCards'
 import TextField from '@/components/forms/TextField'
 import { glowColors, startOptions } from '@/data/newTree'
-import type { Tree } from '@/models/tree'
+import { TREE_NAME_MAX_LENGTH, type Tree } from '@/models/tree'
 import { loadTreeFromJson } from '@/models/treeFile'
 import { createTree } from '@/models/treeOperations'
 import { createId } from '@/utils/createId'
@@ -42,9 +42,14 @@ function findBlankTreeErrors(
 type NewTreeFormProps = {
   /** Called with the new tree once the form is submitted and valid. */
   onTreeReady: (tree: Tree) => void
+  /** Called when starting from a template is chosen, to pick one there. */
+  onBrowseTemplates: () => void
 }
 
-export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
+export default function NewTreeForm({
+  onTreeReady,
+  onBrowseTemplates,
+}: NewTreeFormProps) {
   const [treeName, setTreeName] = useState(DEFAULT_TREE_NAME)
   const [centerLabel, setCenterLabel] = useState(DEFAULT_CENTER_LABEL)
   const [firstQuestion, setFirstQuestion] = useState(DEFAULT_FIRST_QUESTION)
@@ -56,6 +61,7 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
   const [isReadingFile, setIsReadingFile] = useState(false)
 
   const isImportSelected = startOptionId === 'import'
+  const isTemplateSelected = startOptionId === 'template'
 
   function chooseStartOption(optionId: string) {
     setStartOptionId(optionId)
@@ -120,7 +126,9 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
     // Stop the browser from reloading the page.
     event.preventDefault()
 
-    if (isImportSelected) {
+    if (isTemplateSelected) {
+      onBrowseTemplates()
+    } else if (isImportSelected) {
       await importTreeFromFile()
     } else {
       createBlankTree()
@@ -138,7 +146,12 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
         </p>
       </div>
 
-      {isImportSelected ? (
+      {isTemplateSelected ? (
+        <p className="text-sm text-slate-300">
+          Look through the trees people have shared, and start from the one you
+          like. You get a copy of your own to change.
+        </p>
+      ) : isImportSelected ? (
         <FileField
           label="Tree file"
           accept=".json,application/json"
@@ -153,6 +166,7 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
             value={treeName}
             onChange={(event) => setTreeName(event.target.value)}
             error={errors.treeName}
+            maxLength={TREE_NAME_MAX_LENGTH}
             autoComplete="off"
             required
           />
@@ -181,7 +195,7 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
         selectedId={startOptionId}
         onSelect={chooseStartOption}
       />
-      {!isImportSelected && (
+      {!isImportSelected && !isTemplateSelected && (
         <GlowPicker
           label="Glow"
           colors={glowColors}
@@ -200,7 +214,11 @@ export default function NewTreeForm({ onTreeReady }: NewTreeFormProps) {
           className="disabled:cursor-not-allowed disabled:opacity-50"
           icon={<Sparkle className="size-3" fill="currentColor" aria-hidden />}
         >
-          {isImportSelected ? 'Import tree' : 'Create tree'}
+          {isTemplateSelected
+            ? 'Browse templates'
+            : isImportSelected
+              ? 'Import tree'
+              : 'Create tree'}
         </Button>
       </div>
     </form>

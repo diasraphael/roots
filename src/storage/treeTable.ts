@@ -5,12 +5,9 @@ import type { SavedTree } from './savedTree'
  * edge that talks to the database. `cloudTreeStorage` builds on it.
  */
 export type TreeTable = {
-  /** Every row the account owns. Rows come back as they are, unchecked. */
+  /** Every tree the account owns. Rows come back as they are, unchecked. */
   list(ownerId: string): Promise<unknown[]>
-  /**
-   * Adds the tree, or replaces the one with the same id. Whether it is a
-   * template is left as it is, so saving a tree never unshares a template.
-   */
+  /** Adds the tree, or replaces the one with the same id. */
   upsert(ownerId: string, savedTree: SavedTree): Promise<void>
   remove(ownerId: string, treeId: string): Promise<void>
 }

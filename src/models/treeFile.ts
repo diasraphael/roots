@@ -1,5 +1,6 @@
 import {
   NODE_KINDS,
+  TREE_NAME_MAX_LENGTH,
   type NodeKind,
   type Tree,
   type TreeNode,
@@ -101,7 +102,12 @@ function readTreeFile(fileText: string, newTreeId: string): Tree {
   const treeData = file.tree
   const tree: Tree = {
     id: newTreeId,
-    name: readText(treeData.name, 'the tree name'),
+    // A name from a file can be any length, but a tree can only be saved
+    // online with a name that is short enough.
+    name: readText(treeData.name, 'the tree name').slice(
+      0,
+      TREE_NAME_MAX_LENGTH,
+    ),
     glowColorId: readText(treeData.glowColorId, 'the glow color'),
     firstQuestionNodeId: isOldFormat
       ? null

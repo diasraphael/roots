@@ -9,8 +9,8 @@ export const startOptions = [
   {
     id: 'template',
     title: 'From a template',
-    description: 'Coming soon',
-    isDisabled: true,
+    description: 'Shared by others',
+    isDisabled: false,
   },
   {
     id: 'import',

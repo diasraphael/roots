@@ -9,15 +9,16 @@ export function createSupabaseTreeTable(client: SupabaseClient): TreeTable {
     async list(ownerId) {
       const { data, error } = await client
         .from(TABLE)
-        .select('id, name, is_template, thought_count, updated_at, tree_json')
+        .select('id, name, thought_count, updated_at, tree_json')
         .eq('owner_id', ownerId)
+        // Templates are copies, and are kept apart from the trees.
+        .eq('is_template', false)
         .order('updated_at', { ascending: false })
       if (error) throw new Error(error.message)
 
       return data.map((row) => ({
         id: row.id,
         name: row.name,
-        isTemplate: row.is_template,
         thoughtCount: row.thought_count,
         updatedAt: toIsoText(row.updated_at),
         treeJson: row.tree_json,
@@ -30,8 +31,6 @@ export function createSupabaseTreeTable(client: SupabaseClient): TreeTable {
           id: savedTree.id,
           owner_id: ownerId,
           name: savedTree.name,
-          // `is_template` is left out on purpose: a new row gets false, and a
-          // row that exists keeps what it has.
           thought_count: savedTree.thoughtCount,
           updated_at: savedTree.updatedAt,
           tree_json: savedTree.treeJson,

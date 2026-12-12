@@ -1,21 +1,21 @@
 import { useId } from 'react'
-import type { Tree } from '@/models/tree'
-import { countThoughts } from '@/models/treeOperations'
-import { formatThoughtCount } from '@/utils/formatThoughtCount'
 import { cn } from '@/utils/cn'
 
-type TreeListRowProps = {
-  tree: Tree
+type ListRowProps = {
+  name: string
+  /** A short line under the name, such as how many thoughts there are. */
+  details: string
   isSelected: boolean
   onSelect: () => void
 }
 
-/** One tree in the list. Choosing it shows it beside the list. */
-export default function TreeListRow({
-  tree,
+/** One item in a list that has a preview beside it. Choosing it shows it. */
+export default function ListRow({
+  name,
+  details,
   isSelected,
   onSelect,
-}: TreeListRowProps) {
+}: ListRowProps) {
   const nameId = useId()
   const detailsId = useId()
 
@@ -24,7 +24,7 @@ export default function TreeListRow({
       type="button"
       onClick={onSelect}
       aria-current={isSelected ? 'true' : undefined}
-      // The name is the button's name, and the count is extra detail.
+      // The name is the button's name, and the details are extra.
       aria-labelledby={nameId}
       aria-describedby={detailsId}
       className={cn(
@@ -38,10 +38,13 @@ export default function TreeListRow({
         id={nameId}
         className="block truncate text-sm font-semibold text-white"
       >
-        {tree.name}
+        {name}
       </span>
-      <span id={detailsId} className="mt-0.5 block text-xs text-slate-400">
-        {formatThoughtCount(countThoughts(tree))}
+      <span
+        id={detailsId}
+        className="mt-0.5 block truncate text-xs text-slate-400"
+      >
+        {details}
       </span>
     </button>
   )

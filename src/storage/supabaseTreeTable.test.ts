@@ -33,7 +33,6 @@ function createFakeClient(result: Result = { data: [], error: null }) {
 const savedTree: SavedTree = {
   id: 'tree-1',
   name: 'My tree',
-  isTemplate: false,
   thoughtCount: 3,
   updatedAt: '2026-12-11T20:00:00.123Z',
   treeJson: '{"a":1}',
@@ -46,7 +45,6 @@ describe('Supabase tree table', () => {
         {
           id: 'tree-1',
           name: 'My tree',
-          is_template: true,
           thought_count: 3,
           // The database writes times in this form.
           updated_at: '2026-12-11T20:00:00.123+00:00',
@@ -62,7 +60,6 @@ describe('Supabase tree table', () => {
       {
         id: 'tree-1',
         name: 'My tree',
-        isTemplate: true,
         thoughtCount: 3,
         // Written the way the app writes times, so they compare as text.
         updatedAt: '2026-12-11T20:00:00.123Z',
@@ -71,6 +68,8 @@ describe('Supabase tree table', () => {
     ])
     expect(calls).toContainEqual(['from', 'trees'])
     expect(calls).toContainEqual(['eq', 'owner_id', 'ada-id'])
+    // Shared templates are copies, and are not part of the account's trees.
+    expect(calls).toContainEqual(['eq', 'is_template', false])
     expect(calls).toContainEqual(['order', 'updated_at', { ascending: false }])
   })
 
@@ -87,13 +86,10 @@ describe('Supabase tree table', () => {
     expect(row.updatedAt).toBe('not a time')
   })
 
-  it('saves a tree for its owner without touching whether it is a template', async () => {
+  it('saves a tree for its owner', async () => {
     const { client, calls } = createFakeClient()
 
-    await createSupabaseTreeTable(client).upsert('ada-id', {
-      ...savedTree,
-      isTemplate: true,
-    })
+    await createSupabaseTreeTable(client).upsert('ada-id', savedTree)
 
     const upsert = calls.find(([method]) => method === 'upsert')!
     expect(upsert[1]).toEqual({
@@ -104,7 +100,6 @@ describe('Supabase tree table', () => {
       updated_at: '2026-12-11T20:00:00.123Z',
       tree_json: '{"a":1}',
     })
-    expect(upsert[1]).not.toHaveProperty('is_template')
     expect(upsert[2]).toEqual({ onConflict: 'id' })
   })
 

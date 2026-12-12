@@ -31,6 +31,11 @@ and open their trees from any browser, connect a free [Supabase](https://supabas
    (**Project Settings → API**). For the deployed site, add the same two names
    as GitHub Actions **variables** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 
+Signed-in people can also share a tree as a **template** that everyone can see
+(the **Templates** page needs no account). Templates are rows of the same
+`trees` table, so if you set the project up before templates existed, run
+`supabase/schema.sql` again. It only adds what is missing.
+
 The anon key is meant to be public. Row-level security in `schema.sql` is what
 protects the data.
 
@@ -68,6 +73,7 @@ src/
 ├── models/           # tree types, pure functions to change a tree, JSON export/import
 ├── auth/             # who is signed in (emailed sign-in link)
 ├── storage/          # where trees are kept: this browser or the online account
+├── templates/        # trees shared with everyone: list, share, remove
 ├── supabase/         # the Supabase connection, if configured
 ├── store/            # trees with undo/redo (reducer + provider), saved automatically
 ├── pages/            # one component per route (home, new tree, trees list, tree canvas)

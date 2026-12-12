@@ -95,6 +95,7 @@ export default function SideRail() {
       />
       <RailItem
         label="Templates"
+        to="/templates"
         icon={<LayoutGrid className={iconClasses} aria-hidden />}
       />
       <RailItem

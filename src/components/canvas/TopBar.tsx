@@ -16,6 +16,8 @@ type TopBarProps = {
   onUndo: () => void
   onRedo: () => void
   onDownload: () => void
+  /** Opens sharing as a template. Left out where there is nowhere to share. */
+  onShare?: () => void
 }
 
 const saveStatusText: Record<SaveStatus, Record<SavesTo, string>> = {
@@ -36,6 +38,7 @@ export default function TopBar({
   onUndo,
   onRedo,
   onDownload,
+  onShare,
 }: TopBarProps) {
   return (
     <header
@@ -90,11 +93,13 @@ export default function TopBar({
           isDisabled={!canRedo}
           onClick={onRedo}
         />
-        <CanvasIconButton
-          label="Share"
-          icon={<Share2 className="size-4" aria-hidden />}
-          isComingSoon
-        />
+        {onShare && (
+          <CanvasIconButton
+            label="Share as template"
+            icon={<Share2 className="size-4" aria-hidden />}
+            onClick={onShare}
+          />
+        )}
         <CanvasIconButton
           label="Download tree as JSON"
           icon={<Download className="size-4" aria-hidden />}

@@ -24,7 +24,6 @@ describe('savedTree', () => {
     expect(savedTree).toMatchObject({
       id: 'tree-1',
       name: 'My Life Universe',
-      isTemplate: false,
       // The first question and Career. The center is not counted.
       thoughtCount: 2,
       updatedAt: '2026-12-11T20:00:00.000Z',
@@ -48,7 +47,7 @@ describe('savedTree', () => {
     expect(isSavedTree(null)).toBe(false)
     expect(isSavedTree('text')).toBe(false)
     expect(isSavedTree({ ...toSavedTree(makeTree()), id: '' })).toBe(false)
-    expect(isSavedTree({ ...toSavedTree(makeTree()), isTemplate: 'no' })).toBe(
+    expect(isSavedTree({ ...toSavedTree(makeTree()), thoughtCount: '2' })).toBe(
       false,
     )
   })
