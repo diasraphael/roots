@@ -44,11 +44,8 @@ export function getPathFromCenter(tree: Tree, nodeId: string): TreeNode[] {
   const path: TreeNode[] = []
   let current: TreeNode | undefined = tree.nodesById[nodeId]
   // The loop is bounded by the number of nodes, in case a file was damaged.
-  for (
-    let steps = 0;
-    current && steps <= Object.keys(tree.nodesById).length;
-    steps++
-  ) {
+  const nodeCount = Object.keys(tree.nodesById).length
+  for (let steps = 0; current && steps <= nodeCount; steps++) {
     path.unshift(current)
     current =
       current.parentId === null ? undefined : tree.nodesById[current.parentId]

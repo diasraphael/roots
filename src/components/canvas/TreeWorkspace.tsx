@@ -71,10 +71,23 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
     fitToScreen.current()
   }, [viewMode, focusedBranchId])
 
+  // The branch last looked at, so coming back to Deep picks up where it was
+  // left. It is checked again when used, since the branch may be gone.
+  const lastBranchId = useRef<string | null>(null)
+  useEffect(() => {
+    if (focusedBranchId) lastBranchId.current = focusedBranchId
+  }, [focusedBranchId])
+
   function changeViewMode(newViewMode: ViewMode) {
-    setSearchParams(newViewMode === 'deep' ? { view: 'deep' } : {}, {
-      replace: true,
-    })
+    if (newViewMode === 'universe') {
+      setSearchParams({}, { replace: true })
+      return
+    }
+    const branchId = chooseFocusedBranchId(tree, lastBranchId.current)
+    setSearchParams(
+      branchId ? { view: 'deep', branch: branchId } : { view: 'deep' },
+      { replace: true },
+    )
   }
 
   function chooseBranch(branchId: string) {
@@ -96,7 +109,9 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         placedNodes={placedNodes}
         links={
           deep ? (
-            <DeepLinks placedNodes={placedNodes} />
+            // Another branch starts afresh, so only what is added to this one
+            // draws itself in.
+            <DeepLinks key={focusedBranchId} placedNodes={placedNodes} />
           ) : (
             <CanvasLinks placedNodes={universe.placedNodes} />
           )

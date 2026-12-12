@@ -65,9 +65,9 @@ describe('TreePage', () => {
     ).toBeInTheDocument()
     // Only branches grow from Me, and a new tree has none yet.
     expect(
-      screen
-        .getByRole('main')
-        .querySelectorAll('button[title$="click to edit"]'),
+      within(screen.getByRole('main')).queryAllByRole('button', {
+        name: /^add a thought under/i,
+      }),
     ).toHaveLength(0)
     expect(screen.queryByLabelText(/first question/i)).not.toBeInTheDocument()
   })
@@ -568,7 +568,7 @@ describe('TreePage deep view', () => {
       'aria-pressed',
       'true',
     )
-    expect(router.state.location.search).toBe('?view=deep')
+    expect(router.state.location.search).toBe('?view=deep&branch=Purpose')
     // Purpose is lit, with what is under it, and the others are dimmed.
     expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sleep' })).toBeNull()
@@ -682,6 +682,20 @@ describe('TreePage deep view', () => {
     expect(screen.getByRole('button', { name: 'Meaning' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sleep' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Path' })).toBeNull()
+  })
+
+  it('comes back to the branch that was last looked at', async () => {
+    const user = userEvent.setup()
+    const router = await renderRoute(
+      '/trees/deep?view=deep&branch=Health',
+      await saveDeepTree(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Universe' }))
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(router.state.location.search).toBe('?view=deep&branch=Health')
+    expect(screen.getByRole('button', { name: 'Sleep' })).toBeInTheDocument()
   })
 
   it('shows the center alone in a tree without branches', async () => {
