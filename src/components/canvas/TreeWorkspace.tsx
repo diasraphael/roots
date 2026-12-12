@@ -1,12 +1,14 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { Tree } from '@/models/tree'
 import { exportTreeToJson } from '@/models/treeFile'
 import { layoutTree } from '@/models/treeLayout'
 import { useTrees } from '@/store/TreesContext'
 import { canRedoTree, canUndoTree } from '@/store/treesReducer'
+import { useTemplateCatalog } from '@/templates/TemplateCatalogContext'
 import { downloadTextFile, makeTreeFileName } from '@/utils/downloadTextFile'
 import BottomToolbar from './BottomToolbar'
 import { getCanvasSize } from './canvasSize'
+import ShareTemplateDialog from './ShareTemplateDialog'
 import SideRail from './SideRail'
 import TopBar from './TopBar'
 import TreeCanvas from './TreeCanvas'
@@ -22,6 +24,8 @@ type TreeWorkspaceProps = {
 export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   const { state, dispatch, saveStatus, savesTo } = useTrees()
   const editing = useTreeEditing(tree)
+  const templateCatalog = useTemplateCatalog()
+  const [isSharing, setIsSharing] = useState(false)
 
   const { placedNodes, outerRadius } = useMemo(() => layoutTree(tree), [tree])
   const canvasSize = getCanvasSize(outerRadius)
@@ -56,7 +60,15 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         onDownload={() =>
           downloadTextFile(makeTreeFileName(tree.name), exportTreeToJson(tree))
         }
+        onShare={templateCatalog ? () => setIsSharing(true) : undefined}
       />
+      {isSharing && templateCatalog && (
+        <ShareTemplateDialog
+          tree={tree}
+          catalog={templateCatalog}
+          onClose={() => setIsSharing(false)}
+        />
+      )}
       <SideRail />
       <ViewModeSwitch />
       <BottomToolbar

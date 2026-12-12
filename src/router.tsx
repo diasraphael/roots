@@ -5,6 +5,7 @@ import HomePage from '@/pages/HomePage'
 import NewTreePage from '@/pages/NewTreePage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SignInPage from '@/pages/SignInPage'
+import TemplatesPage from '@/pages/TemplatesPage'
 import TreePage from '@/pages/TreePage'
 import TreesPage from '@/pages/TreesPage'
 
@@ -14,6 +15,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: 'sign-in', element: <SignInPage /> },
+      { path: 'templates', element: <TemplatesPage /> },
       { path: 'trees', element: <TreesPage /> },
       { path: 'trees/new', element: <NewTreePage /> },
       { path: '*', element: <NotFoundPage /> },

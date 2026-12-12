@@ -9,8 +9,6 @@ import { countThoughts } from '@/models/treeOperations'
 export type SavedTree = {
   id: string
   name: string
-  /** Whether the tree is shared with everyone as a template. Not yet used. */
-  isTemplate: boolean
   /** How many thoughts there are, not counting the center. */
   thoughtCount: number
   /** When it was saved, as text like "2026-12-11T20:00:00.000Z". */
@@ -23,7 +21,6 @@ export function toSavedTree(tree: Tree, savedAt: Date = new Date()): SavedTree {
   return {
     id: tree.id,
     name: tree.name,
-    isTemplate: false,
     thoughtCount: countThoughts(tree),
     updatedAt: savedAt.toISOString(),
     treeJson: exportTreeToJson(tree, 0),
@@ -39,7 +36,6 @@ export function isSavedTree(value: unknown): value is SavedTree {
     typeof record.id === 'string' &&
     record.id !== '' &&
     typeof record.name === 'string' &&
-    typeof record.isTemplate === 'boolean' &&
     typeof record.thoughtCount === 'number' &&
     typeof record.updatedAt === 'string' &&
     typeof record.treeJson === 'string'

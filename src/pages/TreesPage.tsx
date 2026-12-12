@@ -4,9 +4,11 @@ import { useAuth } from '@/auth/AuthContext'
 import Button from '@/components/Button'
 import Eyebrow from '@/components/Eyebrow'
 import TreeDetail from '@/components/trees/TreeDetail'
-import TreeListRow from '@/components/trees/TreeListRow'
+import ListRow from '@/components/trees/ListRow'
+import { countThoughts } from '@/models/treeOperations'
 import { useTrees } from '@/store/TreesContext'
 import { getAllTrees } from '@/store/treesReducer'
+import { formatThoughtCount } from '@/utils/formatThoughtCount'
 
 export default function TreesPage() {
   const {
@@ -122,8 +124,9 @@ export default function TreesPage() {
           >
             {trees.map((tree) => (
               <li key={tree.id}>
-                <TreeListRow
-                  tree={tree}
+                <ListRow
+                  name={tree.name}
+                  details={formatThoughtCount(countThoughts(tree))}
                   isSelected={tree.id === selectedTree.id}
                   onSelect={() => setChosenTreeId(tree.id)}
                 />

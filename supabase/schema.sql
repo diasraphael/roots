@@ -1,4 +1,4 @@
--- Roots: where signed-in people keep their trees.
+-- Roots: where signed-in people keep their trees, and the templates they share.
 --
 -- Run this once in the Supabase dashboard: SQL Editor -> New query -> paste -> Run.
 -- It is safe to run again; nothing is dropped.
@@ -9,8 +9,12 @@ create table if not exists public.trees (
   owner_id uuid not null default auth.uid()
     references auth.users (id) on delete cascade,
   name text not null,
-  -- Shared with everyone as a template. Set by the templates feature.
+  -- A template is a copy of a tree that its owner shares with everyone. It is
+  -- a row of its own, so the owner's tree stays private and keeps changing.
   is_template boolean not null default false,
+  -- Who the template says it is by, for templates.
+  author_name text not null default ''
+    check (char_length(author_name) <= 60),
   thought_count integer not null default 0,
   updated_at timestamptz not null default now(),
   -- The tree in the same format as a downloaded tree file.
@@ -20,8 +24,22 @@ create table if not exists public.trees (
   constraint trees_name_size check (char_length(name) <= 200)
 );
 
+-- For a table made by an earlier version of this file.
+alter table public.trees
+  add column if not exists author_name text not null default ''
+    check (char_length(author_name) <= 60);
+
+-- A shared template always says who it is by.
+alter table public.trees drop constraint if exists trees_template_author;
+alter table public.trees
+  add constraint trees_template_author
+  check (not is_template or author_name <> '');
+
 create index if not exists trees_owner_updated_idx
   on public.trees (owner_id, updated_at desc);
+
+create index if not exists trees_templates_idx
+  on public.trees (updated_at desc) where is_template;
 
 alter table public.trees enable row level security;
 

@@ -174,7 +174,6 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    expect(screen.getByRole('button', { name: 'Share' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Show map' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Deep' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Universe' })).toHaveAttribute(
@@ -187,7 +186,7 @@ describe('TreePage', () => {
     const user = userEvent.setup()
     await plantTree(user)
 
-    for (const name of ['Share', 'Show map', 'Deep', 'Templates']) {
+    for (const name of ['Show map', 'Deep', 'Recent']) {
       const control = screen.getByRole('button', { name })
       expect(control.parentElement).toHaveAttribute(
         'title',

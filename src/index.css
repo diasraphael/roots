@@ -131,3 +131,16 @@ body {
     display: none;
   }
 }
+
+/*
+ * A dialog that blocks the page must not let scrolling pass through to the
+ * page behind it.
+ */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
