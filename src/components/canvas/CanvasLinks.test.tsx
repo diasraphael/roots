@@ -9,7 +9,6 @@ function makeTree(thoughtCount: number) {
     id: 'tree',
     name: 'Test',
     centerLabel: 'Me',
-    firstQuestion: '',
     glowColorId: 'gold',
   })
   for (let number = 1; number <= thoughtCount; number++) {

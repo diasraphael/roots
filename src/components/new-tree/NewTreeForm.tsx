@@ -13,7 +13,6 @@ import { createId } from '@/utils/createId'
 
 const DEFAULT_TREE_NAME = 'My Life Universe'
 const DEFAULT_CENTER_LABEL = 'Me'
-const DEFAULT_FIRST_QUESTION = 'Who am I, and what is my purpose in life?'
 const CENTER_LABEL_MAX_LENGTH = 24
 const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024
 
@@ -52,7 +51,6 @@ export default function NewTreeForm({
 }: NewTreeFormProps) {
   const [treeName, setTreeName] = useState(DEFAULT_TREE_NAME)
   const [centerLabel, setCenterLabel] = useState(DEFAULT_CENTER_LABEL)
-  const [firstQuestion, setFirstQuestion] = useState(DEFAULT_FIRST_QUESTION)
   const [startOptionId, setStartOptionId] = useState(startOptions[0].id)
   const [glowColorId, setGlowColorId] = useState(glowColors[0].id)
   const [fileToImport, setFileToImport] = useState<File | null>(null)
@@ -81,7 +79,6 @@ export default function NewTreeForm({
         id: createId(),
         name: treeName.trim(),
         centerLabel: centerLabel.trim(),
-        firstQuestion: firstQuestion.trim(),
         glowColorId,
       }),
     )
@@ -179,12 +176,6 @@ export default function NewTreeForm({
             maxLength={CENTER_LABEL_MAX_LENGTH}
             autoComplete="off"
             required
-          />
-          <TextField
-            label="First question (optional)"
-            value={firstQuestion}
-            onChange={(event) => setFirstQuestion(event.target.value)}
-            autoComplete="off"
           />
         </>
       )}

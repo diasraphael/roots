@@ -9,12 +9,12 @@ import { getNode } from './treeOperations'
  * slice of the circle that is as wide as the number of visible leaves below
  * it (a leaf is a node with no visible children), so a branch with many
  * thoughts gets more room than a branch with one.
- *
- * The first question is a node like any other: the first branch of the
- * center, with the other branches growing out of it.
  */
 
-/** A node together with where it sits. Distances are in pixels. */
+/**
+ * A node together with where it sits on the canvas. Distances are in pixels,
+ * measured from the middle of the canvas, with y growing downwards.
+ */
 export type PlacedNode = {
   node: TreeNode
   /** 0 for the center, 1 for its children, 2 for theirs, and so on. */
@@ -24,13 +24,21 @@ export type PlacedNode = {
    * 1 for the second, and so on. The center belongs to none.
    */
   branchIndex: number | null
+  x: number
+  y: number
+  /**
+   * Only the deep view sets this. A dimmed node is there for context: it can
+   * be chosen to look at, but not edited.
+   */
+  isDimmed?: boolean
+}
+
+/** A node in the universe view, which places nodes on rings. */
+export type RadialPlacedNode = PlacedNode & {
   /** How far the node is from the center, in pixels. */
   radius: number
   /** Which way the node is from the center, in radians (0 is to the right). */
   angle: number
-  /** The same place as `radius` and `angle`, as a point with y growing down. */
-  x: number
-  y: number
 }
 
 /**
@@ -53,7 +61,7 @@ export function getPointOnRing(
 
 export type TreeLayout = {
   /** Every visible node, with parents before their children. */
-  placedNodes: PlacedNode[]
+  placedNodes: RadialPlacedNode[]
   /** How far the outermost ring is from the center. */
   outerRadius: number
 }
@@ -80,6 +88,9 @@ type VisibleNode = {
   depth: number
   branchIndex: number | null
 }
+
+/** What is needed of a parent to say which branch its children belong to. */
+export type BranchParent = VisibleNode
 
 type Slice = { startAngle: number; endAngle: number }
 
@@ -124,7 +135,7 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
       toVisit.push({
         node: getNode(tree, childIds[index]),
         depth: visited.depth + 1,
-        branchIndex: chooseBranchIndex(tree, visited, index),
+        branchIndex: chooseBranchIndex(visited, index),
       })
     }
   }
@@ -134,25 +145,14 @@ function listVisibleNodes(tree: Tree): VisibleNode[] {
 
 /**
  * Which top-level branch a child belongs to, as a number that picks its color.
- * The children of the center and the children of the first question each
- * start a branch of their own, and deeper nodes join the branch they grow from.
- *
- * Branches under the question count up from 1 (the question is 0). Branches
- * straight from the center count down from -1. That way the two kinds do not
- * share colors, and adding one kind never changes the colors of the other.
+ * Each child of the center starts a branch of its own, and deeper nodes join
+ * the branch they grow from.
  */
-function chooseBranchIndex(
-  tree: Tree,
-  parent: VisibleNode,
+export function chooseBranchIndex(
+  parent: BranchParent,
   childPosition: number,
 ): number | null {
-  if (parent.depth === 0) {
-    // The question, when there is one, is always the first child of the center.
-    const hasQuestion = tree.firstQuestionNodeId !== null
-    return hasQuestion && childPosition > 0 ? -childPosition : childPosition
-  }
-  if (parent.node.id === tree.firstQuestionNodeId) return childPosition + 1
-  return parent.branchIndex
+  return parent.depth === 0 ? childPosition : parent.branchIndex
 }
 
 /** For each node id, how many leaves are at or below it. A leaf counts as 1. */

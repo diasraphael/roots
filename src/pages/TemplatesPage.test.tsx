@@ -231,7 +231,6 @@ describe('TemplatesPage', () => {
             id: 'source-1',
             name: 'Career map, a year later',
             centerLabel: 'Me',
-            firstQuestion: '',
             glowColorId: 'gold',
           }),
         ),

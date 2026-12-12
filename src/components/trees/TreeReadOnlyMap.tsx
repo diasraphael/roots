@@ -205,9 +205,6 @@ export default function TreeReadOnlyMap({ tree }: TreeReadOnlyMapProps) {
                   <NodeCard
                     key={placedNode.node.id}
                     placedNode={placedNode}
-                    isFirstQuestion={
-                      placedNode.node.id === tree.firstQuestionNodeId
-                    }
                     hiddenCount={
                       placedNode.node.isCollapsed
                         ? getDescendantIds(tree, placedNode.node.id).length

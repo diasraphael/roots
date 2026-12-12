@@ -6,7 +6,6 @@ import {
   deleteNode,
   renameNode,
   renameTree,
-  setFirstQuestion,
   toggleNodeCollapsed,
   type NewNodeDetails,
 } from '@/models/treeOperations'
@@ -44,13 +43,6 @@ export type TreesAction =
       removedTreeIds: string[]
     }
   | { type: 'treeDeleted'; treeId: string }
-  | {
-      type: 'firstQuestionSet'
-      treeId: string
-      question: string
-      /** The id for the question node, used if the tree has none yet. */
-      newNodeId: string
-    }
   | {
       type: 'nodeAdded'
       treeId: string
@@ -131,11 +123,6 @@ export function treesReducer(
         historiesByTreeId: remainingHistories,
       }
     }
-
-    case 'firstQuestionSet':
-      return recordTreeChange(state, action.treeId, (tree) =>
-        setFirstQuestion(tree, action.question, action.newNodeId),
-      )
 
     case 'nodeAdded':
       return recordTreeChange(state, action.treeId, (tree) =>

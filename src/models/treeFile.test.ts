@@ -4,7 +4,6 @@ import { exportTreeToJson, loadTreeFromJson } from '@/models/treeFile'
 import {
   addChildNode,
   createTree,
-  getFirstQuestionText,
   getNode,
   toggleNodeCollapsed,
 } from '@/models/treeOperations'
@@ -14,10 +13,9 @@ function makeTreeWithBranches(): Tree {
     id: 'original',
     name: 'My Life Universe',
     centerLabel: 'Me',
-    firstQuestion: 'Who am I?',
     glowColorId: 'violet',
   })
-  tree = addChildNode(tree, tree.firstQuestionNodeId!, {
+  tree = addChildNode(tree, tree.centerNodeId, {
     id: 'career',
     kind: 'branch',
     title: 'Career',
@@ -59,43 +57,44 @@ describe('saving and loading a tree', () => {
     expect(result).toEqual({ ok: true, tree: { ...original, id: 'new-id' } })
   })
 
-  it('keeps the first question as a node under the center', () => {
-    const original = makeTreeWithBranches()
-    const result = loadTreeFromJson(exportTreeToJson(original), 'loaded')
-
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.tree.firstQuestionNodeId).toBe(original.firstQuestionNodeId)
-      expect(getFirstQuestionText(result.tree)).toBe('Who am I?')
-    }
-  })
-
-  it('rejects a first question that is missing', () => {
-    expectError(
-      loadAfterEditing((treeData) => {
-        treeData.firstQuestionNodeId = 'nowhere'
-      }),
-      /first question is missing/i,
-    )
-  })
-
-  it('rejects a first question that is not a question under the center', () => {
-    expectError(
-      loadAfterEditing((treeData) => {
-        treeData.firstQuestionNodeId = 'career'
-      }),
-      /not set up as a question under the center/i,
-    )
-  })
-
-  describe('a file from the older format', () => {
-    /** An older file, which kept the question as text, not as a node. */
-    function makeOldFileText(firstQuestion: string): string {
+  describe('a file from an older format', () => {
+    /** A file of version 2, which had the first question as a node. */
+    function makeVersion2FileText(
+      edit: (treeData: Record<string, any>) => void = () => {},
+    ): string {
       let tree = createTree({
         id: 'old',
         name: 'Old tree',
         centerLabel: 'Me',
-        firstQuestion: '',
+        glowColorId: 'gold',
+      })
+      tree = addChildNode(tree, tree.centerNodeId, {
+        id: 'question',
+        kind: 'question',
+        title: 'Who am I?',
+      })
+      tree = addChildNode(tree, 'question', {
+        id: 'career',
+        kind: 'branch',
+        title: 'Career',
+      })
+      const treeData = {
+        name: tree.name,
+        glowColorId: tree.glowColorId,
+        firstQuestionNodeId: 'question',
+        centerNodeId: tree.centerNodeId,
+        nodesById: tree.nodesById,
+      }
+      edit(treeData)
+      return JSON.stringify({ app: 'roots', formatVersion: 2, tree: treeData })
+    }
+
+    /** A file of version 1, which had the first question as text. */
+    function makeVersion1FileText(firstQuestion: string): string {
+      let tree = createTree({
+        id: 'old',
+        name: 'Old tree',
+        centerLabel: 'Me',
         glowColorId: 'gold',
       })
       tree = addChildNode(tree, tree.centerNodeId, {
@@ -116,30 +115,96 @@ describe('saving and loading a tree', () => {
       })
     }
 
-    it('turns the question text into a node that holds the branches', () => {
-      const result = loadTreeFromJson(makeOldFileText('Who am I?'), 'loaded')
+    it('turns the question node of version 2 into a branch, keeping what is under it', () => {
+      const result = loadTreeFromJson(makeVersion2FileText(), 'loaded')
 
       expect(result.ok).toBe(true)
       if (!result.ok) return
       const { tree } = result
-      expect(getFirstQuestionText(tree)).toBe('Who am I?')
-      expect(getNode(tree, tree.firstQuestionNodeId!).childIds).toEqual([
-        'career',
-      ])
-      expect(getNode(tree, 'career').parentId).toBe(tree.firstQuestionNodeId)
+      expect(getNode(tree, tree.centerNodeId).childIds).toEqual(['question'])
+      expect(getNode(tree, 'question')).toMatchObject({
+        kind: 'branch',
+        title: 'Who am I?',
+        childIds: ['career'],
+      })
+      expect(getNode(tree, 'career').parentId).toBe('question')
+      expect(tree).not.toHaveProperty('firstQuestionNodeId')
     })
 
-    it('adds no question node when the old question was empty', () => {
-      const result = loadTreeFromJson(makeOldFileText(''), 'loaded')
+    it('reads a version 2 file that had no question', () => {
+      const result = loadTreeFromJson(
+        makeVersion2FileText((treeData) => {
+          treeData.firstQuestionNodeId = null
+          // Without a question node, the branch grows from the center.
+          delete treeData.nodesById.question
+          treeData.nodesById[treeData.centerNodeId].childIds = ['career']
+          treeData.nodesById.career.parentId = treeData.centerNodeId
+        }),
+        'loaded',
+      )
+
+      expect(result.ok).toBe(true)
+    })
+
+    it('rejects a version 2 first question that is missing', () => {
+      expectError(
+        loadTreeFromJson(
+          makeVersion2FileText((treeData) => {
+            treeData.firstQuestionNodeId = 'nowhere'
+          }),
+          'x',
+        ),
+        /not set up as a question under the center/i,
+      )
+    })
+
+    it('rejects a version 2 first question that is not under the center', () => {
+      expectError(
+        loadTreeFromJson(
+          makeVersion2FileText((treeData) => {
+            treeData.firstQuestionNodeId = 'career'
+          }),
+          'x',
+        ),
+        /not set up as a question under the center/i,
+      )
+    })
+
+    it('turns the question text of version 1 into a branch that holds the branches', () => {
+      const result = loadTreeFromJson(
+        makeVersion1FileText('Who am I?'),
+        'loaded',
+      )
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      const { tree } = result
+      const [firstBranch] = getNode(tree, tree.centerNodeId).childIds
+      expect(getNode(tree, firstBranch)).toMatchObject({
+        kind: 'branch',
+        title: 'Who am I?',
+        childIds: ['career'],
+      })
+      expect(getNode(tree, 'career').parentId).toBe(firstBranch)
+    })
+
+    it('adds nothing when the question text of version 1 was empty', () => {
+      const result = loadTreeFromJson(makeVersion1FileText(''), 'loaded')
 
       expect(result.ok).toBe(true)
       if (result.ok) {
-        expect(result.tree.firstQuestionNodeId).toBeNull()
         expect(getNode(result.tree, 'career').parentId).toBe(
           result.tree.centerNodeId,
         )
       }
     })
+  })
+
+  it('saves in the newest format, which has no first question', () => {
+    const file = JSON.parse(exportTreeToJson(makeTreeWithBranches()))
+
+    expect(file.formatVersion).toBe(3)
+    expect(file.tree).not.toHaveProperty('firstQuestionNodeId')
   })
 
   it('writes readable JSON that does not include the tree id', () => {
@@ -154,7 +219,6 @@ describe('saving and loading a tree', () => {
       id: 'big',
       name: 'Big',
       centerLabel: 'Me',
-      firstQuestion: '',
       glowColorId: 'gold',
     })
     const nodesById: Record<string, TreeNode> = { ...tree.nodesById }

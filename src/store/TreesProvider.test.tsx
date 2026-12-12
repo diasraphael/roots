@@ -66,7 +66,6 @@ describe('saving trees', () => {
             id,
             name: `The ${id} tree`,
             centerLabel: 'Me',
-            firstQuestion: '',
             glowColorId: 'gold',
           }),
           new Date(savedAt),
@@ -92,7 +91,6 @@ describe('saving trees', () => {
         id: 'short-lived',
         name: 'Short lived',
         centerLabel: 'Me',
-        firstQuestion: '',
         glowColorId: 'gold',
       })
       return (
@@ -149,7 +147,6 @@ describe('saving trees', () => {
           id: 'broken',
           name: 'Broken',
           centerLabel: 'Me',
-          firstQuestion: '',
           glowColorId: 'gold',
         }),
       ),
@@ -215,7 +212,6 @@ function makeTree(id: string, name = `Tree ${id}`) {
     id,
     name,
     centerLabel: 'Me',
-    firstQuestion: '',
     glowColorId: 'gold',
   })
 }

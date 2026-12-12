@@ -11,14 +11,16 @@ export function useTreeEditing(tree: Tree) {
   const treeId = tree.id
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null)
 
-  /** Adds a thought under `parentId` and opens it so its text can be typed. */
-  function addThought(parentId: string) {
+  /**
+   * Adds a thought under `parentId` and opens it so its text can be typed.
+   * Gives back the id of the new thought, or nothing when there is no such parent.
+   */
+  function addThought(parentId: string): string | undefined {
     const parent = findNode(tree, parentId)
     if (!parent) return
 
-    // What grows out of the center or the first question is a branch.
-    const isTopLevel =
-      parentId === tree.centerNodeId || parentId === tree.firstQuestionNodeId
+    // What grows out of the center is a branch.
+    const isTopLevel = parentId === tree.centerNodeId
     const kind = isTopLevel ? 'branch' : getKindOfNewThought(parent.kind)
     const newThought = {
       id: createId(),
@@ -32,6 +34,7 @@ export function useTreeEditing(tree: Tree) {
     }
     dispatch({ type: 'nodeAdded', treeId, parentId, newNode: newThought })
     setEditingNodeId(newThought.id)
+    return newThought.id
   }
 
   return {
@@ -51,12 +54,5 @@ export function useTreeEditing(tree: Tree) {
       dispatch({ type: 'nodeDeleted', treeId, nodeId })
       setEditingNodeId(null)
     },
-    setFirstQuestion: (question: string) =>
-      dispatch({
-        type: 'firstQuestionSet',
-        treeId,
-        question,
-        newNodeId: createId(),
-      }),
   }
 }

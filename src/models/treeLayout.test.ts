@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tree } from '@/models/tree'
-import { layoutTree, type PlacedNode } from '@/models/treeLayout'
+import { layoutTree, type RadialPlacedNode } from '@/models/treeLayout'
 import {
   addChildNode,
   createTree,
@@ -12,7 +12,6 @@ function makeTree(): Tree {
     id: 'tree-1',
     name: 'My Life Universe',
     centerLabel: 'Me',
-    firstQuestion: '',
     glowColorId: 'gold',
   })
 }
@@ -29,95 +28,54 @@ function addChildren(tree: Tree, parentId: string, titles: string[]): Tree {
   )
 }
 
-function findPlaced(placedNodes: PlacedNode[], nodeId: string): PlacedNode {
+function findPlaced(
+  placedNodes: RadialPlacedNode[],
+  nodeId: string,
+): RadialPlacedNode {
   const placed = placedNodes.find(({ node }) => node.id === nodeId)
   if (!placed) throw new Error(`"${nodeId}" is not on the canvas`)
   return placed
 }
 
-function distanceFromCenter({ x, y }: PlacedNode): number {
+function distanceFromCenter({ x, y }: RadialPlacedNode): number {
   return Math.hypot(x, y)
 }
 
 describe('layoutTree', () => {
-  it('draws the first question as the first branch of the center', () => {
-    let tree = createTree({
-      id: 'tree-2',
-      name: 'Asking',
-      centerLabel: 'Me',
-      firstQuestion: 'Who am I?',
-      glowColorId: 'gold',
-    })
-    tree = addChild(tree, tree.firstQuestionNodeId!, 'Career')
+  it('draws a lone branch of the center straight up, with its thoughts further out', () => {
+    let tree = makeTree()
+    tree = addChild(tree, tree.centerNodeId, 'Career')
     tree = addChild(tree, 'Career', 'Pay')
     const { placedNodes } = layoutTree(tree)
 
     expect(placedNodes.map(({ node }) => node.id)).toEqual([
-      'tree-2-center',
-      'tree-2-question',
+      'tree-1-center',
       'Career',
       'Pay',
     ])
-    const question = findPlaced(placedNodes, 'tree-2-question')
-    expect(question).toMatchObject({ depth: 1, branchIndex: 0 })
-    // The only branch of the center points straight up.
-    expect(question.x).toBeCloseTo(0)
-    expect(question.y).toBeLessThan(0)
-    expect(findPlaced(placedNodes, 'Career').depth).toBe(2)
-    expect(findPlaced(placedNodes, 'Pay').depth).toBe(3)
+    const career = findPlaced(placedNodes, 'Career')
+    expect(career).toMatchObject({ depth: 1, branchIndex: 0 })
+    expect(career.x).toBeCloseTo(0)
+    expect(career.y).toBeLessThan(0)
+    expect(findPlaced(placedNodes, 'Pay').depth).toBe(2)
   })
 
-  it('gives each branch under the first question its own branch number', () => {
-    let tree = createTree({
-      id: 'tree-2',
-      name: 'Asking',
-      centerLabel: 'Me',
-      firstQuestion: 'Who am I?',
-      glowColorId: 'gold',
-    })
-    tree = addChildren(tree, tree.firstQuestionNodeId!, ['Career', 'Health'])
+  it('gives each branch of the center its own branch number, shared with what is under it', () => {
+    let tree = makeTree()
+    tree = addChildren(tree, tree.centerNodeId, ['Career', 'Health'])
     tree = addChild(tree, 'Health', 'Sleep')
     const { placedNodes } = layoutTree(tree)
 
-    expect(findPlaced(placedNodes, 'tree-2-question').branchIndex).toBe(0)
-    expect(findPlaced(placedNodes, 'Career').branchIndex).toBe(1)
-    expect(findPlaced(placedNodes, 'Health').branchIndex).toBe(2)
-    expect(findPlaced(placedNodes, 'Sleep').branchIndex).toBe(2)
-  })
-
-  it('keeps branches from Me and branches from the question apart in color', () => {
-    let tree = createTree({
-      id: 'tree-2',
-      name: 'Asking',
-      centerLabel: 'Me',
-      firstQuestion: 'Who am I?',
-      glowColorId: 'gold',
-    })
-    tree = addChild(tree, tree.firstQuestionNodeId!, 'Career')
-    tree = addChild(tree, tree.centerNodeId, 'Health')
-    tree = addChild(tree, tree.centerNodeId, 'Family')
-    tree = addChild(tree, 'Health', 'Sleep')
-    const { placedNodes } = layoutTree(tree)
-
-    // Next to the question on the first ring, so straight from Me.
-    expect(findPlaced(placedNodes, 'Health').depth).toBe(1)
-    expect(findPlaced(placedNodes, 'Career').depth).toBe(2)
-    expect(findPlaced(placedNodes, 'Career').branchIndex).toBe(1)
-    expect(findPlaced(placedNodes, 'Health').branchIndex).toBe(-1)
-    expect(findPlaced(placedNodes, 'Family').branchIndex).toBe(-2)
-    expect(findPlaced(placedNodes, 'Sleep').branchIndex).toBe(-1)
+    expect(findPlaced(placedNodes, 'Career').branchIndex).toBe(0)
+    expect(findPlaced(placedNodes, 'Health').branchIndex).toBe(1)
+    expect(findPlaced(placedNodes, 'Sleep').branchIndex).toBe(1)
   })
 
   it('fans the children of a lone branch out on its own side of the center', () => {
-    let tree = createTree({
-      id: 'tree-2',
-      name: 'Asking',
-      centerLabel: 'Me',
-      firstQuestion: 'Who am I?',
-      glowColorId: 'gold',
-    })
+    let tree = makeTree()
+    tree = addChild(tree, tree.centerNodeId, 'Career')
     const titles = ['A', 'B', 'C', 'D', 'E', 'F']
-    tree = addChildren(tree, tree.firstQuestionNodeId!, titles)
+    tree = addChildren(tree, 'Career', titles)
     const { placedNodes } = layoutTree(tree)
 
     for (const title of titles) {
