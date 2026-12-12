@@ -4,6 +4,12 @@ import type { TreesAction, TreesState } from '@/store/treesReducer'
 /** Whether the latest changes have reached storage. */
 export type SaveStatus = 'saved' | 'saving' | 'failed'
 
+/** Where trees are kept: in this browser only, or in a signed-in account. */
+export type SavesTo = 'browser' | 'account'
+
+/** How moving the trees of this browser into an account went. */
+export type AddTreesResult = { added: number; failed: number }
+
 type TreesContextValue = {
   state: TreesState
   dispatch: ActionDispatch<[action: TreesAction]>
@@ -12,6 +18,11 @@ type TreesContextValue = {
   saveStatus: SaveStatus
   /** How many saved trees could not be read, and were left out. */
   unreadableTreeCount: number
+  savesTo: SavesTo
+  /** Trees kept only in this browser, waiting to be added to the account. */
+  treesInBrowserCount: number
+  /** Moves them into the account. They are removed from the browser once safe. */
+  addTreesFromBrowser(): Promise<AddTreesResult>
 }
 
 export const TreesContext = createContext<TreesContextValue | null>(null)

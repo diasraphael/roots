@@ -1,11 +1,14 @@
 import { RouterProvider } from 'react-router/dom'
+import AuthProvider from '@/auth/AuthProvider'
 import { router } from '@/router'
-import TreesProvider from '@/store/TreesProvider'
+import UserTreesProvider from '@/store/UserTreesProvider'
 
 export default function App() {
   return (
-    <TreesProvider>
-      <RouterProvider router={router} />
-    </TreesProvider>
+    <AuthProvider>
+      <UserTreesProvider>
+        <RouterProvider router={router} />
+      </UserTreesProvider>
+    </AuthProvider>
   )
 }

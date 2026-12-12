@@ -10,7 +10,12 @@ import type { Tree } from '@/models/tree'
 import { localTreeStorage } from '@/storage/localTreeStorage'
 import { restoreTree, toSavedTree, type SavedTree } from '@/storage/savedTree'
 import type { TreeStorage } from '@/storage/TreeStorage'
-import { TreesContext, type SaveStatus } from '@/store/TreesContext'
+import {
+  TreesContext,
+  type AddTreesResult,
+  type SaveStatus,
+  type SavesTo,
+} from '@/store/TreesContext'
 import {
   emptyTreesState,
   getAllTrees,
@@ -27,6 +32,13 @@ type TreesProviderProps = {
   children: ReactNode
   /** Where trees are kept between visits. This browser, unless told otherwise. */
   storage?: TreeStorage
+  /** Said to people so they know where their trees are. */
+  savesTo?: SavesTo
+  /**
+   * Trees kept in this browser that can be moved into `storage`, such as
+   * after signing in. Leave it out when `storage` is this browser already.
+   */
+  browserStorage?: TreeStorage
 }
 
 /** The trees in some saved records, and how many records could not be opened. */
@@ -50,11 +62,14 @@ function openSavedTrees(records: SavedTree[]) {
 export default function TreesProvider({
   children,
   storage = localTreeStorage,
+  savesTo = 'browser',
+  browserStorage,
 }: TreesProviderProps) {
   const [state, dispatch] = useReducer(treesReducer, emptyTreesState)
   const [isLoaded, setIsLoaded] = useState(false)
   const [unreadableTreeCount, setUnreadableTreeCount] = useState(0)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
+  const [treesInBrowserCount, setTreesInBrowserCount] = useState(0)
 
   // The version of each tree that storage has, or will get. A tree needs
   // saving when the one in the state is a different object.
@@ -189,6 +204,9 @@ export default function TreesProvider({
     const stopListening = storage.subscribe(() => {
       storage.list().then(({ records }) => {
         if (isCancelled) return
+        // Our own write is on its way. What was just read may be from before
+        // it, and taking it in would undo our change.
+        if (unfinishedWritesRef.current > 0) return
 
         const knownTrees = knownTreesRef.current
         const knownSaveTimes = knownSaveTimesRef.current
@@ -196,8 +214,10 @@ export default function TreesProvider({
 
         const changedTrees = openedTrees
           .filter(({ tree, updatedAt }) => {
-            // The same save we already know about is not a change.
-            return knownSaveTimes.get(tree.id) !== updatedAt
+            // Only a save newer than the one we know about is a change. The
+            // same save, or an older one read late, is not.
+            const knownSaveTime = knownSaveTimes.get(tree.id)
+            return knownSaveTime === undefined || updatedAt > knownSaveTime
           })
           .map(({ tree }) => tree)
         const storedIds = new Set(records.map((record) => record.id))
@@ -234,9 +254,77 @@ export default function TreesProvider({
     }
   }, [isLoaded, storage])
 
+  // Counts the trees in this browser that could join the account.
+  useEffect(() => {
+    if (!isLoaded || !browserStorage) return
+
+    let isCancelled = false
+    browserStorage.list().then(
+      ({ records }) => {
+        if (!isCancelled) setTreesInBrowserCount(records.length)
+      },
+      () => undefined,
+    )
+    return () => {
+      isCancelled = true
+    }
+  }, [isLoaded, browserStorage])
+
+  /** Moves the trees of this browser into the account, one by one. */
+  const addTreesFromBrowser = useCallback(async (): Promise<AddTreesResult> => {
+    if (!browserStorage) return { added: 0, failed: 0 }
+
+    const { records } = await browserStorage.list()
+    const addedTrees: Tree[] = []
+    let failed = 0
+
+    for (const record of records) {
+      const tree = restoreTree(record)
+      if (!tree) {
+        failed++
+        continue
+      }
+
+      const knownSaveTime = knownSaveTimesRef.current.get(record.id)
+      try {
+        // A tree with this id is already in the account. Keep the newer one,
+        // and let the copy in this browser go either way.
+        if (knownSaveTime === undefined || knownSaveTime < record.updatedAt) {
+          await storage.save(record)
+          addedTrees.push(tree)
+          knownTreesRef.current.set(tree.id, tree)
+          knownSaveTimesRef.current.set(tree.id, record.updatedAt)
+        }
+        // Only now that the account has it is the browser's copy let go.
+        await browserStorage.remove(record.id)
+      } catch {
+        failed++
+      }
+    }
+
+    if (addedTrees.length > 0) {
+      dispatch({
+        type: 'treesSynced',
+        changedTrees: addedTrees,
+        removedTreeIds: [],
+      })
+    }
+    setTreesInBrowserCount(failed)
+    return { added: addedTrees.length, failed }
+  }, [browserStorage, storage])
+
   return (
     <TreesContext
-      value={{ state, dispatch, isLoaded, saveStatus, unreadableTreeCount }}
+      value={{
+        state,
+        dispatch,
+        isLoaded,
+        saveStatus,
+        unreadableTreeCount,
+        savesTo,
+        treesInBrowserCount,
+        addTreesFromBrowser,
+      }}
     >
       {children}
     </TreesContext>

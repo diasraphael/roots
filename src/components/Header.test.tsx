@@ -1,13 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import AuthProvider from '@/auth/AuthProvider'
 import Header from '@/components/Header'
 
 function renderHeader() {
   render(
-    <MemoryRouter>
-      <Header />
-    </MemoryRouter>,
+    <AuthProvider backend={null}>
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>
+    </AuthProvider>,
   )
 }
 
