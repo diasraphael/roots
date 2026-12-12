@@ -602,6 +602,21 @@ describe('the edit panel', () => {
     )
   })
 
+  it('shows the description on the card below the title', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await user.click(getThought('Career'))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      'What I do all day',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(getThought('Career')).toHaveTextContent('What I do all day')
+  })
+
   it('keeps the title when another thought is opened without a blur', async () => {
     const user = userEvent.setup()
     await plantTree(user)

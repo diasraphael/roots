@@ -137,6 +137,12 @@ export default function NodeCard({
               )}
             </span>
           </span>
+          {node.description && (
+            // A short look at it. All of it is in the edit panel.
+            <span className="line-clamp-3 text-[11px] leading-snug break-words text-ink/70">
+              {node.description}
+            </span>
+          )}
         </button>
       </HoverPopover>
 
