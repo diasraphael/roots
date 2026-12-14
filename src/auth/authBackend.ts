@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
+import { AUTH_STORAGE_KEY } from '@/supabase/config'
 
 export type AuthUser = {
   id: string
@@ -89,12 +90,38 @@ export function describeSignInError(error: SignInError): string {
   return error.message
 }
 
+function isConnectionError(error: { name?: string; message: string }) {
+  return (
+    error.name === 'AuthRetryableFetchError' ||
+    error.message === 'Failed to fetch'
+  )
+}
+
+/** Who the session kept in this browser belongs to, without asking anyone. */
+function readRememberedUser(): AuthUser | null {
+  try {
+    const text = window.localStorage.getItem(AUTH_STORAGE_KEY)
+    const session: unknown = text === null ? null : JSON.parse(text)
+    const user = (session as { user?: User } | null)?.user
+    return toAuthUser(user)
+  } catch {
+    return null
+  }
+}
+
 export function createSupabaseAuthBackend(client: SupabaseClient): AuthBackend {
   return {
     async getUser() {
       // This also finishes signing in from a link that was just opened.
-      const { data } = await client.auth.getSession()
-      return toAuthUser(data.session?.user)
+      const { data, error } = await client.auth.getSession()
+      if (data.session) return toAuthUser(data.session.user)
+
+      // With no connection a session that has run out cannot be renewed, and
+      // looks like nobody is signed in. The person is still who they were, and
+      // their trees are on this device, so they are let in. Anything that
+      // needs the account waits until there is a connection.
+      if (error && isConnectionError(error)) return readRememberedUser()
+      return null
     },
 
     onUserChange(listener) {

@@ -28,6 +28,10 @@ const saveStatusText: Record<SaveStatus, Record<SavesTo, string>> = {
     account: 'Saved to your account',
   },
   saving: { browser: 'Saving…', account: 'Saving…' },
+  waiting: {
+    browser: 'Saved in this browser',
+    account: 'Saved on this device. Will sync when online',
+  },
   failed: { browser: 'Could not save', account: 'Could not save' },
 }
 

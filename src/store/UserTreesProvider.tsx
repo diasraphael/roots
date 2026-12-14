@@ -1,7 +1,12 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { localTreeStorage } from '@/storage/localTreeStorage'
 import { createCloudTreeStorage } from '@/storage/cloudTreeStorage'
+import { browserKeyValueStore } from '@/storage/keyValueStore'
+import {
+  createOfflineFirstStorage,
+  forgetAccountOnDevice,
+} from '@/storage/offlineFirstStorage'
 import { createLazyTreeTable } from '@/storage/lazyTreeTable'
 import { createSupabaseTreeTable } from '@/storage/supabaseTreeTable'
 import type { TreeTable } from '@/storage/treeTable'
@@ -32,11 +37,34 @@ export default function UserTreesProvider({
   const { status, user } = useAuth()
   const userId = user?.id ?? null
 
+  // The account's trees are kept on this device too, so they open and change
+  // with no connection, and are sent online when there is one.
   const accountStorage = useMemo(
     () =>
-      userId && treeTable ? createCloudTreeStorage(treeTable, userId) : null,
+      userId && treeTable
+        ? createOfflineFirstStorage({
+            cloud: createCloudTreeStorage(treeTable, userId),
+            store: browserKeyValueStore,
+            ownerId: userId,
+          })
+        : null,
     [userId, treeTable],
   )
+
+  // Signing out takes the account's trees off this device, unless some have
+  // not been sent yet.
+  const lastUserIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    const lastUserId = lastUserIdRef.current
+    lastUserIdRef.current = userId
+    if (lastUserId && !userId) {
+      try {
+        forgetAccountOnDevice(browserKeyValueStore, lastUserId)
+      } catch {
+        // Some browsers refuse even to look at `localStorage`.
+      }
+    }
+  }, [userId])
 
   // Wait to hear who is signed in, so trees are not read from the wrong place.
   if (status === 'loading') return null

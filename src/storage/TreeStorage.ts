@@ -23,4 +23,10 @@ export type TreeStorage = {
    * call it. Returns a function that stops listening.
    */
   subscribe?(listener: () => void): () => void
+  /**
+   * For storage that keeps changes on this device until they reach somewhere
+   * else. Calls the listener with how many are still waiting, now and
+   * whenever that changes. Returns a function that stops listening.
+   */
+  watchWaiting?(listener: (waitingCount: number) => void): () => void
 }
