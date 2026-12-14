@@ -42,6 +42,32 @@ describe('lazy auth backend', () => {
     expect(real.sentLinks).toHaveLength(2)
   })
 
+  it('fetches it to sign in with a password', async () => {
+    const { real, load, lazy } = setUp()
+    real.accounts.set('ada@example.com', 'correct horse')
+
+    expect(
+      await lazy.signInWithPassword('ada@example.com', 'correct horse'),
+    ).toBeNull()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('fetches it to make an account and to set a password', async () => {
+    const { real, load, lazy } = setUp()
+
+    const result = await lazy.signUp(
+      'bo@example.com',
+      'long enough',
+      'https://x.test/',
+    )
+    expect(result.error).toBeNull()
+    expect(await lazy.setPassword('another long one')).toBeNull()
+
+    expect(load).toHaveBeenCalledTimes(1)
+    // Making the account signed Bo in, so the new password is Bo's.
+    expect(real.accounts.get('bo@example.com')).toBe('another long one')
+  })
+
   it('passes on sign-ins that happen after it was fetched', async () => {
     const { real, lazy } = setUp()
     const listener = vi.fn()
