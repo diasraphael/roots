@@ -2,7 +2,11 @@ import { createContext, useContext, type ActionDispatch } from 'react'
 import type { TreesAction, TreesState } from '@/store/treesReducer'
 
 /** Whether the latest changes have reached storage. */
-export type SaveStatus = 'saved' | 'saving' | 'failed'
+/**
+ * `waiting` is for an account's trees: saved on this device, and not sent to
+ * the account yet, for example with no connection.
+ */
+export type SaveStatus = 'saved' | 'saving' | 'waiting' | 'failed'
 
 /** Where trees are kept: in this browser only, or in a signed-in account. */
 export type SavesTo = 'browser' | 'account'

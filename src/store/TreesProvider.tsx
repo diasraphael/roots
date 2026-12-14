@@ -70,6 +70,8 @@ export default function TreesProvider({
   const [unreadableTreeCount, setUnreadableTreeCount] = useState(0)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const [treesInBrowserCount, setTreesInBrowserCount] = useState(0)
+  // Changes kept on this device that the account has not received yet.
+  const [waitingCount, setWaitingCount] = useState(0)
 
   // The version of each tree that storage has, or will get. A tree needs
   // saving when the one in the state is a different object.
@@ -254,6 +256,11 @@ export default function TreesProvider({
     }
   }, [isLoaded, storage])
 
+  useEffect(() => {
+    if (!storage.watchWaiting) return
+    return storage.watchWaiting(setWaitingCount)
+  }, [storage])
+
   // Counts the trees in this browser that could join the account.
   useEffect(() => {
     if (!isLoaded || !browserStorage) return
@@ -319,7 +326,8 @@ export default function TreesProvider({
         state,
         dispatch,
         isLoaded,
-        saveStatus,
+        saveStatus:
+          saveStatus === 'saved' && waitingCount > 0 ? 'waiting' : saveStatus,
         unreadableTreeCount,
         savesTo,
         treesInBrowserCount,

@@ -22,6 +22,11 @@ function savedTreeNamed(id: string, name: string) {
   )
 }
 
+/** How many trees the browser keeps for someone who is not signed in. */
+const treesInBrowser = () =>
+  Object.keys(localStorage).filter((key) => key.startsWith('roots.tree.'))
+    .length
+
 beforeEach(() => localStorage.clear())
 afterEach(() => localStorage.clear())
 
@@ -40,7 +45,10 @@ describe('trees of a signed-in account', () => {
     expect(table.treesOf(ada.id).map((tree) => tree.name)).toEqual([
       'My Life Universe',
     ])
-    expect(localStorage.length).toBe(0)
+    // Not in the browser's own trees. A copy for opening offline is kept apart.
+    expect(
+      Object.keys(localStorage).filter((key) => key.startsWith('roots.tree.')),
+    ).toEqual([])
   })
 
   it('lists the trees of the account on any browser', async () => {
@@ -152,13 +160,13 @@ describe('adding the trees of this browser to the account', () => {
     ).toBeVisible()
     expect(screen.getByRole('status')).toHaveTextContent('Added 1')
     expect(table.treesOf(ada.id).map((tree) => tree.id)).toEqual(['local'])
-    expect(localStorage.length).toBe(0)
+    expect(treesInBrowser()).toBe(0)
     expect(
       screen.queryByRole('button', { name: 'Add to my account' }),
     ).not.toBeInTheDocument()
   })
 
-  it('keeps a tree in the browser when the account could not take it', async () => {
+  it('keeps a tree safe on this device when the account cannot take it yet', async () => {
     const user = userEvent.setup()
     const table = createMemoryTreeTable()
     table.upsert = async () => {
@@ -174,13 +182,14 @@ describe('adding the trees of this browser to the account', () => {
       await screen.findByRole('button', { name: 'Add to my account' }),
     )
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'still in this browser',
-    )
-    expect(localStorage.length).toBe(1)
+    // It is in the account's copy on this device, waiting to be sent, so the
+    // browser's own copy is let go.
+    expect(await screen.findByRole('status')).toHaveTextContent('Added 1')
     expect(
-      screen.getByRole('button', { name: 'Add to my account' }),
+      await screen.findByRole('button', { name: 'Stays put' }),
     ).toBeVisible()
+    expect(treesInBrowser()).toBe(0)
+    expect(table.treesOf(ada.id)).toEqual([])
   })
 
   it('does not offer it when signed out', async () => {
