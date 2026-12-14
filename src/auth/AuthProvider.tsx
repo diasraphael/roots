@@ -28,7 +28,7 @@ function getReturnAddress(): string {
     .href
 }
 
-/** Knows who is signed in, and lets people sign in with an emailed link. */
+/** Knows who is signed in, and lets people sign in with a password or an emailed link. */
 export default function AuthProvider({
   children,
   backend = supabaseAuthBackend,
@@ -83,13 +83,62 @@ export default function AuthProvider({
     }
   }
 
+  async function signInWithPassword(
+    email: string,
+    password: string,
+  ): Promise<string | null> {
+    if (!backend) return 'Signing in is not available yet.'
+    try {
+      return await backend.signInWithPassword(email, password)
+    } catch {
+      return 'Could not sign in. Check your connection and try again.'
+    }
+  }
+
+  async function signUp(email: string, password: string) {
+    if (!backend) {
+      return {
+        error: 'Signing in is not available yet.',
+        needsEmailConfirmation: false,
+      }
+    }
+    try {
+      return await backend.signUp(email, password, getReturnAddress())
+    } catch {
+      return {
+        error:
+          'Could not make the account. Check your connection and try again.',
+        needsEmailConfirmation: false,
+      }
+    }
+  }
+
+  async function setPassword(password: string): Promise<string | null> {
+    if (!backend) return 'Signing in is not available yet.'
+    try {
+      return await backend.setPassword(password)
+    } catch {
+      return 'Could not save the password. Check your connection and try again.'
+    }
+  }
+
   async function signOut() {
     await backend?.signOut()
     setUser(null)
   }
 
   return (
-    <AuthContext value={{ status, user, sendMagicLink, signOut }}>
+    <AuthContext
+      value={{
+        status,
+        user,
+        sendMagicLink,
+        signInWithPassword,
+        signUp,
+        setPassword,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext>
   )

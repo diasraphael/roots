@@ -56,6 +56,18 @@ export function createLazyAuthBackend({
       return (await loadBackend()).sendMagicLink(email, redirectTo)
     },
 
+    async signInWithPassword(email, password) {
+      return (await loadBackend()).signInWithPassword(email, password)
+    },
+
+    async signUp(email, password, redirectTo) {
+      return (await loadBackend()).signUp(email, password, redirectTo)
+    },
+
+    async setPassword(password) {
+      return (await loadBackend()).setPassword(password)
+    },
+
     async signOut() {
       if (!loading && !mightBeSignedIn()) return
       await (await loadBackend()).signOut()
