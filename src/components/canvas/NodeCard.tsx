@@ -127,7 +127,7 @@ export default function NodeCard({
                   // As tall as the icon, so a short title sits beside it.
                   'flex min-h-8 items-center break-words',
                   isBranch
-                    ? 'text-[12px] leading-tight font-bold tracking-[0.1em] uppercase'
+                    ? 'text-[13px] leading-tight font-bold tracking-[0.01em] capitalize'
                     : 'text-[13px] leading-snug font-semibold',
                 )}
               >
