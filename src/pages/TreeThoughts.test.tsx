@@ -325,16 +325,60 @@ describe('thoughts on the canvas', () => {
 function getTagNames() {
   return within(screen.getByRole('list', { name: 'Tags' }))
     .getAllByRole('listitem')
-    .map((tag) => tag.querySelector('span')!.textContent)
+    .map((tag) => tag.querySelector('h4')!.textContent)
+}
+
+/** The tag card with this name. */
+function getTagCard(name: string) {
+  const card = within(screen.getByRole('list', { name: 'Tags' }))
+    .getAllByRole('listitem')
+    .find((item) => item.querySelector('h4')!.textContent === name)
+  if (!card) throw new Error(`No tag card named ${name}`)
+  return card
 }
 
 describe('tags on thoughts', () => {
-  async function openEditor(user: User, title: string) {
-    await user.click(getThought(title))
-    return screen.getByRole('textbox', { name: 'Add a tag' })
+  /** Pastes the text, since typing letters that join is not done right in tests. */
+  async function pasteInto(user: User, box: HTMLElement, text: string) {
+    await user.click(box)
+    await user.paste(text)
   }
 
-  it('adds several tags, each with Enter, and shows them in the panel', async () => {
+  async function openEditor(user: User, title: string) {
+    await user.click(getThought(title))
+    return screen.getByRole('textbox', { name: 'Tag name' })
+  }
+
+  async function addTag(user: User, name: string, note = '') {
+    await user.type(screen.getByRole('textbox', { name: 'Tag name' }), name)
+    if (note !== '') {
+      await user.type(
+        screen.getByRole('textbox', { name: 'Note for the new tag' }),
+        note,
+      )
+    }
+    await user.click(screen.getByRole('button', { name: 'Add tag' }))
+  }
+
+  it('adds a tag with a note, and shows it as a card with the name above the note', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+
+    await openEditor(user, 'Career')
+    await addTag(user, 'Isaiah 43:2', 'When thou passest through the waters')
+
+    const card = getTagCard('Isaiah 43:2')
+    expect(card).toHaveTextContent('When thou passest through the waters')
+    // The boxes are ready for the next tag.
+    expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveValue('')
+    expect(
+      screen.getByRole('textbox', { name: 'Note for the new tag' }),
+    ).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveFocus()
+  })
+
+  it('adds a tag without a note, with Enter', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
@@ -355,17 +399,36 @@ describe('tags on thoughts', () => {
     expect(getTagNames()).toEqual(['work', 'money'])
   })
 
-  it('adds a tag with a comma, and keeps one that was typed but not added', async () => {
+  it('does not add a tag until it has a name', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+
+    expect(screen.getByRole('button', { name: 'Add tag' })).toBeDisabled()
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the new tag' }),
+      'A note only',
+    )
+    expect(screen.getByRole('button', { name: 'Add tag' })).toBeDisabled()
+  })
+
+  it('keeps a tag that was typed but not added when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
 
     const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'work,future')
+    await user.type(tagBox, 'work')
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the new tag' }),
+      'My day job',
+    )
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
     await user.click(getThought('Career'))
-    expect(getTagNames()).toEqual(['work', 'future'])
+    expect(getTagNames()).toEqual(['work'])
+    expect(getTagCard('work')).toHaveTextContent('My day job')
   })
 
   it('does not add the same tag twice', async () => {
@@ -397,36 +460,148 @@ describe('tags on thoughts', () => {
     expect(getTagNames()).toEqual(['money'])
   })
 
-  it('adds a note to a tag, and keeps it when the panel closes', async () => {
+  it('adds a note to a tag later, and keeps it when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
 
     const tagBox = await openEditor(user, 'Career')
     await user.type(tagBox, 'work{Enter}money{Enter}')
+    await user.click(
+      within(getTagCard('work')).getByRole('button', { name: 'Add a note' }),
+    )
     await user.type(
       screen.getByRole('textbox', { name: 'Note for the tag work' }),
       'My day job',
     )
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    // Opening the panel again shows the note.
+    // Opening the panel again shows the note on the card.
     await user.click(getThought('Career'))
+    expect(getTagCard('work')).toHaveTextContent('My day job')
+  })
+
+  it('edits the note of a tag from its card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+    await addTag(user, 'work', 'My day job')
+
+    await user.click(screen.getByRole('button', { name: 'Edit the tag work' }))
+    const note = screen.getByRole('textbox', { name: 'Note for the tag work' })
+    expect(note).toHaveValue('My day job')
+    await user.clear(note)
+    await user.type(note, 'Where I spend my days')
+    // Leaving the box keeps the note, and the card shows it as text again.
+    await user.click(screen.getByRole('textbox', { name: 'Tag name' }))
+
     expect(
-      screen.getByRole('textbox', { name: 'Note for the tag work' }),
-    ).toHaveValue('My day job')
+      screen.queryByRole('textbox', { name: 'Note for the tag work' }),
+    ).not.toBeInTheDocument()
+    expect(getTagCard('work')).toHaveTextContent('Where I spend my days')
+  })
+
+  it('adds the Tamil version with the tag, and shows it on the Tamil tab', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Tag name' }),
+      'Ecclesiastes 12:3',
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the new tag' }),
+      'Fear God and keep his commandments',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add Tamil version' }))
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
+      'பிரசங்கி 12:3',
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Note for the new tag in Tamil' }),
+      'தேவனுக்குப் பயந்து',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add tag' }))
+
+    // The form is back on English, ready for the next tag.
+    expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveFocus()
+
+    // The card opens on English, and the Tamil tab shows the Tamil version.
+    const card = getTagCard('Ecclesiastes 12:3')
+    expect(card).toHaveTextContent('Fear God and keep his commandments')
+    await user.click(within(card).getByRole('tab', { name: 'Tamil' }))
+    expect(card.querySelector('h4')).toHaveTextContent('பிரசங்கி 12:3')
+    expect(card).toHaveTextContent('தேவனுக்குப் பயந்து')
+    expect(card).not.toHaveTextContent('Fear God')
+    await user.click(within(card).getByRole('tab', { name: 'English' }))
+    expect(card.querySelector('h4')).toHaveTextContent('Ecclesiastes 12:3')
+  })
+
+  it('adds the Tamil version of a tag later, from its card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+    await addTag(user, 'work', 'Day job')
+
+    const card = getTagCard('work')
+    // A tag with no Tamil has no tabs. They come while editing.
+    expect(within(card).queryByRole('tab')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit the tag work' }))
+    await user.click(within(card).getByRole('tab', { name: 'Tamil' }))
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tamil name for the tag work' }),
+      'வேலை',
+    )
+    // Moving to the note keeps the card open for editing.
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tamil note for the tag work' }),
+      'அன்றாட வேலை',
+    )
+    await user.click(screen.getByRole('textbox', { name: 'Tag name' }))
+
+    expect(card.querySelector('h4')).toHaveTextContent('வேலை')
+    expect(card).toHaveTextContent('அன்றாட வேலை')
+
+    // It is kept when the panel is closed and opened again.
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(getThought('Career'))
+    const reopened = getTagCard('work')
+    await user.click(within(reopened).getByRole('tab', { name: 'Tamil' }))
+    expect(reopened).toHaveTextContent('அன்றாட வேலை')
+  })
+
+  it('needs the English name before a tag can be added', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+
+    await user.click(screen.getByRole('button', { name: 'Add Tamil version' }))
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
+      'வேலை',
+    )
+
+    expect(screen.getByRole('button', { name: 'Add tag' })).toBeDisabled()
+    expect(screen.getByText('A tag also needs its English name.')).toBeVisible()
   })
 
   it('keeps tags off the card, and off its hover popover too', async () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
-    const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'work{Enter}')
-    await user.type(
-      screen.getByRole('textbox', { name: 'Note for the tag work' }),
-      'My day job',
-    )
+    await openEditor(user, 'Career')
+    await addTag(user, 'work', 'My day job')
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
     const card = getThought('Career')
@@ -448,17 +623,19 @@ describe('tags on thoughts', () => {
     const user = userEvent.setup()
     await plantTree(user)
     await addBranch(user, 'Career')
-    const tagBox = await openEditor(user, 'Career')
-    await user.type(tagBox, 'work{Enter}')
-    const note = screen.getByRole('textbox', { name: 'Note for the tag work' })
-    await user.type(note, 'My day job')
-    await user.clear(note)
+    await openEditor(user, 'Career')
+    await addTag(user, 'work', 'My day job')
+    await user.click(screen.getByRole('button', { name: 'Edit the tag work' }))
+    await user.clear(
+      screen.getByRole('textbox', { name: 'Note for the tag work' }),
+    )
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
     await user.click(getThought('Career'))
+    expect(getTagCard('work')).not.toHaveTextContent('My day job')
     expect(
-      screen.getByRole('textbox', { name: 'Note for the tag work' }),
-    ).toHaveValue('')
+      within(getTagCard('work')).getByRole('button', { name: 'Add a note' }),
+    ).toBeVisible()
   })
 
   it('undoes adding a tag', async () => {
@@ -656,7 +833,7 @@ describe('the edit panel', () => {
     await addBranch(user, 'Career')
 
     await user.click(getThought('Career'))
-    await user.click(screen.getByRole('textbox', { name: 'Add a tag' }))
+    await user.click(screen.getByRole('textbox', { name: 'Tag name' }))
     await user.keyboard('   ')
     await user.click(screen.getByRole('textbox', { name: 'Description' }))
     await user.click(screen.getByRole('button', { name: 'Close' }))
