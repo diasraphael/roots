@@ -67,7 +67,13 @@ export type TreesAction =
       nodeId: string
       description: string
     }
-  | { type: 'nodeTagAdded'; treeId: string; nodeId: string; tag: string }
+  | {
+      type: 'nodeTagAdded'
+      treeId: string
+      nodeId: string
+      tag: string
+      note?: string
+    }
   | { type: 'nodeTagRemoved'; treeId: string; nodeId: string; tag: string }
   | {
       type: 'nodeTagNoteChanged'
@@ -170,7 +176,7 @@ export function treesReducer(
 
     case 'nodeTagAdded':
       return recordTreeChange(state, action.treeId, (tree) =>
-        addNodeTag(tree, action.nodeId, action.tag),
+        addNodeTag(tree, action.nodeId, action.tag, action.note),
       )
 
     case 'nodeTagRemoved':

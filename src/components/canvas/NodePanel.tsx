@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { childKinds, getChildKindDetails } from '@/data/nodeKinds'
 import {
@@ -21,7 +21,7 @@ type NodePanelProps = {
   onRename: (title: string) => void
   onChangeDescription: (description: string) => void
   onChangeKind: (kind: ChildNodeKind) => void
-  onAddTag: (tag: string) => void
+  onAddTag: (tag: string, note: string) => void
   onRemoveTag: (tag: string) => void
   onChangeTagNote: (tag: string, note: string) => void
   /** Adds a thought under this one, and opens it. */
@@ -66,7 +66,12 @@ export default function NodePanel({
   const titleRef = useRef<HTMLInputElement>(null)
   const [draftTitle, setDraftTitle] = useState(node.title)
   const [draftDescription, setDraftDescription] = useState(node.description)
+  const tagBoxRef = useRef<HTMLInputElement>(null)
+  // The tag being written, with its note, before it is added.
   const [draftTag, setDraftTag] = useState('')
+  const [draftTagNote, setDraftTagNote] = useState('')
+  // The tag whose note is open for editing, if any.
+  const [editingTag, setEditingTag] = useState<string | null>(null)
   // Notes being written, by tag. A tag not in here shows its saved note.
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({})
 
@@ -104,7 +109,7 @@ export default function NodePanel({
       for (const [tag, note] of Object.entries(draftNotes)) {
         onChangeTagNote(tag, note)
       }
-      if (draftTag.trim() !== '') onAddTag(draftTag)
+      if (draftTag.trim() !== '') onAddTag(draftTag, draftTagNote)
     }
   })
   useEffect(
@@ -125,24 +130,26 @@ export default function NodePanel({
     else if (title !== node.title) onRename(title)
   }
 
-  function addDraftTag() {
+  /** Adds the tag with its note, and is ready for the next one. */
+  function addDraftTag(event: FormEvent) {
+    event.preventDefault()
     if (draftTag.trim() === '') return
-    onAddTag(draftTag)
+    onAddTag(draftTag, draftTagNote)
     setDraftTag('')
-  }
-
-  /** Enter or a comma adds the tag. */
-  function handleTagKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter' || event.key === ',') {
-      event.preventDefault()
-      addDraftTag()
-    }
+    setDraftTagNote('')
+    tagBoxRef.current?.focus({ preventScroll: true })
   }
 
   function saveNote(tag: string) {
     if (draftNotes[tag] === undefined) return
     onChangeTagNote(tag, draftNotes[tag])
     setDraftNotes(({ [tag]: _saved, ...others }) => others)
+  }
+
+  /** Closes the note of a tag, keeping what was written. */
+  function finishNote(tag: string) {
+    saveNote(tag)
+    setEditingTag(null)
   }
 
   return (
@@ -262,63 +269,115 @@ export default function NodePanel({
           </div>
         </section>
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2.5">
           <h3 className={sectionTitleClasses}>
             Tags{node.tags.length > 0 && ` (${node.tags.length})`}
           </h3>
           {node.tags.length > 0 && (
-            <ul aria-label="Tags" className="flex flex-col gap-2">
+            <ul aria-label="Tags" className="flex flex-col gap-2.5">
               {node.tags.map((tag) => (
-                <li key={tag.label} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="max-w-full truncate rounded-full border border-gold-300/40 bg-gold-300/10 px-2.5 py-0.5 text-[11px] font-medium text-accent-strong">
+                <li
+                  key={tag.label}
+                  className="rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="min-w-0 text-xs font-semibold wrap-break-word text-accent-strong">
                       {tag.label}
-                    </span>
+                    </h4>
+                    <div className="-mt-1 -mr-1.5 flex shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setEditingTag(tag.label)}
+                        aria-label={`Edit the note of the tag ${tag.label}`}
+                        title="Edit note"
+                        className="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <Pencil className="size-3" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveTag(tag.label)}
+                        aria-label={`Remove the tag ${tag.label}`}
+                        title="Remove tag"
+                        className="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <X className="size-3.5" aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                  {editingTag === tag.label ? (
+                    <textarea
+                      ref={(box) => box?.focus({ preventScroll: true })}
+                      aria-label={`Note for the tag ${tag.label}`}
+                      value={draftNotes[tag.label] ?? tag.note}
+                      rows={3}
+                      maxLength={TAG_NOTE_MAX_LENGTH}
+                      onChange={(event) =>
+                        setDraftNotes({
+                          ...draftNotes,
+                          [tag.label]: event.target.value,
+                        })
+                      }
+                      onBlur={() => finishNote(tag.label)}
+                      placeholder="A note about this tag"
+                      className={cn(
+                        fieldClasses,
+                        'mt-1.5 resize-y leading-relaxed',
+                      )}
+                    />
+                  ) : tag.note !== '' ? (
+                    <p className="mt-1 text-xs leading-relaxed whitespace-pre-wrap text-ink">
+                      {tag.note}
+                    </p>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => onRemoveTag(tag.label)}
-                      aria-label={`Remove the tag ${tag.label}`}
-                      title="Remove tag"
-                      className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                      onClick={() => setEditingTag(tag.label)}
+                      className="mt-1 cursor-pointer text-[11px] text-slate-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      <X className="size-3.5" aria-hidden />
+                      Add a note
                     </button>
-                  </div>
-                  <textarea
-                    aria-label={`Note for the tag ${tag.label}`}
-                    value={draftNotes[tag.label] ?? tag.note}
-                    rows={2}
-                    maxLength={TAG_NOTE_MAX_LENGTH}
-                    onChange={(event) =>
-                      setDraftNotes({
-                        ...draftNotes,
-                        [tag.label]: event.target.value,
-                      })
-                    }
-                    onBlur={() => saveNote(tag.label)}
-                    placeholder="A note about this tag"
-                    className={cn(fieldClasses, 'resize-y text-[11px]')}
-                  />
+                  )}
                 </li>
               ))}
             </ul>
           )}
-          <input
+          <form
             aria-label="Add a tag"
-            value={draftTag}
-            maxLength={TAG_MAX_LENGTH}
-            disabled={hasMostTags}
-            onChange={(event) => setDraftTag(event.target.value)}
-            onKeyDown={handleTagKeyDown}
-            // A tag typed but not added is kept when the box loses focus.
-            onBlur={addDraftTag}
-            placeholder={
-              hasMostTags
-                ? `Up to ${MAX_TAGS_PER_NODE} tags`
-                : 'Add a tag, then press Enter'
-            }
-            className={cn(fieldClasses, 'text-[11px]')}
-          />
+            onSubmit={addDraftTag}
+            className="flex flex-col gap-2 rounded-xl border border-dashed border-ink/20 p-3"
+          >
+            <input
+              ref={tagBoxRef}
+              aria-label="Tag name"
+              value={draftTag}
+              maxLength={TAG_MAX_LENGTH}
+              disabled={hasMostTags}
+              onChange={(event) => setDraftTag(event.target.value)}
+              placeholder={
+                hasMostTags ? `Up to ${MAX_TAGS_PER_NODE} tags` : 'Tag name'
+              }
+              className={cn(fieldClasses, 'font-medium')}
+            />
+            <textarea
+              aria-label="Note for the new tag"
+              value={draftTagNote}
+              rows={2}
+              maxLength={TAG_NOTE_MAX_LENGTH}
+              disabled={hasMostTags}
+              onChange={(event) => setDraftTagNote(event.target.value)}
+              placeholder="Note (optional)"
+              className={cn(fieldClasses, 'resize-y leading-relaxed')}
+            />
+            <button
+              type="submit"
+              disabled={hasMostTags || draftTag.trim() === ''}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-ink/15 px-3 py-1.5 text-[11px] font-semibold text-ink hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add tag
+            </button>
+          </form>
         </section>
 
         {children.length > 0 && (

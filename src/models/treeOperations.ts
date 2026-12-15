@@ -192,10 +192,16 @@ export function isSameTag(first: string, second: string): boolean {
 }
 
 /**
- * Adds a tag after the tags the node already has. Nothing changes when the
- * tag is empty, the node already has it, or the node has the most it can.
+ * Adds a tag, with a note if there is one, after the tags the node already
+ * has. Nothing changes when the tag is empty, the node already has it, or the
+ * node has the most it can.
  */
-export function addNodeTag(tree: Tree, nodeId: string, text: string): Tree {
+export function addNodeTag(
+  tree: Tree,
+  nodeId: string,
+  text: string,
+  noteText = '',
+): Tree {
   const node = findNode(tree, nodeId)
   const tag = cleanTag(text)
   if (!node || tag === '') return tree
@@ -203,7 +209,7 @@ export function addNodeTag(tree: Tree, nodeId: string, text: string): Tree {
   if (node.tags.some((existing) => isSameTag(existing.label, tag))) return tree
 
   return updateNode(tree, nodeId, {
-    tags: [...node.tags, { label: tag, note: '' }],
+    tags: [...node.tags, { label: tag, note: cleanTagNote(noteText) }],
   })
 }
 

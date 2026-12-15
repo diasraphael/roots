@@ -50,8 +50,8 @@ export function useTreeEditing(tree: Tree) {
       dispatch({ type: 'nodeKindChanged', treeId, nodeId, kind }),
     changeDescription: (nodeId: string, description: string) =>
       dispatch({ type: 'nodeDescriptionChanged', treeId, nodeId, description }),
-    addTag: (nodeId: string, tag: string) =>
-      dispatch({ type: 'nodeTagAdded', treeId, nodeId, tag }),
+    addTag: (nodeId: string, tag: string, note = '') =>
+      dispatch({ type: 'nodeTagAdded', treeId, nodeId, tag, note }),
     removeTag: (nodeId: string, tag: string) =>
       dispatch({ type: 'nodeTagRemoved', treeId, nodeId, tag }),
     changeTagNote: (nodeId: string, tag: string, note: string) =>

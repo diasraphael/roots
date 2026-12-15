@@ -167,7 +167,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
             editing.changeDescription(panelNode.id, description)
           }
           onChangeKind={(kind) => editing.changeKind(panelNode.id, kind)}
-          onAddTag={(tag) => editing.addTag(panelNode.id, tag)}
+          onAddTag={(tag, note) => editing.addTag(panelNode.id, tag, note)}
           onRemoveTag={(tag) => editing.removeTag(panelNode.id, tag)}
           onChangeTagNote={(tag, note) =>
             editing.changeTagNote(panelNode.id, tag, note)

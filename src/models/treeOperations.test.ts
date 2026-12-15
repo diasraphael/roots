@@ -267,6 +267,15 @@ describe('tags', () => {
     expect(tagLabels(tree, 'Career')).toEqual(['work', 'money', 'future'])
   })
 
+  it('adds a tag with a note, cleaned up', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work', '  My day job  ')
+
+    expect(getNode(tree, 'Career').tags).toEqual([
+      { label: 'work', note: 'My day job' },
+    ])
+  })
+
   it('cleans a tag before keeping it', () => {
     expect(cleanTag('  #  big   goals  ')).toBe('big goals')
     expect(cleanTag('   ')).toBe('')
