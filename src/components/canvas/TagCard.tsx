@@ -45,27 +45,42 @@ export default function TagCard({
   onRemove,
 }: TagCardProps) {
   const [language, setLanguage] = useState<TagLanguage>('english')
-  const isTamil = language === 'tamil'
+  const isEditing = draft !== undefined
+  // A tag with no Tamil looks plain, the way a card is by default. The tabs
+  // come with a Tamil version, and while editing, so one can be written.
+  const showTabs = tag.tamil !== undefined || isEditing
+  const isTamil = showTabs && language === 'tamil'
 
   const title = isTamil ? tag.tamil?.label || tag.label : tag.label
   const note = isTamil ? (tag.tamil?.note ?? '') : tag.note
-  const addText =
-    isTamil && tag.tamil === undefined ? 'Add the Tamil version' : 'Add a note'
 
   /** The focus moving between the boxes of this card does not end the editing. */
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
     if (!event.currentTarget.contains(event.relatedTarget)) onFinishEdit()
   }
 
+  const tabs = (
+    <LanguageTabs
+      value={isTamil ? 'tamil' : 'english'}
+      onChange={setLanguage}
+      className="mt-2 self-start"
+    />
+  )
+
   return (
     <li className="rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <LanguageTabs value={language} onChange={setLanguage} />
-        <div className="-mr-1.5 flex shrink-0">
+      <div className="flex items-start justify-between gap-2">
+        <h4
+          lang={isTamil ? 'ta' : undefined}
+          className="min-w-0 text-sm font-semibold wrap-break-word text-accent-strong"
+        >
+          {title}
+        </h4>
+        <div className="-mt-0.5 -mr-1.5 flex shrink-0">
           <button
             type="button"
             onClick={onStartEdit}
-            aria-label={`Edit the note of the tag ${tag.label}`}
+            aria-label={`Edit the tag ${tag.label}`}
             title="Edit"
             className={iconButtonClasses}
           >
@@ -83,59 +98,60 @@ export default function TagCard({
         </div>
       </div>
 
-      {draft && isTamil && (
-        <div onBlur={handleBlur} className="mt-2 flex flex-col gap-1.5">
-          <input
-            ref={(box) => box?.focus({ preventScroll: true })}
-            lang="ta"
-            aria-label={`Tamil name for the tag ${tag.label}`}
-            value={draft.tamilLabel}
-            maxLength={TAG_MAX_LENGTH}
-            onChange={(event) =>
-              onChangeDraft({ ...draft, tamilLabel: event.target.value })
-            }
-            placeholder="Tag name in Tamil"
-            className={cn(tagFieldClasses, 'font-medium')}
-          />
-          <textarea
-            lang="ta"
-            aria-label={`Tamil note for the tag ${tag.label}`}
-            value={draft.tamilNote}
-            rows={3}
-            maxLength={TAG_NOTE_MAX_LENGTH}
-            onChange={(event) =>
-              onChangeDraft({ ...draft, tamilNote: event.target.value })
-            }
-            placeholder="Note in Tamil"
-            className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
-          />
-        </div>
-      )}
-
-      {draft && !isTamil && (
-        <div onBlur={handleBlur} className="mt-2">
-          <textarea
-            ref={(box) => box?.focus({ preventScroll: true })}
-            aria-label={`Note for the tag ${tag.label}`}
-            value={draft.note}
-            rows={3}
-            maxLength={TAG_NOTE_MAX_LENGTH}
-            onChange={(event) =>
-              onChangeDraft({ ...draft, note: event.target.value })
-            }
-            placeholder="A note about this tag"
-            className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
-          />
+      {draft && (
+        <div onBlur={handleBlur} className="flex flex-col">
+          {tabs}
+          <div className="mt-2 flex flex-col gap-1.5">
+            {isTamil ? (
+              <>
+                <input
+                  ref={(box) => box?.focus({ preventScroll: true })}
+                  lang="ta"
+                  aria-label={`Tamil name for the tag ${tag.label}`}
+                  value={draft.tamilLabel}
+                  maxLength={TAG_MAX_LENGTH}
+                  onChange={(event) =>
+                    onChangeDraft({ ...draft, tamilLabel: event.target.value })
+                  }
+                  placeholder="Tag name in Tamil"
+                  className={cn(tagFieldClasses, 'font-medium')}
+                />
+                <textarea
+                  lang="ta"
+                  aria-label={`Tamil note for the tag ${tag.label}`}
+                  value={draft.tamilNote}
+                  rows={3}
+                  maxLength={TAG_NOTE_MAX_LENGTH}
+                  onChange={(event) =>
+                    onChangeDraft({ ...draft, tamilNote: event.target.value })
+                  }
+                  placeholder="Note in Tamil"
+                  className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                />
+              </>
+            ) : (
+              <textarea
+                ref={(box) => box?.focus({ preventScroll: true })}
+                aria-label={`Note for the tag ${tag.label}`}
+                value={draft.note}
+                rows={3}
+                maxLength={TAG_NOTE_MAX_LENGTH}
+                onChange={(event) =>
+                  onChangeDraft({ ...draft, note: event.target.value })
+                }
+                placeholder="A note about this tag"
+                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+              />
+            )}
+          </div>
         </div>
       )}
 
       {!draft && (
-        <div lang={isTamil ? 'ta' : undefined}>
-          <h4 className="mt-2 text-sm font-semibold wrap-break-word text-accent-strong">
-            {title}
-          </h4>
+        <div lang={isTamil ? 'ta' : undefined} className="flex flex-col">
+          {showTabs && tabs}
           {note !== '' ? (
-            <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-ink">
+            <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
               {note}
             </p>
           ) : (
@@ -143,9 +159,9 @@ export default function TagCard({
               type="button"
               onClick={onStartEdit}
               lang="en"
-              className="mt-1 cursor-pointer text-[11px] text-slate-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+              className="mt-1 cursor-pointer self-start text-[11px] text-slate-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
             >
-              {addText}
+              Add a note
             </button>
           )}
         </div>

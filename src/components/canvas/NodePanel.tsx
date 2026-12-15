@@ -77,6 +77,8 @@ export default function NodePanel({
   const [draftTamilLabel, setDraftTamilLabel] = useState('')
   const [draftTamilNote, setDraftTamilNote] = useState('')
   const [newTagLanguage, setNewTagLanguage] = useState<TagLanguage>('english')
+  // The new tag shows the English boxes only, until a Tamil version is asked for.
+  const [hasNewTamil, setHasNewTamil] = useState(false)
   // Tags open for editing, with what is being written. A tag not in here is
   // shown as it is saved.
   const [drafts, setDrafts] = useState<Record<string, TagDraft>>({})
@@ -160,6 +162,7 @@ export default function NodePanel({
     setDraftTamilLabel('')
     setDraftTamilNote('')
     setNewTagLanguage('english')
+    setHasNewTamil(false)
     focusNameBox.current = true
   }
 
@@ -188,6 +191,9 @@ export default function NodePanel({
     setDrafts(({ [label]: _saved, ...others }) => others)
   }
 
+  // A Tamil version already typed stays in view, even if it was not asked for.
+  const showNewTamil =
+    hasNewTamil || draftTamilLabel !== '' || draftTamilNote !== ''
   const filledNewTagLanguages: TagLanguage[] = []
   if (draftTag !== '' || draftTagNote !== '')
     filledNewTagLanguages.push('english')
@@ -341,12 +347,14 @@ export default function NodePanel({
             onSubmit={addDraftTag}
             className="flex flex-col gap-2 rounded-xl border border-dashed border-ink/20 p-3"
           >
-            <LanguageTabs
-              value={newTagLanguage}
-              onChange={setNewTagLanguage}
-              filled={filledNewTagLanguages}
-              className="self-start"
-            />
+            {showNewTamil && (
+              <LanguageTabs
+                value={newTagLanguage}
+                onChange={setNewTagLanguage}
+                filled={filledNewTagLanguages}
+                className="self-start"
+              />
+            )}
             <div hidden={newTagLanguage !== 'english'} className="contents">
               <input
                 ref={tagBoxRef}
@@ -394,10 +402,25 @@ export default function NodePanel({
                 className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
               />
             </div>
-            {newTagLanguage === 'tamil' && draftTag.trim() === '' && (
-              <p className="text-[11px] text-slate-400">
-                A tag also needs its English name.
-              </p>
+            {showNewTamil &&
+              newTagLanguage === 'tamil' &&
+              draftTag.trim() === '' && (
+                <p className="text-[11px] text-slate-400">
+                  A tag also needs its English name.
+                </p>
+              )}
+            {!showNewTamil && (
+              <button
+                type="button"
+                disabled={hasMostTags}
+                onClick={() => {
+                  setHasNewTamil(true)
+                  setNewTagLanguage('tamil')
+                }}
+                className="cursor-pointer self-start text-[11px] text-slate-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Add Tamil version
+              </button>
             )}
             <button
               type="submit"

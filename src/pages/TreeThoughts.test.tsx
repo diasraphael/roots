@@ -488,9 +488,7 @@ describe('tags on thoughts', () => {
     await openEditor(user, 'Career')
     await addTag(user, 'work', 'My day job')
 
-    await user.click(
-      screen.getByRole('button', { name: 'Edit the note of the tag work' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Edit the tag work' }))
     const note = screen.getByRole('textbox', { name: 'Note for the tag work' })
     expect(note).toHaveValue('My day job')
     await user.clear(note)
@@ -518,8 +516,7 @@ describe('tags on thoughts', () => {
       screen.getByRole('textbox', { name: 'Note for the new tag' }),
       'Fear God and keep his commandments',
     )
-    const tabs = screen.getAllByRole('tab', { name: 'Tamil' })
-    await user.click(tabs[tabs.length - 1])
+    await user.click(screen.getByRole('button', { name: 'Add Tamil version' }))
     await pasteInto(
       user,
       screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
@@ -554,10 +551,10 @@ describe('tags on thoughts', () => {
     await addTag(user, 'work', 'Day job')
 
     const card = getTagCard('work')
+    // A tag with no Tamil has no tabs. They come while editing.
+    expect(within(card).queryByRole('tab')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit the tag work' }))
     await user.click(within(card).getByRole('tab', { name: 'Tamil' }))
-    await user.click(
-      within(card).getByRole('button', { name: 'Add the Tamil version' }),
-    )
     await pasteInto(
       user,
       screen.getByRole('textbox', { name: 'Tamil name for the tag work' }),
@@ -588,7 +585,7 @@ describe('tags on thoughts', () => {
     await addBranch(user, 'Career')
     await openEditor(user, 'Career')
 
-    await user.click(screen.getByRole('tab', { name: 'Tamil' }))
+    await user.click(screen.getByRole('button', { name: 'Add Tamil version' }))
     await pasteInto(
       user,
       screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
@@ -628,9 +625,7 @@ describe('tags on thoughts', () => {
     await addBranch(user, 'Career')
     await openEditor(user, 'Career')
     await addTag(user, 'work', 'My day job')
-    await user.click(
-      screen.getByRole('button', { name: 'Edit the note of the tag work' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Edit the tag work' }))
     await user.clear(
       screen.getByRole('textbox', { name: 'Note for the tag work' }),
     )
