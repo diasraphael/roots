@@ -36,10 +36,19 @@ export type TreeNode = {
   tags: NodeTag[]
 }
 
-/** A short label on a thought, with an optional note. */
+/** A short label on a thought, with an optional note, and an optional Tamil version. */
 export type NodeTag = {
+  /** The English name. It is also what tells one tag from another. */
   label: string
   /** More about the tag. Empty when there is nothing to say. */
+  note: string
+  /** The same tag in Tamil. Not there when no Tamil was written. */
+  tamil?: TagVersion
+}
+
+/** The name and the note of a tag in one language. */
+export type TagVersion = {
+  label: string
   note: string
 }
 
@@ -49,7 +58,7 @@ export const MAX_TAGS_PER_NODE = 12
 /** The longest the description of a thought can be. */
 export const DESCRIPTION_MAX_LENGTH = 1000
 /** The longest the note of a tag can be. */
-export const TAG_NOTE_MAX_LENGTH = 300
+export const TAG_NOTE_MAX_LENGTH = 600
 
 /** The longest a tree name can be. The online table holds no more. */
 export const TREE_NAME_MAX_LENGTH = 200

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { childKinds, getChildKindDetails } from '@/data/nodeKinds'
 import {
@@ -7,12 +7,16 @@ import {
   TAG_MAX_LENGTH,
   TAG_NOTE_MAX_LENGTH,
   type ChildNodeKind,
+  type NodeTag,
+  type TagVersion,
   type Tree,
   type TreeNode,
 } from '@/models/tree'
 import { cn } from '@/utils/cn'
 import { tint } from '@/utils/tint'
-import { floatingPanelClasses } from './styles'
+import LanguageTabs, { type TagLanguage } from './LanguageTabs'
+import { fieldClasses, floatingPanelClasses, tagFieldClasses } from './styles'
+import TagCard, { type TagDraft } from './TagCard'
 
 type NodePanelProps = {
   tree: Tree
@@ -21,9 +25,10 @@ type NodePanelProps = {
   onRename: (title: string) => void
   onChangeDescription: (description: string) => void
   onChangeKind: (kind: ChildNodeKind) => void
-  onAddTag: (tag: string) => void
+  onAddTag: (tag: string, note: string, tamil: TagVersion) => void
   onRemoveTag: (tag: string) => void
   onChangeTagNote: (tag: string, note: string) => void
+  onChangeTagTamil: (tag: string, tamil: TagVersion) => void
   /** Adds a thought under this one, and opens it. */
   onAddChild: () => void
   /** Opens another thought, like one of the thoughts under this one. */
@@ -34,8 +39,6 @@ type NodePanelProps = {
 
 const sectionTitleClasses =
   'text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase'
-const fieldClasses =
-  'w-full rounded-lg border border-ink/10 bg-ink/5 px-3 py-2 text-xs text-ink placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50'
 
 /**
  * The side window for one thought, opened by clicking it. It has room for
@@ -57,6 +60,7 @@ export default function NodePanel({
   onAddTag,
   onRemoveTag,
   onChangeTagNote,
+  onChangeTagTamil,
   onAddChild,
   onSelectNode,
   onDelete,
@@ -66,9 +70,18 @@ export default function NodePanel({
   const titleRef = useRef<HTMLInputElement>(null)
   const [draftTitle, setDraftTitle] = useState(node.title)
   const [draftDescription, setDraftDescription] = useState(node.description)
+  const tagBoxRef = useRef<HTMLInputElement>(null)
+  // The tag being written, with its note, before it is added.
   const [draftTag, setDraftTag] = useState('')
-  // Notes being written, by tag. A tag not in here shows its saved note.
-  const [draftNotes, setDraftNotes] = useState<Record<string, string>>({})
+  const [draftTagNote, setDraftTagNote] = useState('')
+  const [draftTamilLabel, setDraftTamilLabel] = useState('')
+  const [draftTamilNote, setDraftTamilNote] = useState('')
+  const [newTagLanguage, setNewTagLanguage] = useState<TagLanguage>('english')
+  // The new tag shows the English boxes only, until a Tamil version is asked for.
+  const [hasNewTamil, setHasNewTamil] = useState(false)
+  // Tags open for editing, with what is being written. A tag not in here is
+  // shown as it is saved.
+  const [drafts, setDrafts] = useState<Record<string, TagDraft>>({})
 
   // The boxes follow the thought when it changes from outside, such as by
   // undo. This is done while drawing, since an effect would draw twice.
@@ -101,10 +114,13 @@ export default function NodePanel({
       if (draftDescription !== node.description) {
         onChangeDescription(draftDescription)
       }
-      for (const [tag, note] of Object.entries(draftNotes)) {
-        onChangeTagNote(tag, note)
+      for (const label of Object.keys(drafts)) saveDraft(label)
+      if (draftTag.trim() !== '') {
+        onAddTag(draftTag, draftTagNote, {
+          label: draftTamilLabel,
+          note: draftTamilNote,
+        })
       }
-      if (draftTag.trim() !== '') onAddTag(draftTag)
     }
   })
   useEffect(
@@ -125,24 +141,64 @@ export default function NodePanel({
     else if (title !== node.title) onRename(title)
   }
 
-  function addDraftTag() {
+  // After a tag is added the English tab and its name box are ready again.
+  const focusNameBox = useRef(false)
+  useEffect(() => {
+    if (!focusNameBox.current) return
+    focusNameBox.current = false
+    tagBoxRef.current?.focus({ preventScroll: true })
+  })
+
+  /** Adds the tag with its notes, and is ready for the next one. */
+  function addDraftTag(event: FormEvent) {
+    event.preventDefault()
     if (draftTag.trim() === '') return
-    onAddTag(draftTag)
+    onAddTag(draftTag, draftTagNote, {
+      label: draftTamilLabel,
+      note: draftTamilNote,
+    })
     setDraftTag('')
+    setDraftTagNote('')
+    setDraftTamilLabel('')
+    setDraftTamilNote('')
+    setNewTagLanguage('english')
+    setHasNewTamil(false)
+    focusNameBox.current = true
   }
 
-  /** Enter or a comma adds the tag. */
-  function handleTagKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter' || event.key === ',') {
-      event.preventDefault()
-      addDraftTag()
-    }
+  function startEditing(tag: NodeTag) {
+    setDrafts((current) => ({
+      ...current,
+      [tag.label]: {
+        note: tag.note,
+        tamilLabel: tag.tamil?.label ?? '',
+        tamilNote: tag.tamil?.note ?? '',
+      },
+    }))
   }
 
-  function saveNote(tag: string) {
-    if (draftNotes[tag] === undefined) return
-    onChangeTagNote(tag, draftNotes[tag])
-    setDraftNotes(({ [tag]: _saved, ...others }) => others)
+  /** Keeps what was written for a tag. Nothing changes where it is the same. */
+  function saveDraft(label: string) {
+    const draft = drafts[label]
+    if (!draft) return
+    onChangeTagNote(label, draft.note)
+    onChangeTagTamil(label, { label: draft.tamilLabel, note: draft.tamilNote })
+  }
+
+  /** Closes a tag card, keeping what was written. */
+  function finishEditing(label: string) {
+    saveDraft(label)
+    setDrafts(({ [label]: _saved, ...others }) => others)
+  }
+
+  // A Tamil version already typed stays in view, even if it was not asked for.
+  const showNewTamil =
+    hasNewTamil || draftTamilLabel !== '' || draftTamilNote !== ''
+  const filledNewTagLanguages: TagLanguage[] = []
+  if (draftTag !== '' || draftTagNote !== '')
+    filledNewTagLanguages.push('english')
+  if (draftTamilLabel !== '' || draftTamilNote !== '') {
+    filledNewTagLanguages.push('tamil')
   }
 
   return (
@@ -262,63 +318,119 @@ export default function NodePanel({
           </div>
         </section>
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2.5">
           <h3 className={sectionTitleClasses}>
             Tags{node.tags.length > 0 && ` (${node.tags.length})`}
           </h3>
           {node.tags.length > 0 && (
-            <ul aria-label="Tags" className="flex flex-col gap-2">
+            <ul aria-label="Tags" className="flex flex-col gap-2.5">
               {node.tags.map((tag) => (
-                <li key={tag.label} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="max-w-full truncate rounded-full border border-gold-300/40 bg-gold-300/10 px-2.5 py-0.5 text-[11px] font-medium text-accent-strong">
-                      {tag.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveTag(tag.label)}
-                      aria-label={`Remove the tag ${tag.label}`}
-                      title="Remove tag"
-                      className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-ink/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      <X className="size-3.5" aria-hidden />
-                    </button>
-                  </div>
-                  <textarea
-                    aria-label={`Note for the tag ${tag.label}`}
-                    value={draftNotes[tag.label] ?? tag.note}
-                    rows={2}
-                    maxLength={TAG_NOTE_MAX_LENGTH}
-                    onChange={(event) =>
-                      setDraftNotes({
-                        ...draftNotes,
-                        [tag.label]: event.target.value,
-                      })
-                    }
-                    onBlur={() => saveNote(tag.label)}
-                    placeholder="A note about this tag"
-                    className={cn(fieldClasses, 'resize-y text-[11px]')}
-                  />
-                </li>
+                <TagCard
+                  key={tag.label}
+                  tag={tag}
+                  draft={drafts[tag.label]}
+                  onStartEdit={() => startEditing(tag)}
+                  onChangeDraft={(draft) =>
+                    setDrafts((current) => ({
+                      ...current,
+                      [tag.label]: draft,
+                    }))
+                  }
+                  onFinishEdit={() => finishEditing(tag.label)}
+                  onRemove={() => onRemoveTag(tag.label)}
+                />
               ))}
             </ul>
           )}
-          <input
+          <form
             aria-label="Add a tag"
-            value={draftTag}
-            maxLength={TAG_MAX_LENGTH}
-            disabled={hasMostTags}
-            onChange={(event) => setDraftTag(event.target.value)}
-            onKeyDown={handleTagKeyDown}
-            // A tag typed but not added is kept when the box loses focus.
-            onBlur={addDraftTag}
-            placeholder={
-              hasMostTags
-                ? `Up to ${MAX_TAGS_PER_NODE} tags`
-                : 'Add a tag, then press Enter'
-            }
-            className={cn(fieldClasses, 'text-[11px]')}
-          />
+            onSubmit={addDraftTag}
+            className="flex flex-col gap-2 rounded-xl border border-dashed border-ink/20 p-3"
+          >
+            {showNewTamil && (
+              <LanguageTabs
+                value={newTagLanguage}
+                onChange={setNewTagLanguage}
+                filled={filledNewTagLanguages}
+                className="self-start"
+              />
+            )}
+            <div hidden={newTagLanguage !== 'english'} className="contents">
+              <input
+                ref={tagBoxRef}
+                aria-label="Tag name"
+                value={draftTag}
+                maxLength={TAG_MAX_LENGTH}
+                disabled={hasMostTags}
+                onChange={(event) => setDraftTag(event.target.value)}
+                placeholder={
+                  hasMostTags ? `Up to ${MAX_TAGS_PER_NODE} tags` : 'Tag name'
+                }
+                className={cn(tagFieldClasses, 'font-medium')}
+              />
+              <textarea
+                aria-label="Note for the new tag"
+                value={draftTagNote}
+                rows={3}
+                maxLength={TAG_NOTE_MAX_LENGTH}
+                disabled={hasMostTags}
+                onChange={(event) => setDraftTagNote(event.target.value)}
+                placeholder="Note (optional)"
+                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+              />
+            </div>
+            <div hidden={newTagLanguage !== 'tamil'} className="contents">
+              <input
+                lang="ta"
+                aria-label="Tag name in Tamil"
+                value={draftTamilLabel}
+                maxLength={TAG_MAX_LENGTH}
+                disabled={hasMostTags}
+                onChange={(event) => setDraftTamilLabel(event.target.value)}
+                placeholder="Tag name in Tamil"
+                className={cn(tagFieldClasses, 'font-medium')}
+              />
+              <textarea
+                lang="ta"
+                aria-label="Note for the new tag in Tamil"
+                value={draftTamilNote}
+                rows={3}
+                maxLength={TAG_NOTE_MAX_LENGTH}
+                disabled={hasMostTags}
+                onChange={(event) => setDraftTamilNote(event.target.value)}
+                placeholder="Note in Tamil (optional)"
+                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+              />
+            </div>
+            {showNewTamil &&
+              newTagLanguage === 'tamil' &&
+              draftTag.trim() === '' && (
+                <p className="text-[11px] text-slate-400">
+                  A tag also needs its English name.
+                </p>
+              )}
+            {!showNewTamil && (
+              <button
+                type="button"
+                disabled={hasMostTags}
+                onClick={() => {
+                  setHasNewTamil(true)
+                  setNewTagLanguage('tamil')
+                }}
+                className="cursor-pointer self-start text-[11px] text-slate-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Add Tamil version
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={hasMostTags || draftTag.trim() === ''}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-ink/15 px-3 py-1.5 text-[11px] font-semibold text-ink hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add tag
+            </button>
+          </form>
         </section>
 
         {children.length > 0 && (
