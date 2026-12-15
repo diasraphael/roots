@@ -5,6 +5,7 @@ import {
   TAG_NOTE_MAX_LENGTH,
   TREE_NAME_MAX_LENGTH,
   type ChildNodeKind,
+  type TagVersion,
   type Tree,
   type TreeNode,
 } from '@/models/tree'
@@ -186,6 +187,16 @@ export function cleanTagNote(text: string): string {
   return text.trim().slice(0, TAG_NOTE_MAX_LENGTH).trim()
 }
 
+/**
+ * Cleans up one version of a tag. Returns undefined when it has neither a name
+ * nor a note, since there is then no version.
+ */
+export function cleanTagVersion(version: TagVersion): TagVersion | undefined {
+  const label = cleanTag(version.label)
+  const note = cleanTagNote(version.note)
+  return label === '' && note === '' ? undefined : { label, note }
+}
+
 /** Whether two tags are the same tag, ignoring capital letters. */
 export function isSameTag(first: string, second: string): boolean {
   return first.toLowerCase() === second.toLowerCase()
@@ -201,6 +212,7 @@ export function addNodeTag(
   nodeId: string,
   text: string,
   noteText = '',
+  tamilVersion?: TagVersion,
 ): Tree {
   const node = findNode(tree, nodeId)
   const tag = cleanTag(text)
@@ -209,7 +221,43 @@ export function addNodeTag(
   if (node.tags.some((existing) => isSameTag(existing.label, tag))) return tree
 
   return updateNode(tree, nodeId, {
-    tags: [...node.tags, { label: tag, note: cleanTagNote(noteText) }],
+    tags: [...node.tags, makeTag(tag, noteText, tamilVersion)],
+  })
+}
+
+function makeTag(label: string, note: string, tamilVersion?: TagVersion) {
+  const tamil = tamilVersion && cleanTagVersion(tamilVersion)
+  return tamil
+    ? { label, note: cleanTagNote(note), tamil }
+    : { label, note: cleanTagNote(note) }
+}
+
+/**
+ * Sets the Tamil version of a tag. A version with no name and no note takes
+ * it away. Nothing changes if the node does not have the tag, or the version
+ * is the same.
+ */
+export function changeNodeTagTamil(
+  tree: Tree,
+  nodeId: string,
+  label: string,
+  version: TagVersion,
+): Tree {
+  const node = findNode(tree, nodeId)
+  const tag = node?.tags.find((existing) => existing.label === label)
+  if (!node || !tag) return tree
+
+  const tamil = cleanTagVersion(version)
+  if (tamil?.label === tag.tamil?.label && tamil?.note === tag.tamil?.note) {
+    return tree
+  }
+
+  return updateNode(tree, nodeId, {
+    tags: node.tags.map((existing) => {
+      if (existing !== tag) return existing
+      const { tamil: _old, ...rest } = existing
+      return tamil ? { ...rest, tamil } : rest
+    }),
   })
 }
 

@@ -10,6 +10,7 @@ import {
 import {
   addChildNode,
   addNodeTag,
+  changeNodeTagTamil,
   changeNodeDescription,
   changeNodeKind,
   changeNodeTagNote,
@@ -274,6 +275,72 @@ describe('tags', () => {
     expect(getNode(tree, 'Career').tags).toEqual([
       { label: 'work', note: 'My day job' },
     ])
+  })
+
+  it('adds a tag with a Tamil version', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work', 'Day job', {
+      label: ' வேலை ',
+      note: 'அன்றாட வேலை',
+    })
+
+    expect(getNode(tree, 'Career').tags).toEqual([
+      {
+        label: 'work',
+        note: 'Day job',
+        tamil: { label: 'வேலை', note: 'அன்றாட வேலை' },
+      },
+    ])
+  })
+
+  it('leaves out an empty Tamil version', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work', '', { label: ' ', note: '' })
+
+    expect(getNode(tree, 'Career').tags).toEqual([{ label: 'work', note: '' }])
+  })
+
+  it('sets, changes and takes away the Tamil version of a tag', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work', 'Day job')
+
+    tree = changeNodeTagTamil(tree, 'Career', 'work', {
+      label: 'வேலை',
+      note: '',
+    })
+    expect(getNode(tree, 'Career').tags[0].tamil).toEqual({
+      label: 'வேலை',
+      note: '',
+    })
+
+    const same = changeNodeTagTamil(tree, 'Career', 'work', {
+      label: 'வேலை',
+      note: '',
+    })
+    expect(same).toBe(tree)
+
+    tree = changeNodeTagTamil(tree, 'Career', 'work', { label: '', note: '' })
+    expect(getNode(tree, 'Career').tags).toEqual([
+      { label: 'work', note: 'Day job' },
+    ])
+    expect(
+      changeNodeTagTamil(tree, 'Career', 'nope', { label: 'x', note: '' }),
+    ).toBe(tree)
+  })
+
+  it('keeps the Tamil version when the English note changes', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = addNodeTag(tree, 'Career', 'work', 'Day job', {
+      label: 'வேலை',
+      note: '',
+    })
+    tree = changeNodeTagNote(tree, 'Career', 'work', 'Work')
+
+    expect(getNode(tree, 'Career').tags[0]).toEqual({
+      label: 'work',
+      note: 'Work',
+      tamil: { label: 'வேலை', note: '' },
+    })
   })
 
   it('cleans a tag before keeping it', () => {

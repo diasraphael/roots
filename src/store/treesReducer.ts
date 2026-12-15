@@ -1,9 +1,10 @@
-import type { ChildNodeKind, Tree } from '@/models/tree'
+import type { ChildNodeKind, TagVersion, Tree } from '@/models/tree'
 import {
   addChildNode,
   addNodeTag,
   changeNodeDescription,
   changeNodeTagNote,
+  changeNodeTagTamil,
   changeNodeKind,
   copyCollapsedStates,
   deleteNode,
@@ -73,6 +74,14 @@ export type TreesAction =
       nodeId: string
       tag: string
       note?: string
+      tamil?: TagVersion
+    }
+  | {
+      type: 'nodeTagTamilChanged'
+      treeId: string
+      nodeId: string
+      tag: string
+      tamil: TagVersion
     }
   | { type: 'nodeTagRemoved'; treeId: string; nodeId: string; tag: string }
   | {
@@ -176,7 +185,12 @@ export function treesReducer(
 
     case 'nodeTagAdded':
       return recordTreeChange(state, action.treeId, (tree) =>
-        addNodeTag(tree, action.nodeId, action.tag, action.note),
+        addNodeTag(tree, action.nodeId, action.tag, action.note, action.tamil),
+      )
+
+    case 'nodeTagTamilChanged':
+      return recordTreeChange(state, action.treeId, (tree) =>
+        changeNodeTagTamil(tree, action.nodeId, action.tag, action.tamil),
       )
 
     case 'nodeTagRemoved':

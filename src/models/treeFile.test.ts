@@ -267,6 +267,42 @@ describe('saving and loading a tree', () => {
     }
   })
 
+  it('keeps the Tamil version of a tag through saving and loading', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tags = [
+        {
+          label: 'work',
+          note: 'Day job',
+          tamil: { label: 'வேலை', note: 'வேலை' },
+        },
+        { label: 'money', note: '', tamil: { label: '', note: '' } },
+      ]
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tags).toEqual([
+        {
+          label: 'work',
+          note: 'Day job',
+          tamil: { label: 'வேலை', note: 'வேலை' },
+        },
+        { label: 'money', note: '' },
+      ])
+    }
+  })
+
+  it('rejects a Tamil version that is not text', () => {
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.tags = [
+          { label: 'work', note: '', tamil: { label: 3 } },
+        ]
+      }),
+      /invalid list of tags/,
+    )
+  })
+
   it('reads a tag written as plain text, and one without a note', () => {
     const result = loadAfterEditing((treeData) => {
       treeData.nodesById.career.tags = ['work', { label: 'money' }]

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ChildNodeKind, Tree } from '@/models/tree'
+import type { ChildNodeKind, TagVersion, Tree } from '@/models/tree'
 import { findNode } from '@/models/treeOperations'
 import { getChildKindDetails, getKindOfNewThought } from '@/data/nodeKinds'
 import { useTrees } from '@/store/TreesContext'
@@ -50,8 +50,10 @@ export function useTreeEditing(tree: Tree) {
       dispatch({ type: 'nodeKindChanged', treeId, nodeId, kind }),
     changeDescription: (nodeId: string, description: string) =>
       dispatch({ type: 'nodeDescriptionChanged', treeId, nodeId, description }),
-    addTag: (nodeId: string, tag: string, note = '') =>
-      dispatch({ type: 'nodeTagAdded', treeId, nodeId, tag, note }),
+    addTag: (nodeId: string, tag: string, note = '', tamil?: TagVersion) =>
+      dispatch({ type: 'nodeTagAdded', treeId, nodeId, tag, note, tamil }),
+    changeTagTamil: (nodeId: string, tag: string, tamil: TagVersion) =>
+      dispatch({ type: 'nodeTagTamilChanged', treeId, nodeId, tag, tamil }),
     removeTag: (nodeId: string, tag: string) =>
       dispatch({ type: 'nodeTagRemoved', treeId, nodeId, tag }),
     changeTagNote: (nodeId: string, tag: string, note: string) =>

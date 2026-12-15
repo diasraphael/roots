@@ -338,6 +338,12 @@ function getTagCard(name: string) {
 }
 
 describe('tags on thoughts', () => {
+  /** Pastes the text, since typing letters that join is not done right in tests. */
+  async function pasteInto(user: User, box: HTMLElement, text: string) {
+    await user.click(box)
+    await user.paste(text)
+  }
+
   async function openEditor(user: User, title: string) {
     await user.click(getThought(title))
     return screen.getByRole('textbox', { name: 'Tag name' })
@@ -496,6 +502,101 @@ describe('tags on thoughts', () => {
       screen.queryByRole('textbox', { name: 'Note for the tag work' }),
     ).not.toBeInTheDocument()
     expect(getTagCard('work')).toHaveTextContent('Where I spend my days')
+  })
+
+  it('adds the Tamil version with the tag, and shows it on the Tamil tab', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Tag name' }),
+      'Ecclesiastes 12:3',
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the new tag' }),
+      'Fear God and keep his commandments',
+    )
+    const tabs = screen.getAllByRole('tab', { name: 'Tamil' })
+    await user.click(tabs[tabs.length - 1])
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
+      'பிரசங்கி 12:3',
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Note for the new tag in Tamil' }),
+      'தேவனுக்குப் பயந்து',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add tag' }))
+
+    // The form is back on English, ready for the next tag.
+    expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveFocus()
+
+    // The card opens on English, and the Tamil tab shows the Tamil version.
+    const card = getTagCard('Ecclesiastes 12:3')
+    expect(card).toHaveTextContent('Fear God and keep his commandments')
+    await user.click(within(card).getByRole('tab', { name: 'Tamil' }))
+    expect(card.querySelector('h4')).toHaveTextContent('பிரசங்கி 12:3')
+    expect(card).toHaveTextContent('தேவனுக்குப் பயந்து')
+    expect(card).not.toHaveTextContent('Fear God')
+    await user.click(within(card).getByRole('tab', { name: 'English' }))
+    expect(card.querySelector('h4')).toHaveTextContent('Ecclesiastes 12:3')
+  })
+
+  it('adds the Tamil version of a tag later, from its card', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+    await addTag(user, 'work', 'Day job')
+
+    const card = getTagCard('work')
+    await user.click(within(card).getByRole('tab', { name: 'Tamil' }))
+    await user.click(
+      within(card).getByRole('button', { name: 'Add the Tamil version' }),
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tamil name for the tag work' }),
+      'வேலை',
+    )
+    // Moving to the note keeps the card open for editing.
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tamil note for the tag work' }),
+      'அன்றாட வேலை',
+    )
+    await user.click(screen.getByRole('textbox', { name: 'Tag name' }))
+
+    expect(card.querySelector('h4')).toHaveTextContent('வேலை')
+    expect(card).toHaveTextContent('அன்றாட வேலை')
+
+    // It is kept when the panel is closed and opened again.
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(getThought('Career'))
+    const reopened = getTagCard('work')
+    await user.click(within(reopened).getByRole('tab', { name: 'Tamil' }))
+    expect(reopened).toHaveTextContent('அன்றாட வேலை')
+  })
+
+  it('needs the English name before a tag can be added', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await openEditor(user, 'Career')
+
+    await user.click(screen.getByRole('tab', { name: 'Tamil' }))
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
+      'வேலை',
+    )
+
+    expect(screen.getByRole('button', { name: 'Add tag' })).toBeDisabled()
+    expect(screen.getByText('A tag also needs its English name.')).toBeVisible()
   })
 
   it('keeps tags off the card, and off its hover popover too', async () => {

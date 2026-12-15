@@ -5,12 +5,14 @@ import {
   TREE_NAME_MAX_LENGTH,
   type NodeKind,
   type NodeTag,
+  type TagVersion,
   type Tree,
   type TreeNode,
 } from '@/models/tree'
 import {
   cleanTag,
   cleanTagNote,
+  cleanTagVersion,
   findNode,
   getDescendantIds,
   getNode,
@@ -311,10 +313,32 @@ function readTag(rawTag: unknown, nodeId: string): NodeTag {
     isString(rawTag.label) &&
     (rawTag.note === undefined || isString(rawTag.note))
   ) {
-    return {
+    const tag: NodeTag = {
       label: cleanTag(rawTag.label),
       note: cleanTagNote(rawTag.note ?? ''),
     }
+    const tamil = readTamil(rawTag.tamil, nodeId)
+    return tamil ? { ...tag, tamil } : tag
+  }
+
+  throw new InvalidTreeFileError(
+    `Node "${nodeId}" has an invalid list of tags.`,
+  )
+}
+
+/** The Tamil version of a tag. Tags from before Tamil have none. */
+function readTamil(rawTamil: unknown, nodeId: string): TagVersion | undefined {
+  if (rawTamil === undefined) return undefined
+
+  if (
+    isPlainObject(rawTamil) &&
+    (rawTamil.label === undefined || isString(rawTamil.label)) &&
+    (rawTamil.note === undefined || isString(rawTamil.note))
+  ) {
+    return cleanTagVersion({
+      label: rawTamil.label ?? '',
+      note: rawTamil.note ?? '',
+    })
   }
 
   throw new InvalidTreeFileError(
