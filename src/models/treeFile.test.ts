@@ -267,6 +267,49 @@ describe('saving and loading a tree', () => {
     }
   })
 
+  it('keeps the Tamil version of a thought through saving and loading', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tamil = {
+        title: ' தொழில் ',
+        description: 'என் வேலை',
+      }
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.tree.nodesById.career.tamil).toEqual({
+        title: 'தொழில்',
+        description: 'என் வேலை',
+      })
+    }
+  })
+
+  it('loads a thought with an empty Tamil version as one without', () => {
+    const result = loadAfterEditing((treeData) => {
+      treeData.nodesById.career.tamil = { title: '', description: ' ' }
+    })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect('tamil' in result.tree.nodesById.career).toBe(false)
+    }
+  })
+
+  it('rejects a Tamil version of a thought that is not text', () => {
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.tamil = { title: 3 }
+      }),
+      /invalid Tamil version/,
+    )
+    expectError(
+      loadAfterEditing((treeData) => {
+        treeData.nodesById.career.tamil = 'தொழில்'
+      }),
+      /invalid Tamil version/,
+    )
+  })
+
   it('keeps the Tamil version of a tag through saving and loading', () => {
     const result = loadAfterEditing((treeData) => {
       treeData.nodesById.career.tags = [

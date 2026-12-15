@@ -166,6 +166,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
           onChangeDescription={(description) =>
             editing.changeDescription(panelNode.id, description)
           }
+          onChangeTamil={(tamil) => editing.changeTamil(panelNode.id, tamil)}
           onChangeKind={(kind) => editing.changeKind(panelNode.id, kind)}
           onAddTag={(tag, note, tamil) =>
             editing.addTag(panelNode.id, tag, note, tamil)
