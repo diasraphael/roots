@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import Button from '@/components/Button'
+import InstallButton from '@/components/InstallButton'
 import Logo from '@/components/Logo'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useAuth } from '@/auth/AuthContext'
@@ -26,6 +27,7 @@ export default function Header() {
         >
           Templates
         </Link>
+        <InstallButton />
         <ThemeToggle />
         <Button to="/sign-in" variant="secondary" className="px-5">
           {status === 'signedIn' ? 'Account' : 'Sign in'}
