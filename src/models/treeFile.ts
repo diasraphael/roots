@@ -5,6 +5,7 @@ import {
   TREE_NAME_MAX_LENGTH,
   type NodeKind,
   type NodeTag,
+  type NodeTamil,
   type TagVersion,
   type Tree,
   type TreeNode,
@@ -267,7 +268,34 @@ function readNode(nodeId: string, rawNode: unknown): TreeNode {
     isCollapsed,
     childIds,
     tags: readTags(rawNode.tags, nodeId),
+    ...readNodeTamil(rawNode.tamil, nodeId),
   }
+}
+
+/** The Tamil version of a thought. Files from before Tamil have none. */
+function readNodeTamil(
+  rawTamil: unknown,
+  nodeId: string,
+): { tamil: NodeTamil } | undefined {
+  if (rawTamil === undefined) return undefined
+
+  if (
+    isPlainObject(rawTamil) &&
+    (rawTamil.title === undefined || isString(rawTamil.title)) &&
+    (rawTamil.description === undefined || isString(rawTamil.description))
+  ) {
+    const title = (rawTamil.title ?? '').trim()
+    const description = (rawTamil.description ?? '')
+      .slice(0, DESCRIPTION_MAX_LENGTH)
+      .trim()
+    return title === '' && description === ''
+      ? undefined
+      : { tamil: { title, description } }
+  }
+
+  throw new InvalidTreeFileError(
+    `Node "${nodeId}" has an invalid Tamil version.`,
+  )
 }
 
 /** Files made before descriptions existed have none. */

@@ -29,6 +29,8 @@ type TreeCanvasProps = {
   onToggleCollapsed: (nodeId: string) => void
   /** Called to look at another branch, when dimmed branches can be chosen. */
   onChooseBranch: (nodeId: string) => void
+  /** The language the text is in. Tamil text is drawn a size larger. */
+  language?: 'english' | 'tamil'
 }
 
 /**
@@ -47,6 +49,7 @@ export default function TreeCanvas({
   onAddThought,
   onToggleCollapsed,
   onChooseBranch,
+  language = 'english',
 }: TreeCanvasProps) {
   const glowColor = getGlowColor(tree.glowColorId).hex
 
@@ -62,7 +65,10 @@ export default function TreeCanvas({
   const scaledHeight = canvasSize.height * zoom
 
   return (
-    <main className="absolute inset-0 isolate">
+    <main
+      lang={language === 'tamil' ? 'ta' : undefined}
+      className="absolute inset-0 isolate"
+    >
       {!hasThoughts && <GhostBranches />}
 
       <div

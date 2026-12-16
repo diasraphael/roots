@@ -34,6 +34,14 @@ export type TreeNode = {
   childIds: string[]
   /** Short labels under the text, in the order they were added. */
   tags: NodeTag[]
+  /** The title and description in Tamil. Not there when no Tamil was written. */
+  tamil?: NodeTamil
+}
+
+/** What a thought says in Tamil. Either can be empty, but not both. */
+export type NodeTamil = {
+  title: string
+  description: string
 }
 
 /** A short label on a thought, with an optional note, and an optional Tamil version. */

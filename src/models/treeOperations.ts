@@ -5,6 +5,7 @@ import {
   TAG_NOTE_MAX_LENGTH,
   TREE_NAME_MAX_LENGTH,
   type ChildNodeKind,
+  type NodeTamil,
   type TagVersion,
   type Tree,
   type TreeNode,
@@ -154,6 +155,43 @@ export function changeNodeDescription(
   if (!node || node.description === description) return tree
 
   return updateNode(tree, nodeId, { description })
+}
+
+/**
+ * Sets the Tamil version of a thought: a title and a description. Both are
+ * trimmed, and the description is cut if too long. A version with neither
+ * takes it away. Nothing changes if the version is the same.
+ */
+export function changeNodeTamil(
+  tree: Tree,
+  nodeId: string,
+  version: NodeTamil,
+): Tree {
+  const node = findNode(tree, nodeId)
+  if (!node) return tree
+
+  const title = version.title.trim()
+  const description = version.description
+    .trim()
+    .slice(0, DESCRIPTION_MAX_LENGTH)
+    .trim()
+  const tamil =
+    title === '' && description === '' ? undefined : { title, description }
+  if (
+    tamil?.title === node.tamil?.title &&
+    tamil?.description === node.tamil?.description
+  ) {
+    return tree
+  }
+
+  const { tamil: _old, ...rest } = node
+  return {
+    ...tree,
+    nodesById: {
+      ...tree.nodesById,
+      [nodeId]: tamil ? { ...rest, tamil } : rest,
+    },
+  }
 }
 
 /** Changes what kind of node this is. The kind of the center never changes. */

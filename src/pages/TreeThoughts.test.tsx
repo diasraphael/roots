@@ -516,7 +516,9 @@ describe('tags on thoughts', () => {
       screen.getByRole('textbox', { name: 'Note for the new tag' }),
       'Fear God and keep his commandments',
     )
-    await user.click(screen.getByRole('button', { name: 'Add Tamil version' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the tag' }),
+    )
     await pasteInto(
       user,
       screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
@@ -585,7 +587,9 @@ describe('tags on thoughts', () => {
     await addBranch(user, 'Career')
     await openEditor(user, 'Career')
 
-    await user.click(screen.getByRole('button', { name: 'Add Tamil version' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the tag' }),
+    )
     await pasteInto(
       user,
       screen.getByRole('textbox', { name: 'Tag name in Tamil' }),
@@ -650,6 +654,191 @@ describe('tags on thoughts', () => {
 
     await user.click(getThought('Career'))
     expect(screen.queryByRole('list', { name: 'Tags' })).toBeNull()
+  })
+})
+
+describe('the Tamil version of a thought', () => {
+  /** Pastes the text, since typing letters that join is not done right in tests. */
+  async function pasteInto(user: User, box: HTMLElement, text: string) {
+    await user.click(box)
+    await user.paste(text)
+  }
+
+  it('has no tabs until a Tamil version is asked for', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the thought' }),
+    )
+
+    expect(screen.getByRole('tab', { name: 'Tamil' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+    ).toHaveFocus()
+    expect(
+      screen.queryByRole('button', {
+        name: 'Add Tamil version of the thought',
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the title and description in both languages, and shows each by its tab', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the thought' }),
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+      'தொழில்',
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Description in Tamil' }),
+      'என் வேலை',
+    )
+
+    // English is still in its own tab.
+    await user.click(screen.getByRole('tab', { name: 'English' }))
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'Career',
+    )
+    expect(
+      screen.queryByRole('textbox', { name: 'Thought text in Tamil' }),
+    ).not.toBeInTheDocument()
+
+    // Closing keeps the Tamil, and it is there when the panel is opened again.
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(getThought('Career'))
+    await user.click(screen.getByRole('tab', { name: 'Tamil' }))
+    expect(
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+    ).toHaveValue('தொழில்')
+    expect(
+      screen.getByRole('textbox', { name: 'Description in Tamil' }),
+    ).toHaveValue('என் வேலை')
+  })
+
+  it('shows the thoughts on the canvas in the language chosen', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+    // No Tamil yet, so there is nothing to choose.
+    expect(
+      screen.queryByRole('group', { name: 'Language of the thoughts' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the thought' }),
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+      'தொழில்',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    const choice = screen.getByRole('group', {
+      name: 'Language of the thoughts',
+    })
+    expect(
+      within(choice).getByRole('button', { name: 'English' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(choice).getByRole('button', { name: 'Tamil' }))
+
+    // The thought with Tamil shows it. The one without stays English.
+    expect(getThought('தொழில்')).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Career' }),
+    ).not.toBeInTheDocument()
+    expect(getThought('Health')).toBeVisible()
+
+    // The editor opens on Tamil too.
+    await user.click(getThought('தொழில்'))
+    expect(screen.getByRole('tab', { name: 'Tamil' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    await user.click(within(choice).getByRole('button', { name: 'English' }))
+    expect(getThought('Career')).toBeVisible()
+  })
+
+  it('keeps the language when the view changes', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the thought' }),
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+      'தொழில்',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Tamil' }))
+
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(screen.getByRole('button', { name: 'Tamil' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(getThought('தொழில்')).toBeVisible()
+  })
+
+  it('leaves the card in English', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the thought' }),
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+      'தொழில்',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(getThought('Career')).toBeVisible()
+    expect(getThought('Career')).not.toHaveTextContent('தொழில்')
+  })
+
+  it('undoes adding a Tamil version', async () => {
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+    await user.click(
+      screen.getByRole('button', { name: 'Add Tamil version of the thought' }),
+    )
+    await pasteInto(
+      user,
+      screen.getByRole('textbox', { name: 'Thought text in Tamil' }),
+      'தொழில்',
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    await user.click(getThought('Career'))
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
   })
 })
 

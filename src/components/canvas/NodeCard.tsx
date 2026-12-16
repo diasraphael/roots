@@ -127,15 +127,15 @@ export default function NodeCard({
                   // As tall as the icon, so a short title sits beside it.
                   'flex min-h-8 items-center break-words',
                   isBranch
-                    ? 'text-[13px] leading-tight font-bold tracking-[0.01em] capitalize'
-                    : 'text-[13px] leading-snug font-semibold',
+                    ? 'text-[13px] leading-tight font-bold tracking-[0.01em] capitalize in-lang-ta:text-[15px]'
+                    : 'text-[13px] leading-snug font-semibold in-lang-ta:text-[15px]',
                 )}
               >
                 <span className="min-w-0">{node.title}</span>
               </span>
               {node.description && (
                 // All of it, so the card grows with it and the layout leaves room.
-                <span className="text-[11px] leading-snug break-words whitespace-pre-wrap text-ink/70">
+                <span className="text-[11px] leading-snug break-words whitespace-pre-wrap text-ink/70 in-lang-ta:text-[13px]">
                   {node.description}
                 </span>
               )}
