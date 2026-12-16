@@ -1,8 +1,10 @@
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import Header from '@/components/Header'
 import Starfield from '@/components/Starfield'
 
 export default function Layout() {
+  const { pathname } = useLocation()
+
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-canvas text-ink">
       <div
@@ -15,7 +17,8 @@ export default function Layout() {
       />
       <Starfield />
       <Header />
-      <main className="flex flex-1 flex-col">
+      {/* Keyed by the page, so each page fades in as it is opened. */}
+      <main key={pathname} className="fade-in flex flex-1 flex-col">
         <Outlet />
       </main>
     </div>
