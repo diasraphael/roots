@@ -118,7 +118,28 @@ body {
   }
 }
 
+/* Cards on the canvas fade a little when they are dimmed or looked at. */
+.glide {
+  transition: opacity 150ms ease-out;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /*
+   * A card moves to its new spot, and its link bends along with it, instead
+   * of both jumping. Browsers that cannot animate a path keep the jump.
+   */
+  .glide {
+    transition:
+      left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 150ms ease-out;
+  }
+
+  .link-morph {
+    d: var(--link-path);
+    transition: d 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   /* New thoughts, panels and lists grow in from their spot. */
   .pop-in {
     animation: pop-in 220ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 
 /** One glowing line from a parent to a child. */
 export type LinkShape = {
@@ -37,25 +37,38 @@ export default function LinkLayer({ links }: LinkLayerProps) {
         </filter>
       </defs>
 
-      {links.map(({ id, path, color, width }) => (
-        <g
-          key={id}
-          fill="none"
-          stroke={color}
-          strokeLinecap="round"
-          className={openingIds.has(id) ? undefined : 'link-draw'}
-        >
-          {/* A wide blurred copy underneath makes the line glow. */}
-          <path
-            d={path}
-            pathLength={1}
-            strokeWidth={width + 8}
-            opacity={0.4}
-            filter={`url(#${glowFilterId})`}
-          />
-          <path d={path} pathLength={1} strokeWidth={width} opacity={0.95} />
-        </g>
-      ))}
+      {links.map(({ id, path, color, width }) => {
+        // The same curve for the style, which is the one that can move smoothly.
+        const pathStyle = { '--link-path': `path("${path}")` } as CSSProperties
+        return (
+          <g
+            key={id}
+            fill="none"
+            stroke={color}
+            strokeLinecap="round"
+            className={openingIds.has(id) ? undefined : 'link-draw'}
+          >
+            {/* A wide blurred copy underneath makes the line glow. */}
+            <path
+              d={path}
+              className="link-morph"
+              style={pathStyle}
+              pathLength={1}
+              strokeWidth={width + 8}
+              opacity={0.4}
+              filter={`url(#${glowFilterId})`}
+            />
+            <path
+              d={path}
+              className="link-morph"
+              style={pathStyle}
+              pathLength={1}
+              strokeWidth={width}
+              opacity={0.95}
+            />
+          </g>
+        )
+      })}
     </svg>
   )
 }

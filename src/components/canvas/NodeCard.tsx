@@ -78,7 +78,7 @@ export default function NodeCard({
   return (
     <div
       ref={cardRef}
-      className="pop-in absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-mt-24 scroll-mr-96 scroll-mb-24 scroll-ml-16"
+      className="pop-in glide absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-mt-24 scroll-mr-96 scroll-mb-24 scroll-ml-16"
       style={{ left: x, top: y }}
     >
       <HoverPopover

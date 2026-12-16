@@ -22,7 +22,7 @@ export default function DimmedNode({ placedNode, onChoose }: DimmedNodeProps) {
 
   return (
     <div
-      className="absolute z-10 -translate-x-1/2 -translate-y-1/2 opacity-45 transition-opacity hover:opacity-90 focus-within:opacity-90"
+      className="glide absolute z-10 -translate-x-1/2 -translate-y-1/2 opacity-45 hover:opacity-90 focus-within:opacity-90"
       style={{ left: x, top: y }}
     >
       <button
