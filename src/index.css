@@ -187,6 +187,11 @@ body {
     animation: fade-out 160ms ease-in forwards;
   }
 
+  /* A message that shows up, like an error, slips down into place. */
+  .drop-in {
+    animation: drop-in 220ms ease-out backwards;
+  }
+
   /* A language shown by a tab swaps in with a quick fade. */
   .fade-in-quick {
     animation: fade-in 160ms ease-out backwards;
@@ -216,6 +221,13 @@ body {
   from {
     opacity: 0;
     scale: 0.8;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.375rem;
   }
 }
 

@@ -59,7 +59,7 @@ export default function TextField({
         <p
           id={errorId}
           role="alert"
-          className={cn(fieldMessageClasses, 'text-rose-300')}
+          className={cn(fieldMessageClasses, 'drop-in text-rose-300')}
         >
           {error}
         </p>

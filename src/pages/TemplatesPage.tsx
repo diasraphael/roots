@@ -135,7 +135,7 @@ export default function TemplatesPage() {
 
           <div className="min-w-0">
             {removeFailed && (
-              <p role="alert" className="mb-3 text-sm text-red-300">
+              <p role="alert" className="drop-in mb-3 text-sm text-red-300">
                 Could not remove the template. Try again.
               </p>
             )}

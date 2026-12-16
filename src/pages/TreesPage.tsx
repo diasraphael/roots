@@ -104,13 +104,13 @@ export default function TreesPage() {
         </div>
       )}
       {addTreesMessage && (
-        <p role="status" className="mt-3 text-sm text-slate-300">
+        <p role="status" className="drop-in mt-3 text-sm text-slate-300">
           {addTreesMessage}
         </p>
       )}
 
       {unreadableTreeCount > 0 && (
-        <p role="status" className="mt-4 text-sm text-red-300">
+        <p role="status" className="drop-in mt-4 text-sm text-red-300">
           {unreadableTreeCount === 1
             ? '1 saved tree could not be read and was left out.'
             : `${unreadableTreeCount} saved trees could not be read and were left out.`}

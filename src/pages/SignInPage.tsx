@@ -121,7 +121,7 @@ function SignedOut() {
 
   if (sent) {
     return (
-      <>
+      <div className="fade-in-quick">
         <h1 className={headingClasses}>Check your email</h1>
         <p role="status" className={introClasses}>
           {sent.reason === 'confirm' ? (
@@ -147,7 +147,7 @@ function SignedOut() {
         >
           Back to sign in
         </Button>
-      </>
+      </div>
     )
   }
 
@@ -170,7 +170,8 @@ function SignedOut() {
   const busyLabel = view === 'link' ? 'Sending…' : 'Please wait…'
 
   return (
-    <>
+    // Keyed by the form, so each one fades in as it is switched to.
+    <div key={view} className="fade-in-quick">
       <h1 className={headingClasses}>{heading}</h1>
       <p className={introClasses}>{intro}</p>
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
@@ -238,7 +239,7 @@ function SignedOut() {
           Go to my trees
         </Link>
       </p>
-    </>
+    </div>
   )
 }
 
@@ -309,7 +310,7 @@ function SignedIn({ email }: { email: string }) {
           {isBusy ? 'Saving…' : 'Save password'}
         </Button>
         {isSaved && (
-          <p role="status" className="text-xs text-slate-300/80">
+          <p role="status" className="drop-in text-xs text-slate-300/80">
             Password saved.
           </p>
         )}

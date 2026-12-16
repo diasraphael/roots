@@ -42,11 +42,13 @@ export default function FileField({
       />
       {(hasError || hint) && (
         <p
+          // Keyed, so an error slides in rather than replacing the hint in place.
+          key={hasError ? 'error' : 'hint'}
           id={messageId}
           role={hasError ? 'alert' : undefined}
           className={cn(
             fieldMessageClasses,
-            hasError ? 'text-rose-300' : 'text-slate-400',
+            hasError ? 'drop-in text-rose-300' : 'text-slate-400',
           )}
         >
           {error ?? hint}
