@@ -484,6 +484,33 @@ describe('tags on thoughts', () => {
     )
   })
 
+  it('grows a tag in again when its name is added again', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await screen.findByRole('button', { name: 'Career' })
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the tag work' }),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('list', { name: 'Tags' }),
+      ).not.toBeInTheDocument(),
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Tag name' }),
+      'work{Enter}',
+    )
+
+    expect(screen.getByRole('list', { name: 'Tags' }).children[0]).toHaveClass(
+      'pop-in',
+    )
+  })
+
   it('adds a note to a tag later, and keeps it when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)
@@ -969,6 +996,24 @@ describe('thoughts leaving the canvas', () => {
     await waitFor(() =>
       expect(screen.queryByText('Why this job?')).not.toBeInTheDocument(),
     )
+  })
+
+  it('swaps at once, without shrinking, when the view changes', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await screen.findByRole('button', { name: 'Career' })
+    await addBranch(user, 'Health')
+    await screen.findByRole('button', { name: 'Health' })
+    await addThoughtUnder(user, 'Health', 'Sleep')
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(document.querySelector('.shrink-out')).toBeNull()
   })
 
   it('is gone at once for someone who wants less motion', async () => {

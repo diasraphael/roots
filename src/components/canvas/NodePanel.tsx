@@ -190,7 +190,7 @@ export default function NodePanel({
   )
 
   // The tags there when the panel opened are just there. Later ones grow in.
-  const [firstTagLabels] = useState(
+  const [firstTagLabels, setFirstTagLabels] = useState(
     () => new Set(node.tags.map((tag) => tag.label)),
   )
 
@@ -491,7 +491,15 @@ export default function NodePanel({
                     }))
                   }
                   onFinishEdit={() => finishEditing(tag.label)}
-                  onRemove={() => onRemoveTag(tag.label)}
+                  onRemove={() => {
+                    // Added again later, the same name is new again.
+                    setFirstTagLabels((labels) => {
+                      const rest = new Set(labels)
+                      rest.delete(tag.label)
+                      return rest
+                    })
+                    onRemoveTag(tag.label)
+                  }}
                 />
               ))}
             </ul>

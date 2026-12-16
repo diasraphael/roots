@@ -7,16 +7,29 @@ const NODE_EXIT_MS = 200
 
 /**
  * The thoughts that were on the canvas a moment ago and have just left it,
- * hidden by a collapse, or deleted, or not part of the view now. They are
+ * hidden by a collapse, or deleted. They are
  * kept where they were so they can shrink away instead of vanishing. Where
- * animation is not wanted, or cannot be told, there are none.
+ * animation is not wanted, or cannot be told, there are none. `viewKey`
+ * names the view and branch being shown, and when it changes there are none
+ * either.
  */
-export function useLeavingNodes(placedNodes: PlacedNode[]): PlacedNode[] {
+export function useLeavingNodes(
+  placedNodes: PlacedNode[],
+  viewKey: string,
+): PlacedNode[] {
   const [previous, setPrevious] = useState(placedNodes)
+  const [previousViewKey, setPreviousViewKey] = useState(viewKey)
   const [leaving, setLeaving] = useState<PlacedNode[]>([])
 
   // Set while drawing, since an effect would draw once more without them.
-  if (placedNodes !== previous) {
+  // Another view or branch swaps at once. Shrinking the old thoughts where
+  // they were would have them overlap the new ones.
+  const isAnotherView = viewKey !== previousViewKey
+  if (isAnotherView) {
+    setPreviousViewKey(viewKey)
+    setPrevious(placedNodes)
+    setLeaving([])
+  } else if (placedNodes !== previous) {
     setPrevious(placedNodes)
     if (canAnimate()) {
       const nowIds = new Set(placedNodes.map(({ node }) => node.id))

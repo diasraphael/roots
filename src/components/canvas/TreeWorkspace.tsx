@@ -205,6 +205,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         onToggleCollapsed={toggleCollapsed}
         onChooseBranch={chooseBranch}
         language={language}
+        viewKey={`${viewMode}:${focusedBranchId}`}
       />
       {shownPanelNode && (
         <NodePanel

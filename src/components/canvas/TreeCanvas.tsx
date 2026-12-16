@@ -32,6 +32,8 @@ type TreeCanvasProps = {
   onChooseBranch: (nodeId: string) => void
   /** The language the text is in. Tamil text is drawn a size larger. */
   language?: 'english' | 'tamil'
+  /** Names the view and branch shown, so a change of either swaps at once. */
+  viewKey?: string
 }
 
 /**
@@ -51,6 +53,7 @@ export default function TreeCanvas({
   onToggleCollapsed,
   onChooseBranch,
   language = 'english',
+  viewKey = '',
 }: TreeCanvasProps) {
   const glowColor = getGlowColor(tree.glowColorId).hex
 
@@ -63,7 +66,7 @@ export default function TreeCanvas({
   const hasThoughts = placedNodes.length > 1
 
   // Thoughts that have just gone, from a collapse or a delete, shrink away.
-  const leavingNodes = useLeavingNodes(placedNodes)
+  const leavingNodes = useLeavingNodes(placedNodes, viewKey)
 
   const scaledWidth = canvasSize.width * zoom
   const scaledHeight = canvasSize.height * zoom
