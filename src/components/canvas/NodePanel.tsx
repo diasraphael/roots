@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { childKinds, getChildKindDetails } from '@/data/nodeKinds'
 import {
@@ -8,6 +15,7 @@ import {
   TAG_NOTE_MAX_LENGTH,
   type ChildNodeKind,
   type NodeTag,
+  type NodeTamil,
   type TagVersion,
   type Tree,
   type TreeNode,
@@ -24,6 +32,9 @@ type NodePanelProps = {
   node: TreeNode
   onRename: (title: string) => void
   onChangeDescription: (description: string) => void
+  onChangeTamil: (tamil: NodeTamil) => void
+  /** True while the canvas is shown in Tamil, so the panel opens on Tamil too. */
+  opensInTamil?: boolean
   onChangeKind: (kind: ChildNodeKind) => void
   onAddTag: (tag: string, note: string, tamil: TagVersion) => void
   onRemoveTag: (tag: string) => void
@@ -56,6 +67,8 @@ export default function NodePanel({
   node,
   onRename,
   onChangeDescription,
+  onChangeTamil,
+  opensInTamil = false,
   onChangeKind,
   onAddTag,
   onRemoveTag,
@@ -70,6 +83,21 @@ export default function NodePanel({
   const titleRef = useRef<HTMLInputElement>(null)
   const [draftTitle, setDraftTitle] = useState(node.title)
   const [draftDescription, setDraftDescription] = useState(node.description)
+  // The Tamil title and description. The English ones show until the Tamil tab
+  // is chosen, and the tabs are only there once there is a Tamil version, or
+  // one is asked for.
+  const [draftTamilTitle, setDraftTamilTitle] = useState(
+    node.tamil?.title ?? '',
+  )
+  const [draftTamilDescription, setDraftTamilDescription] = useState(
+    node.tamil?.description ?? '',
+  )
+  const [language, setLanguage] = useState<TagLanguage>(
+    opensInTamil && node.tamil ? 'tamil' : 'english',
+  )
+  const [hasTamilRequested, setHasTamilRequested] = useState(false)
+  const tamilTitleRef = useRef<HTMLInputElement>(null)
+  const focusTamilTitle = useRef(false)
   const tagBoxRef = useRef<HTMLInputElement>(null)
   // The tag being written, with its note, before it is added.
   const [draftTag, setDraftTag] = useState('')
@@ -96,6 +124,21 @@ export default function NodePanel({
     setDraftDescription(node.description)
   }
 
+  const [shownTamilTitle, setShownTamilTitle] = useState(
+    node.tamil?.title ?? '',
+  )
+  if (shownTamilTitle !== (node.tamil?.title ?? '')) {
+    setShownTamilTitle(node.tamil?.title ?? '')
+    setDraftTamilTitle(node.tamil?.title ?? '')
+  }
+  const [shownTamilDescription, setShownTamilDescription] = useState(
+    node.tamil?.description ?? '',
+  )
+  if (shownTamilDescription !== (node.tamil?.description ?? '')) {
+    setShownTamilDescription(node.tamil?.description ?? '')
+    setDraftTamilDescription(node.tamil?.description ?? '')
+  }
+
   // A thought just opened has its text ready to be typed over. Another thought
   // opens as a new panel, since the panel is keyed by the thought.
   useEffect(() => {
@@ -114,6 +157,7 @@ export default function NodePanel({
       if (draftDescription !== node.description) {
         onChangeDescription(draftDescription)
       }
+      saveTamil()
       for (const label of Object.keys(drafts)) saveDraft(label)
       if (draftTag.trim() !== '') {
         onAddTag(draftTag, draftTagNote, {
@@ -134,12 +178,42 @@ export default function NodePanel({
   const children = node.childIds.map((childId) => tree.nodesById[childId])
   const hasMostTags = node.tags.length >= MAX_TAGS_PER_NODE
 
+  /** Keeps the Tamil title and description. Nothing changes where they are the same. */
+  function saveTamil() {
+    onChangeTamil({
+      title: draftTamilTitle,
+      description: draftTamilDescription,
+    })
+  }
+
+  const showTamil =
+    node.tamil !== undefined ||
+    hasTamilRequested ||
+    draftTamilTitle !== '' ||
+    draftTamilDescription !== ''
+  const isTamil = showTamil && language === 'tamil'
+
+  /** Enter keeps the text and closes, so a new thought can be named and left in one go. */
+  function closeOnEnter(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      onClose()
+    }
+  }
+
   function saveTitle() {
     const title = draftTitle.trim()
     // An empty title would leave a thought nobody can see, so keep the old one.
     if (title === '') setDraftTitle(node.title)
     else if (title !== node.title) onRename(title)
   }
+
+  // Asking for a Tamil version opens its title, ready to be typed in.
+  useEffect(() => {
+    if (!focusTamilTitle.current) return
+    focusTamilTitle.current = false
+    tamilTitleRef.current?.focus({ preventScroll: true })
+  })
 
   // After a tag is added the English tab and its name box are ready again.
   const focusNameBox = useRef(false)
@@ -233,6 +307,14 @@ export default function NodePanel({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3.5">
+        {showTamil && (
+          <LanguageTabs
+            value={isTamil ? 'tamil' : 'english'}
+            onChange={setLanguage}
+            className="self-start"
+          />
+        )}
+
         <section className="flex flex-col gap-1.5">
           <label htmlFor={`${idPrefix}-title`} className={sectionTitleClasses}>
             Title
@@ -241,19 +323,27 @@ export default function NodePanel({
             ref={titleRef}
             id={`${idPrefix}-title`}
             aria-label="Thought text"
+            hidden={isTamil}
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}
             onBlur={saveTitle}
-            onKeyDown={(event) => {
-              // Enter keeps the text and closes, so a new thought can be
-              // named and left in one go.
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                onClose()
-              }
-            }}
+            onKeyDown={closeOnEnter}
             className={cn(fieldClasses, 'border-gold-300/50 font-medium')}
           />
+          {showTamil && (
+            <input
+              ref={tamilTitleRef}
+              lang="ta"
+              aria-label="Thought text in Tamil"
+              hidden={!isTamil}
+              value={draftTamilTitle}
+              onChange={(event) => setDraftTamilTitle(event.target.value)}
+              onBlur={saveTamil}
+              onKeyDown={closeOnEnter}
+              placeholder="Title in Tamil"
+              className={cn(tagFieldClasses, 'border-gold-300/50 font-medium')}
+            />
+          )}
         </section>
 
         <section className="flex flex-col gap-1.5">
@@ -265,6 +355,7 @@ export default function NodePanel({
           </label>
           <textarea
             id={`${idPrefix}-description`}
+            hidden={isTamil}
             value={draftDescription}
             rows={3}
             maxLength={DESCRIPTION_MAX_LENGTH}
@@ -273,6 +364,34 @@ export default function NodePanel({
             placeholder="More about this thought…"
             className={cn(fieldClasses, 'resize-y leading-relaxed')}
           />
+          {showTamil && (
+            <textarea
+              lang="ta"
+              aria-label="Description in Tamil"
+              hidden={!isTamil}
+              value={draftTamilDescription}
+              rows={3}
+              maxLength={DESCRIPTION_MAX_LENGTH}
+              onChange={(event) => setDraftTamilDescription(event.target.value)}
+              onBlur={saveTamil}
+              placeholder="Description in Tamil"
+              className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+            />
+          )}
+          {!showTamil && (
+            <button
+              type="button"
+              aria-label="Add Tamil version of the thought"
+              onClick={() => {
+                setHasTamilRequested(true)
+                setLanguage('tamil')
+                focusTamilTitle.current = true
+              }}
+              className="cursor-pointer self-start text-[11px] text-slate-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              Add Tamil version
+            </button>
+          )}
         </section>
 
         <section className="flex flex-col gap-1.5">
@@ -413,6 +532,7 @@ export default function NodePanel({
               <button
                 type="button"
                 disabled={hasMostTags}
+                aria-label="Add Tamil version of the tag"
                 onClick={() => {
                   setHasNewTamil(true)
                   setNewTagLanguage('tamil')

@@ -11,6 +11,7 @@ import {
   addChildNode,
   addNodeTag,
   changeNodeTagTamil,
+  changeNodeTamil,
   changeNodeDescription,
   changeNodeKind,
   changeNodeTagNote,
@@ -252,6 +253,63 @@ describe('copyCollapsedStates', () => {
 function tagLabels(tree: Tree, nodeId: string): string[] {
   return getNode(tree, nodeId).tags.map((tag) => tag.label)
 }
+
+describe('the Tamil version of a thought', () => {
+  it('starts with none', () => {
+    const tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    expect(getNode(tree, 'Career').tamil).toBeUndefined()
+  })
+
+  it('sets the title and description, trimmed', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = changeNodeTamil(tree, 'Career', {
+      title: '  தொழில்  ',
+      description: ' என் வேலை ',
+    })
+
+    expect(getNode(tree, 'Career').tamil).toEqual({
+      title: 'தொழில்',
+      description: 'என் வேலை',
+    })
+    // The English is not touched.
+    expect(getNode(tree, 'Career').title).toBe('Career')
+  })
+
+  it('cuts a description that is too long', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = changeNodeTamil(tree, 'Career', {
+      title: 'தொழில்',
+      description: 'அ'.repeat(DESCRIPTION_MAX_LENGTH + 50),
+    })
+
+    expect(getNode(tree, 'Career').tamil?.description).toHaveLength(
+      DESCRIPTION_MAX_LENGTH,
+    )
+  })
+
+  it('takes the Tamil version away when both are empty', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    tree = changeNodeTamil(tree, 'Career', { title: 'தொழில்', description: '' })
+    tree = changeNodeTamil(tree, 'Career', { title: ' ', description: '' })
+
+    expect('tamil' in getNode(tree, 'Career')).toBe(false)
+  })
+
+  it('changes nothing when the version is the same, or the thought is gone', () => {
+    let tree = addChild(makeTree(), 'tree-1-center', 'Career')
+    expect(
+      changeNodeTamil(tree, 'Career', { title: '', description: '' }),
+    ).toBe(tree)
+    tree = changeNodeTamil(tree, 'Career', { title: 'தொழில்', description: '' })
+
+    expect(
+      changeNodeTamil(tree, 'Career', { title: 'தொழில்', description: '' }),
+    ).toBe(tree)
+    expect(changeNodeTamil(tree, 'nope', { title: 'x', description: '' })).toBe(
+      tree,
+    )
+  })
+})
 
 describe('tags', () => {
   it('starts a thought with no tags', () => {
