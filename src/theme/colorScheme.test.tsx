@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -34,6 +34,7 @@ describe('color scheme', () => {
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((tag) => tag.remove())
     vi.unstubAllGlobals()
+    document.documentElement.classList.remove('theme-fading')
   })
 
   it('follows the system until a choice is made', () => {
@@ -57,6 +58,21 @@ describe('color scheme', () => {
     expect(
       screen.getByRole('button', { name: 'Switch to dark theme' }),
     ).toBeInTheDocument()
+  })
+
+  it('lets the colors fade to the other scheme, for someone who allows motion', async () => {
+    // In this fake, "reduce" only matches while the system is light.
+    setSystemScheme('dark')
+    const user = userEvent.setup()
+    render(<ThemeToggle />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Switch to light theme' }),
+    )
+
+    const page = document.documentElement
+    expect(page).toHaveClass('theme-fading')
+    await waitFor(() => expect(page).not.toHaveClass('theme-fading'))
   })
 
   it('follows the system again when switching back to what it uses', async () => {
