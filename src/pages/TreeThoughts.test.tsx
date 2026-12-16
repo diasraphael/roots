@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { plantTree, type User } from '@/test/plantTree'
 
 /** Adds a branch under the center and types its name, like a person would. */
@@ -839,6 +839,70 @@ describe('the Tamil version of a thought', () => {
 
     await user.click(getThought('Career'))
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  })
+})
+
+describe('closing the edit panel', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function allowMotion(isAllowed: boolean) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce') ? !isAllowed : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  }
+
+  it('fades out, and cannot be used while it does', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    // Naming a thought closes its panel, which takes a moment to leave.
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Career' }))
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    const leaving = screen.getByLabelText('Edit thought')
+    expect(leaving).toHaveClass('pop-out')
+    expect(leaving).toHaveAttribute('inert')
+    // Then it is gone.
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('goes at once for someone who wants less motion', async () => {
+    allowMotion(false)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument()
+  })
+
+  it('is replaced at once when another thought is opened', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+    await user.click(getThought('Career'))
+
+    await user.click(getThought('Health'))
+
+    expect(screen.getAllByLabelText('Edit thought')).toHaveLength(1)
+    expect(screen.getByLabelText('Edit thought')).not.toHaveClass('pop-out')
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'Health',
+    )
   })
 })
 

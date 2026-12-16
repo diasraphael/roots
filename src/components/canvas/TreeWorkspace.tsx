@@ -30,6 +30,7 @@ import SideRail from './SideRail'
 import TopBar from './TopBar'
 import TreeCanvas from './TreeCanvas'
 import { useCanvasZoom } from './useCanvasZoom'
+import { useLeavingPanelId } from './useLeavingPanel'
 import { useTreeEditing } from './useTreeEditing'
 import ViewModeSwitch, { type ViewMode } from './ViewModeSwitch'
 
@@ -175,6 +176,12 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       ? editedNode
       : undefined
 
+  // A panel that has just been closed fades out, instead of vanishing.
+  const leavingId = useLeavingPanelId(panelNode?.id)
+  const leavingNode =
+    !panelNode && leavingId ? findNode(tree, leavingId) : undefined
+  const shownPanelNode = panelNode ?? leavingNode
+
   return (
     <>
       <TreeCanvas
@@ -199,31 +206,34 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         onChooseBranch={chooseBranch}
         language={language}
       />
-      {panelNode && (
+      {shownPanelNode && (
         <NodePanel
-          key={panelNode.id}
+          key={shownPanelNode.id}
           tree={tree}
-          node={panelNode}
-          onRename={(title) => editing.renameNode(panelNode.id, title)}
+          node={shownPanelNode}
+          isClosing={!panelNode}
+          onRename={(title) => editing.renameNode(shownPanelNode.id, title)}
           onChangeDescription={(description) =>
-            editing.changeDescription(panelNode.id, description)
+            editing.changeDescription(shownPanelNode.id, description)
           }
-          onChangeTamil={(tamil) => editing.changeTamil(panelNode.id, tamil)}
+          onChangeTamil={(tamil) =>
+            editing.changeTamil(shownPanelNode.id, tamil)
+          }
           opensInTamil={language === 'tamil'}
-          onChangeKind={(kind) => editing.changeKind(panelNode.id, kind)}
+          onChangeKind={(kind) => editing.changeKind(shownPanelNode.id, kind)}
           onAddTag={(tag, note, tamil) =>
-            editing.addTag(panelNode.id, tag, note, tamil)
+            editing.addTag(shownPanelNode.id, tag, note, tamil)
           }
-          onRemoveTag={(tag) => editing.removeTag(panelNode.id, tag)}
+          onRemoveTag={(tag) => editing.removeTag(shownPanelNode.id, tag)}
           onChangeTagNote={(tag, note) =>
-            editing.changeTagNote(panelNode.id, tag, note)
+            editing.changeTagNote(shownPanelNode.id, tag, note)
           }
           onChangeTagTamil={(tag, tamil) =>
-            editing.changeTagTamil(panelNode.id, tag, tamil)
+            editing.changeTagTamil(shownPanelNode.id, tag, tamil)
           }
-          onAddChild={() => addThought(panelNode.id)}
+          onAddChild={() => addThought(shownPanelNode.id)}
           onSelectNode={editing.startEditing}
-          onDelete={() => editing.deleteNode(panelNode.id)}
+          onDelete={() => editing.deleteNode(shownPanelNode.id)}
           onClose={editing.stopEditing}
         />
       )}

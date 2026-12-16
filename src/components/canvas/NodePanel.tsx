@@ -33,6 +33,8 @@ type NodePanelProps = {
   onRename: (title: string) => void
   onChangeDescription: (description: string) => void
   onChangeTamil: (tamil: NodeTamil) => void
+  /** True while the panel fades out after being closed. It can no longer be used. */
+  isClosing?: boolean
   /** True while the canvas is shown in Tamil, so the panel opens on Tamil too. */
   opensInTamil?: boolean
   onChangeKind: (kind: ChildNodeKind) => void
@@ -69,6 +71,7 @@ export default function NodePanel({
   onChangeDescription,
   onChangeTamil,
   opensInTamil = false,
+  isClosing = false,
   onChangeKind,
   onAddTag,
   onRemoveTag,
@@ -278,6 +281,7 @@ export default function NodePanel({
   return (
     <aside
       aria-label="Edit thought"
+      inert={isClosing}
       // Escape closes the window without keeping what was typed and not saved.
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
@@ -287,7 +291,8 @@ export default function NodePanel({
       }}
       className={cn(
         floatingPanelClasses,
-        'pop-in absolute inset-x-3 bottom-3 z-30 flex max-h-[min(34rem,calc(100dvh-8rem))] flex-col md:inset-x-auto md:top-32 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-9rem)] md:w-88',
+        isClosing ? 'pop-out' : 'pop-in',
+        'absolute inset-x-3 bottom-3 z-30 flex max-h-[min(34rem,calc(100dvh-8rem))] flex-col md:inset-x-auto md:top-32 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-9rem)] md:w-88',
       )}
     >
       <header className="flex items-center gap-2 border-b border-ink/10 px-4 py-3">

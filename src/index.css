@@ -124,6 +124,11 @@ body {
     animation: pop-in 220ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
   }
 
+  /* A panel that is closed fades and sinks away, a little quicker than it came. */
+  .pop-out {
+    animation: pop-out 160ms ease-in forwards;
+  }
+
   .link-draw {
     animation: link-draw 480ms ease-out backwards;
   }
@@ -133,6 +138,14 @@ body {
   from {
     opacity: 0;
     scale: 0.8;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 0.5rem;
   }
 }
 
