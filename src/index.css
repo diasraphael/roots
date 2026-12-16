@@ -145,6 +145,11 @@ body {
     animation: pop-in 220ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
   }
 
+  /* A language shown by a tab swaps in with a quick fade. */
+  .fade-in-quick {
+    animation: fade-in 160ms ease-out backwards;
+  }
+
   /* Things that are drawn fresh, like the links of another view, fade in. */
   .fade-in {
     animation: fade-in 300ms ease-out backwards;

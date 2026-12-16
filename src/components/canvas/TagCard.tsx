@@ -78,7 +78,7 @@ export default function TagCard({
     <LanguageTabs
       value={isTamil ? 'tamil' : 'english'}
       onChange={setLanguage}
-      className="mt-2 self-start"
+      className="fade-in-quick mt-2 self-start"
     />
   )
 
@@ -135,7 +135,7 @@ export default function TagCard({
                     onChangeDraft({ ...draft, tamilLabel: event.target.value })
                   }
                   placeholder="Tag name in Tamil"
-                  className={cn(tagFieldClasses, 'font-medium')}
+                  className={cn(tagFieldClasses, 'fade-in-quick font-medium')}
                 />
                 <textarea
                   lang="ta"
@@ -147,7 +147,10 @@ export default function TagCard({
                     onChangeDraft({ ...draft, tamilNote: event.target.value })
                   }
                   placeholder="Note in Tamil"
-                  className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                  className={cn(
+                    tagFieldClasses,
+                    'fade-in-quick resize-y leading-relaxed',
+                  )}
                 />
               </>
             ) : (
@@ -161,7 +164,10 @@ export default function TagCard({
                   onChangeDraft({ ...draft, note: event.target.value })
                 }
                 placeholder="A note about this tag"
-                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                className={cn(
+                  tagFieldClasses,
+                  'fade-in-quick resize-y leading-relaxed',
+                )}
               />
             )}
           </div>
@@ -172,7 +178,7 @@ export default function TagCard({
         <div lang={isTamil ? 'ta' : undefined} className="flex flex-col">
           {showTabs && tabs}
           {note !== '' ? (
-            <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
+            <p className="fade-in-quick mt-1.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
               {note}
             </p>
           ) : (

@@ -321,7 +321,7 @@ export default function NodePanel({
           <LanguageTabs
             value={isTamil ? 'tamil' : 'english'}
             onChange={setLanguage}
-            className="self-start"
+            className="fade-in-quick self-start"
           />
         )}
 
@@ -338,7 +338,10 @@ export default function NodePanel({
             onChange={(event) => setDraftTitle(event.target.value)}
             onBlur={saveTitle}
             onKeyDown={closeOnEnter}
-            className={cn(fieldClasses, 'border-gold-300/50 font-medium')}
+            className={cn(
+              fieldClasses,
+              'fade-in-quick border-gold-300/50 font-medium',
+            )}
           />
           {showTamil && (
             <input
@@ -351,7 +354,10 @@ export default function NodePanel({
               onBlur={saveTamil}
               onKeyDown={closeOnEnter}
               placeholder="Title in Tamil"
-              className={cn(tagFieldClasses, 'border-gold-300/50 font-medium')}
+              className={cn(
+                tagFieldClasses,
+                'fade-in-quick border-gold-300/50 font-medium',
+              )}
             />
           )}
         </section>
@@ -372,7 +378,10 @@ export default function NodePanel({
             onChange={(event) => setDraftDescription(event.target.value)}
             onBlur={() => onChangeDescription(draftDescription)}
             placeholder="More about this thought…"
-            className={cn(fieldClasses, 'resize-y leading-relaxed')}
+            className={cn(
+              fieldClasses,
+              'fade-in-quick resize-y leading-relaxed',
+            )}
           />
           {showTamil && (
             <textarea
@@ -385,7 +394,10 @@ export default function NodePanel({
               onChange={(event) => setDraftTamilDescription(event.target.value)}
               onBlur={saveTamil}
               placeholder="Description in Tamil"
-              className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+              className={cn(
+                tagFieldClasses,
+                'fade-in-quick resize-y leading-relaxed',
+              )}
             />
           )}
           {!showTamil && (
@@ -482,7 +494,7 @@ export default function NodePanel({
                 value={newTagLanguage}
                 onChange={setNewTagLanguage}
                 filled={filledNewTagLanguages}
-                className="self-start"
+                className="fade-in-quick self-start"
               />
             )}
             <div hidden={newTagLanguage !== 'english'} className="contents">
@@ -496,7 +508,7 @@ export default function NodePanel({
                 placeholder={
                   hasMostTags ? `Up to ${MAX_TAGS_PER_NODE} tags` : 'Tag name'
                 }
-                className={cn(tagFieldClasses, 'font-medium')}
+                className={cn(tagFieldClasses, 'fade-in-quick font-medium')}
               />
               <textarea
                 aria-label="Note for the new tag"
@@ -506,7 +518,10 @@ export default function NodePanel({
                 disabled={hasMostTags}
                 onChange={(event) => setDraftTagNote(event.target.value)}
                 placeholder="Note (optional)"
-                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                className={cn(
+                  tagFieldClasses,
+                  'fade-in-quick resize-y leading-relaxed',
+                )}
               />
             </div>
             <div hidden={newTagLanguage !== 'tamil'} className="contents">
@@ -518,7 +533,7 @@ export default function NodePanel({
                 disabled={hasMostTags}
                 onChange={(event) => setDraftTamilLabel(event.target.value)}
                 placeholder="Tag name in Tamil"
-                className={cn(tagFieldClasses, 'font-medium')}
+                className={cn(tagFieldClasses, 'fade-in-quick font-medium')}
               />
               <textarea
                 lang="ta"
@@ -529,7 +544,10 @@ export default function NodePanel({
                 disabled={hasMostTags}
                 onChange={(event) => setDraftTamilNote(event.target.value)}
                 placeholder="Note in Tamil (optional)"
-                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                className={cn(
+                  tagFieldClasses,
+                  'fade-in-quick resize-y leading-relaxed',
+                )}
               />
             </div>
             {showNewTamil &&
