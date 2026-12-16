@@ -24,6 +24,8 @@ const keyboardFocusOutlineClasses =
 
 const colorCircleClasses = cn(
   circleSizeClasses,
+  // The chosen color swells a little, and the ring eases in.
+  'transition-[box-shadow,scale] duration-200 motion-safe:peer-checked:scale-110 motion-safe:hover:scale-110',
   chosenColorRingClasses,
   keyboardFocusOutlineClasses,
 )
