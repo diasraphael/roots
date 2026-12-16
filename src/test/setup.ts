@@ -15,3 +15,22 @@ HTMLDialogElement.prototype.close ??= function close() {
 afterEach(() => {
   cleanup()
 })
+
+// Newer jsdom can answer media queries, older ones cannot, and the tests must
+// not depend on which one is used. By default the person has asked for less
+// motion, so nothing animates and every change shows at once. A test that
+// wants motion sets its own `matchMedia`.
+Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
+  writable: true,
+  value: (query: string) => ({
+    matches: query.includes('prefers-reduced-motion: reduce'),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }),
+})
