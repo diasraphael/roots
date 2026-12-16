@@ -9,11 +9,17 @@ import {
   layoutDeepView,
 } from '@/models/treeDeepLayout'
 import { layoutTree } from '@/models/treeLayout'
+import {
+  hasTamilThoughts,
+  showTreeInLanguage,
+  type ShownLanguage,
+} from '@/models/treeLanguage'
 import { useTrees } from '@/store/TreesContext'
 import { canRedoTree, canUndoTree } from '@/store/treesReducer'
 import { useTemplateCatalog } from '@/templates/TemplateCatalogContext'
 import { downloadTextFile, makeTreeFileName } from '@/utils/downloadTextFile'
 import BottomToolbar from './BottomToolbar'
+import CanvasLanguageSwitch from './CanvasLanguageSwitch'
 import CanvasLinks from './CanvasLinks'
 import { getCanvasSize } from './canvasSize'
 import DeepLinks from './DeepLinks'
@@ -48,10 +54,39 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       ? chooseFocusedBranchId(tree, searchParams.get('branch'))
       : null
 
-  const universe = useMemo(() => layoutTree(tree), [tree])
+  // The language the thoughts are drawn in is kept in the address too. The
+  // choice is only there once a thought has Tamil.
+  const hasTamil = useMemo(() => hasTamilThoughts(tree), [tree])
+  const language: ShownLanguage =
+    hasTamil && searchParams.get('lang') === 'ta' ? 'tamil' : 'english'
+  // The tree as it is drawn. Editing, saving and sharing use the tree itself.
+  const shownTree = useMemo(
+    () => showTreeInLanguage(tree, language),
+    [tree, language],
+  )
+
+  /** The address for a view, with the language kept. */
+  function addressOf(params: Record<string, string>) {
+    return language === 'tamil' ? { ...params, lang: 'ta' } : params
+  }
+
+  function changeLanguage(newLanguage: ShownLanguage) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current)
+        if (newLanguage === 'tamil') params.set('lang', 'ta')
+        else params.delete('lang')
+        return params
+      },
+      { replace: true },
+    )
+  }
+
+  const universe = useMemo(() => layoutTree(shownTree), [shownTree])
   const deep = useMemo(
-    () => (viewMode === 'deep' ? layoutDeepView(tree, focusedBranchId) : null),
-    [tree, viewMode, focusedBranchId],
+    () =>
+      viewMode === 'deep' ? layoutDeepView(shownTree, focusedBranchId) : null,
+    [shownTree, viewMode, focusedBranchId],
   )
   const placedNodes = deep ? deep.placedNodes : universe.placedNodes
   const canvasSize = deep
@@ -87,26 +122,32 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
     // What was open may not be in the new view.
     editing.stopEditing()
     if (newViewMode === 'universe') {
-      setSearchParams({}, { replace: true })
+      setSearchParams(addressOf({}), { replace: true })
       return
     }
     const branchId = chooseFocusedBranchId(tree, lastBranchId.current)
     setSearchParams(
-      branchId ? { view: 'deep', branch: branchId } : { view: 'deep' },
+      addressOf(
+        branchId ? { view: 'deep', branch: branchId } : { view: 'deep' },
+      ),
       { replace: true },
     )
   }
 
   function chooseBranch(branchId: string) {
     editing.stopEditing()
-    setSearchParams({ view: 'deep', branch: branchId }, { replace: true })
+    setSearchParams(addressOf({ view: 'deep', branch: branchId }), {
+      replace: true,
+    })
   }
 
   function addThought(parentId: string) {
     const newId = editing.addThought(parentId)
     // A new branch is what the deep view should show, so the typing is seen.
     if (newId && viewMode === 'deep' && parentId === tree.centerNodeId) {
-      setSearchParams({ view: 'deep', branch: newId }, { replace: true })
+      setSearchParams(addressOf({ view: 'deep', branch: newId }), {
+        replace: true,
+      })
     }
   }
 
@@ -137,7 +178,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
   return (
     <>
       <TreeCanvas
-        tree={tree}
+        tree={shownTree}
         placedNodes={placedNodes}
         links={
           deep ? (
@@ -156,6 +197,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
         onAddThought={addThought}
         onToggleCollapsed={toggleCollapsed}
         onChooseBranch={chooseBranch}
+        language={language}
       />
       {panelNode && (
         <NodePanel
@@ -167,6 +209,7 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
             editing.changeDescription(panelNode.id, description)
           }
           onChangeTamil={(tamil) => editing.changeTamil(panelNode.id, tamil)}
+          opensInTamil={language === 'tamil'}
           onChangeKind={(kind) => editing.changeKind(panelNode.id, kind)}
           onAddTag={(tag, note, tamil) =>
             editing.addTag(panelNode.id, tag, note, tamil)
@@ -208,10 +251,18 @@ export default function TreeWorkspace({ tree }: TreeWorkspaceProps) {
       <SideRail />
       {deep && (
         <PathBreadcrumb
-          path={getPathFromCenter(tree, focusedBranchId ?? tree.centerNodeId)}
+          path={getPathFromCenter(
+            shownTree,
+            focusedBranchId ?? tree.centerNodeId,
+          )}
         />
       )}
-      <ViewModeSwitch viewMode={viewMode} onChange={changeViewMode} />
+      <div className="absolute top-20 right-3 z-10 flex items-start gap-2">
+        {hasTamil && (
+          <CanvasLanguageSwitch language={language} onChange={changeLanguage} />
+        )}
+        <ViewModeSwitch viewMode={viewMode} onChange={changeViewMode} />
+      </div>
       <BottomToolbar
         zoom={canvasZoom.zoom}
         canZoomIn={canvasZoom.canZoomIn}

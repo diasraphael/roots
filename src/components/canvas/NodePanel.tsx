@@ -33,6 +33,8 @@ type NodePanelProps = {
   onRename: (title: string) => void
   onChangeDescription: (description: string) => void
   onChangeTamil: (tamil: NodeTamil) => void
+  /** True while the canvas is shown in Tamil, so the panel opens on Tamil too. */
+  opensInTamil?: boolean
   onChangeKind: (kind: ChildNodeKind) => void
   onAddTag: (tag: string, note: string, tamil: TagVersion) => void
   onRemoveTag: (tag: string) => void
@@ -66,6 +68,7 @@ export default function NodePanel({
   onRename,
   onChangeDescription,
   onChangeTamil,
+  opensInTamil = false,
   onChangeKind,
   onAddTag,
   onRemoveTag,
@@ -89,7 +92,9 @@ export default function NodePanel({
   const [draftTamilDescription, setDraftTamilDescription] = useState(
     node.tamil?.description ?? '',
   )
-  const [language, setLanguage] = useState<TagLanguage>('english')
+  const [language, setLanguage] = useState<TagLanguage>(
+    opensInTamil && node.tamil ? 'tamil' : 'english',
+  )
   const [hasTamilRequested, setHasTamilRequested] = useState(false)
   const tamilTitleRef = useRef<HTMLInputElement>(null)
   const focusTamilTitle = useRef(false)

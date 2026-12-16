@@ -43,7 +43,7 @@ export default function DimmedNode({ placedNode, onChoose }: DimmedNodeProps) {
           />
         </span>
         <span className="min-w-0">
-          <span className="block text-[13px] leading-tight font-bold tracking-[0.01em] break-words capitalize">
+          <span className="block text-[13px] leading-tight font-bold tracking-[0.01em] break-words capitalize in-lang-ta:text-[15px]">
             {node.title}
           </span>
           <span className="block text-[8px] leading-tight font-bold tracking-[0.18em] text-slate-400 uppercase">

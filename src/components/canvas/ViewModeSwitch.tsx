@@ -25,10 +25,7 @@ export default function ViewModeSwitch({
     <div
       role="group"
       aria-label="View mode"
-      className={cn(
-        floatingPanelClasses,
-        'absolute top-20 right-3 z-10 flex gap-1 p-1',
-      )}
+      className={cn(floatingPanelClasses, 'flex gap-1 p-1')}
     >
       {viewModes.map(({ mode, label }) => {
         const isCurrent = mode === viewMode
