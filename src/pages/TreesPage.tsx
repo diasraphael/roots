@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/AuthContext'
 import Button from '@/components/Button'
@@ -6,6 +6,7 @@ import Eyebrow from '@/components/Eyebrow'
 import TreeDetail from '@/components/trees/TreeDetail'
 import ListRow from '@/components/trees/ListRow'
 import { countThoughts } from '@/models/treeOperations'
+import { useExitingRow } from '@/hooks/useExitingRow'
 import { useTrees } from '@/store/TreesContext'
 import { getAllTrees } from '@/store/treesReducer'
 import { formatThoughtCount } from '@/utils/formatThoughtCount'
@@ -30,9 +31,11 @@ export default function TreesPage() {
   const selectedTree =
     trees.find((tree) => tree.id === chosenTreeId) ?? trees[0]
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const { exitingId, exit } = useExitingRow()
 
   function deleteTree(treeId: string) {
-    dispatch({ type: 'treeDeleted', treeId })
+    // The row shrinks away, and then the tree is deleted.
+    exit(treeId, () => dispatch({ type: 'treeDeleted', treeId }))
     // The button that was pressed is gone, so keep the focus on the page.
     headingRef.current?.focus()
   }
@@ -122,8 +125,13 @@ export default function TreesPage() {
             aria-label="Saved trees"
             className="space-y-2 md:max-h-[40rem] md:overflow-y-auto md:pr-1"
           >
-            {trees.map((tree) => (
-              <li key={tree.id}>
+            {trees.map((tree, index) => (
+              <li
+                key={tree.id}
+                inert={tree.id === exitingId}
+                className={tree.id === exitingId ? 'shrink-out' : 'rise-in'}
+                style={{ '--i': index } as CSSProperties}
+              >
                 <ListRow
                   name={tree.name}
                   details={formatThoughtCount(countThoughts(tree))}
