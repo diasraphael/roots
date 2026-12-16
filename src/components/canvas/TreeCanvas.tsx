@@ -10,6 +10,7 @@ import FirstBranchPill from './FirstBranchPill'
 import DimmedNode from './DimmedNode'
 import GhostBranches from './GhostBranches'
 import NodeCard from './NodeCard'
+import { useLeavingNodes } from './useLeavingNodes'
 
 type TreeCanvasProps = {
   tree: Tree
@@ -60,6 +61,9 @@ export default function TreeCanvas({
   ) ?? { x: 0, y: 0 }
   // Any node besides the center is a thought.
   const hasThoughts = placedNodes.length > 1
+
+  // Thoughts that have just gone, from a collapse or a delete, shrink away.
+  const leavingNodes = useLeavingNodes(placedNodes)
 
   const scaledWidth = canvasSize.width * zoom
   const scaledHeight = canvasSize.height * zoom
@@ -142,6 +146,28 @@ export default function TreeCanvas({
                       onToggleCollapsed={() =>
                         onToggleCollapsed(placedNode.node.id)
                       }
+                    />
+                  ),
+                )}
+              {leavingNodes
+                .filter(({ node }) => node.id !== tree.centerNodeId)
+                .map((placedNode) =>
+                  placedNode.isDimmed ? (
+                    <DimmedNode
+                      key={placedNode.node.id}
+                      placedNode={placedNode}
+                      isLeaving
+                      onChoose={() => {}}
+                    />
+                  ) : (
+                    <NodeCard
+                      key={placedNode.node.id}
+                      placedNode={placedNode}
+                      isLeaving
+                      hiddenCount={0}
+                      onEdit={() => {}}
+                      onAddThought={() => {}}
+                      onToggleCollapsed={() => {}}
                     />
                   ),
                 )}

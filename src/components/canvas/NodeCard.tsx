@@ -15,6 +15,8 @@ type NodeCardProps = {
   hiddenCount: number
   /** True while this thought is open in the edit panel. */
   isSelected?: boolean
+  /** True while the thought shrinks away. It can no longer be used. */
+  isLeaving?: boolean
   onEdit: () => void
   onAddThought: () => void
   onToggleCollapsed: () => void
@@ -29,6 +31,7 @@ export default function NodeCard({
   placedNode,
   hiddenCount,
   isSelected = false,
+  isLeaving = false,
   onEdit,
   onAddThought,
   onToggleCollapsed,
@@ -78,7 +81,11 @@ export default function NodeCard({
   return (
     <div
       ref={cardRef}
-      className="pop-in glide absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-mt-24 scroll-mr-96 scroll-mb-24 scroll-ml-16"
+      inert={isLeaving}
+      className={cn(
+        isLeaving ? 'shrink-out' : 'pop-in',
+        'glide absolute z-10 -translate-x-1/2 -translate-y-1/2 scroll-mt-24 scroll-mr-96 scroll-mb-24 scroll-ml-16',
+      )}
       style={{ left: x, top: y }}
     >
       <HoverPopover

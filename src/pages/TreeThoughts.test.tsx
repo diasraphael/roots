@@ -842,18 +842,19 @@ describe('the Tamil version of a thought', () => {
   })
 })
 
+afterEach(() => vi.unstubAllGlobals())
+
+/** Says whether the person has asked for less motion. Tests default to none. */
+function allowMotion(isAllowed: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('reduce') ? !isAllowed : false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
 describe('closing the edit panel', () => {
-  afterEach(() => vi.unstubAllGlobals())
-
-  function allowMotion(isAllowed: boolean) {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('reduce') ? !isAllowed : false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }))
-  }
-
   it('fades out, and cannot be used while it does', async () => {
     allowMotion(true)
     const user = userEvent.setup()
@@ -903,6 +904,47 @@ describe('closing the edit panel', () => {
     expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
       'Health',
     )
+  })
+})
+
+describe('thoughts leaving the canvas', () => {
+  async function addChildTree(user: User) {
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    // Naming a thought closes its panel, which takes a moment to leave.
+    await screen.findByRole('button', { name: 'Career' })
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+  }
+
+  it('shrinks away, and cannot be used, when its branch is hidden', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await addChildTree(user)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    const leaving = screen.getByText('Why this job?').closest('div.shrink-out')
+    expect(leaving).toHaveAttribute('inert')
+    await waitFor(() =>
+      expect(screen.queryByText('Why this job?')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('is gone at once for someone who wants less motion', async () => {
+    allowMotion(false)
+    const user = userEvent.setup()
+    await addChildTree(user)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    expect(screen.queryByText('Why this job?')).not.toBeInTheDocument()
   })
 })
 

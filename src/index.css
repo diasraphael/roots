@@ -150,6 +150,11 @@ body {
     animation: fade-in 300ms ease-out backwards;
   }
 
+  /* A thought that leaves the canvas shrinks away where it was. */
+  .shrink-out {
+    animation: shrink-out 200ms ease-in forwards;
+  }
+
   /* A panel that is closed fades and sinks away, a little quicker than it came. */
   .pop-out {
     animation: pop-out 160ms ease-in forwards;
@@ -170,6 +175,13 @@ body {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes shrink-out {
+  to {
+    opacity: 0;
+    scale: 0.8;
   }
 }
 
