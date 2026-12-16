@@ -170,9 +170,21 @@ export default function NodePanel({
       }
     }
   })
+  // What is typed is kept as soon as the panel starts to close, not when it
+  // has finished leaving, so the card shows the new text at once. If the panel
+  // is brought back, what is typed after that is kept when it goes for good.
+  const hasKept = useRef(false)
+  useEffect(() => {
+    if (!isClosing) {
+      hasKept.current = false
+    } else if (!isDiscarding.current && !hasKept.current) {
+      hasKept.current = true
+      keepEverything.current()
+    }
+  }, [isClosing])
   useEffect(
     () => () => {
-      if (!isDiscarding.current) keepEverything.current()
+      if (!isDiscarding.current && !hasKept.current) keepEverything.current()
     },
     [],
   )

@@ -901,6 +901,18 @@ describe('closing the edit panel', () => {
     )
   })
 
+  it('keeps what was typed as soon as it starts to close', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    await addBranch(user, 'Career')
+
+    // The panel is still leaving, and the card already has its name.
+    expect(screen.getByLabelText('Edit thought')).toHaveClass('pop-out')
+    expect(getThought('Career')).toBeInTheDocument()
+  })
+
   it('goes at once for someone who wants less motion', async () => {
     allowMotion(false)
     const user = userEvent.setup()
