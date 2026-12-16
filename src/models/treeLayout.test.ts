@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Tree } from '@/models/tree'
+import {
+  BRANCH_CARD_WIDTH,
+  THOUGHT_CARD_WIDTH,
+  estimateCardHeight,
+} from '@/models/cardSize'
 import { layoutTree, type RadialPlacedNode } from '@/models/treeLayout'
 import {
   addChildNode,
@@ -228,5 +233,66 @@ describe('layoutTree', () => {
     }
 
     expect(layoutTree(tree).placedNodes).toHaveLength(3001)
+  })
+})
+
+/**
+ * The room a thought takes on the canvas: its card at the widest it can be,
+ * the add button beside it, and the hide button under it.
+ */
+const ADD_BUTTON_ROOM = 36
+const HIDE_BUTTON_ROOM = 12
+
+function getRoomTaken({ node, x, y }: RadialPlacedNode) {
+  const width = node.kind === 'branch' ? BRANCH_CARD_WIDTH : THOUGHT_CARD_WIDTH
+  const height = estimateCardHeight(node)
+  return {
+    left: x - width / 2,
+    right: x + width / 2 + ADD_BUTTON_ROOM,
+    top: y - height / 2,
+    bottom: y + height / 2 + HIDE_BUTTON_ROOM,
+  }
+}
+
+describe('room between thoughts', () => {
+  it('never lets a thought sit on its parent, or on the buttons beside it, whichever way it points', () => {
+    // Several branches, so some point sideways, up and down. Each has a thought
+    // under it, and that has one under it too.
+    let tree = makeTree()
+    for (const branch of ['A', 'B', 'C', 'D', 'E']) {
+      tree = addChildNode(tree, tree.centerNodeId, {
+        id: branch,
+        kind: 'branch',
+        title: branch,
+      })
+      tree = addChildNode(tree, branch, {
+        id: `${branch}-q`,
+        kind: 'question',
+        title: 'A question',
+      })
+      tree = addChildNode(tree, `${branch}-q`, {
+        id: `${branch}-a`,
+        kind: 'answer',
+        title: 'An answer',
+      })
+    }
+    const { placedNodes } = layoutTree(tree)
+
+    const overlaps: string[] = []
+    for (const placed of placedNodes) {
+      const parentId = placed.node.parentId
+      if (parentId === null) continue
+      const parent = findPlaced(placedNodes, parentId)
+      const first = getRoomTaken(parent)
+      const second = getRoomTaken(placed)
+      const isApart =
+        first.right <= second.left ||
+        second.right <= first.left ||
+        first.bottom <= second.top ||
+        second.bottom <= first.top
+      if (!isApart) overlaps.push(`${parentId} and ${placed.node.id}`)
+    }
+
+    expect(overlaps).toEqual([])
   })
 })

@@ -69,8 +69,12 @@ export type TreeLayout = {
 
 /** The first ring is far enough out to clear the figure. */
 const FIRST_RING_RADIUS = 175
-/** The gap between one ring and the next. */
-const RING_GAP = 105
+/**
+ * The gap between one ring and the next. A thought to the side of its parent
+ * is this far along the oval's wide stretch, and it has to clear the parent's
+ * card and its add button, so the gap is wide enough for that.
+ */
+const RING_GAP = 150
 /** Nodes on the same ring are pushed apart until they are this far apart. */
 const MIN_DISTANCE_BETWEEN_NODES = 100
 /** Room left between a tall card and the next one. */
