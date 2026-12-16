@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { canAnimate } from '@/utils/motion'
 
 /** How long the edit panel takes to leave. It matches `.pop-out` in the CSS. */
 const PANEL_EXIT_MS = 160
@@ -31,9 +32,4 @@ export function useLeavingPanelId(openId: string | undefined) {
   }, [leavingId])
 
   return leavingId
-}
-
-function canAnimate(): boolean {
-  if (typeof window.matchMedia !== 'function') return false
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

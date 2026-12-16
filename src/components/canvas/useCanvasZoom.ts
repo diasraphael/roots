@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { usePinchZoom } from '@/hooks/usePinchZoom'
+import { canAnimate } from '@/utils/motion'
 
 const MIN_ZOOM = 0.25
 const MAX_ZOOM = 2
@@ -167,9 +168,4 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
     canZoomIn: zoom < MAX_ZOOM,
     canZoomOut: zoom > MIN_ZOOM,
   }
-}
-
-function canAnimate(): boolean {
-  if (typeof window.matchMedia !== 'function') return false
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

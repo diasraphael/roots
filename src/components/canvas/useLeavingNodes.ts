@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { canAnimate } from '@/utils/motion'
 import type { PlacedNode } from '@/models/treeLayout'
 
 /** How long a thought stays to shrink away. It matches `.shrink-out` in the CSS. */
@@ -38,9 +39,4 @@ export function useLeavingNodes(placedNodes: PlacedNode[]): PlacedNode[] {
   }, [leaving])
 
   return leaving
-}
-
-function canAnimate(): boolean {
-  if (typeof window.matchMedia !== 'function') return false
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

@@ -460,6 +460,30 @@ describe('tags on thoughts', () => {
     expect(getTagNames()).toEqual(['money'])
   })
 
+  it('grows a new tag in, and shrinks it away when it is removed', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await screen.findByRole('button', { name: 'Career' })
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+
+    const card = screen.getByRole('list', { name: 'Tags' }).children[0]
+    expect(card).toHaveClass('pop-in')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the tag work' }),
+    )
+    expect(card).toHaveClass('shrink-out')
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('list', { name: 'Tags' }),
+      ).not.toBeInTheDocument(),
+    )
+  })
+
   it('adds a note to a tag later, and keeps it when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)

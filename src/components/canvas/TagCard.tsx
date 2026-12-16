@@ -6,8 +6,12 @@ import {
   type NodeTag,
 } from '@/models/tree'
 import { cn } from '@/utils/cn'
+import { canAnimate } from '@/utils/motion'
 import { tagFieldClasses } from './styles'
 import LanguageTabs, { type TagLanguage } from './LanguageTabs'
+
+/** How long a removed card shrinks for. It matches `.shrink-out` in the CSS. */
+const REMOVE_MS = 200
 
 /** What is being written for a tag whose card is open for editing. */
 export type TagDraft = {
@@ -21,6 +25,8 @@ const iconButtonClasses =
 
 type TagCardProps = {
   tag: NodeTag
+  /** True for a tag added just now, which grows in. */
+  isNew?: boolean
   /** What is being written, or undefined while the card is only shown. */
   draft: TagDraft | undefined
   onStartEdit: () => void
@@ -38,6 +44,7 @@ type TagCardProps = {
  */
 export default function TagCard({
   tag,
+  isNew = false,
   draft,
   onStartEdit,
   onChangeDraft,
@@ -45,6 +52,7 @@ export default function TagCard({
   onRemove,
 }: TagCardProps) {
   const [language, setLanguage] = useState<TagLanguage>('english')
+  const [isRemoving, setIsRemoving] = useState(false)
   const isEditing = draft !== undefined
   // A tag with no Tamil looks plain, the way a card is by default. The tabs
   // come with a Tamil version, and while editing, so one can be written.
@@ -59,6 +67,13 @@ export default function TagCard({
     if (!event.currentTarget.contains(event.relatedTarget)) onFinishEdit()
   }
 
+  /** The card shrinks away first, and then the tag is taken off. */
+  function remove() {
+    if (!canAnimate()) return onRemove()
+    setIsRemoving(true)
+    window.setTimeout(onRemove, REMOVE_MS)
+  }
+
   const tabs = (
     <LanguageTabs
       value={isTamil ? 'tamil' : 'english'}
@@ -68,7 +83,13 @@ export default function TagCard({
   )
 
   return (
-    <li className="rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-2.5">
+    <li
+      inert={isRemoving}
+      className={cn(
+        'rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-2.5',
+        isRemoving ? 'shrink-out' : isNew && 'pop-in',
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <h4
           lang={isTamil ? 'ta' : undefined}
@@ -88,7 +109,7 @@ export default function TagCard({
           </button>
           <button
             type="button"
-            onClick={onRemove}
+            onClick={remove}
             aria-label={`Remove the tag ${tag.label}`}
             title="Remove tag"
             className={iconButtonClasses}

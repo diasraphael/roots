@@ -177,6 +177,11 @@ export default function NodePanel({
     [],
   )
 
+  // The tags there when the panel opened are just there. Later ones grow in.
+  const [firstTagLabels] = useState(
+    () => new Set(node.tags.map((tag) => tag.label)),
+  )
+
   const kind = node.kind as ChildNodeKind
   const children = node.childIds.map((childId) => tree.nodesById[childId])
   const hasMostTags = node.tags.length >= MAX_TAGS_PER_NODE
@@ -452,6 +457,7 @@ export default function NodePanel({
                 <TagCard
                   key={tag.label}
                   tag={tag}
+                  isNew={!firstTagLabels.has(tag.label)}
                   draft={drafts[tag.label]}
                   onStartEdit={() => startEditing(tag)}
                   onChangeDraft={(draft) =>
