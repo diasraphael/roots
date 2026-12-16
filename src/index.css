@@ -148,7 +148,7 @@ body {
   /* Items of a list rise in one after another. Set `--i` to the place in the list. */
   .rise-in {
     animation: rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    animation-delay: calc(min(var(--i, 0), 8) * 45ms);
+    animation-delay: calc(min(var(--i, 0), 8) * var(--rise-step, 45ms));
   }
 
   /* A dialog and the dimming behind it fade in, and out when it is closing. */
