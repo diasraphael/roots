@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '@/auth/AuthContext'
 import Button from '@/components/Button'
 import Eyebrow from '@/components/Eyebrow'
 import ListRow from '@/components/trees/ListRow'
 import TemplateDetail from '@/components/trees/TemplateDetail'
+import { useExitingRow } from '@/hooks/useExitingRow'
 import { useTrees } from '@/store/TreesContext'
 import { findTree } from '@/store/treesReducer'
 import { useTemplateCatalog } from '@/templates/TemplateCatalogContext'
@@ -25,6 +26,7 @@ export default function TemplatesPage() {
   const [removedIds, setRemovedIds] = useState<string[]>([])
   const [removeFailed, setRemoveFailed] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const { exitingId, exit } = useExitingRow()
 
   const templates =
     list.status === 'ready'
@@ -58,7 +60,9 @@ export default function TemplatesPage() {
     setRemoveFailed(false)
     try {
       await catalog.remove(user.id, selectedTemplate.id)
-      setRemovedIds((ids) => [...ids, selectedTemplate.id])
+      // The row shrinks away, and then it is left out of the list.
+      const { id } = selectedTemplate
+      exit(id, () => setRemovedIds((ids) => [...ids, id]))
       // The button that was pressed is gone, so keep the focus on the page.
       headingRef.current?.focus()
     } catch {
@@ -109,8 +113,13 @@ export default function TemplatesPage() {
             aria-label="Shared templates"
             className="space-y-2 md:max-h-[40rem] md:overflow-y-auto md:pr-1"
           >
-            {templates.map((template) => (
-              <li key={template.id}>
+            {templates.map((template, index) => (
+              <li
+                key={template.id}
+                inert={template.id === exitingId}
+                className={template.id === exitingId ? 'shrink-out' : 'rise-in'}
+                style={{ '--i': index } as CSSProperties}
+              >
                 <ListRow
                   name={template.name}
                   details={`By ${template.authorName} · ${formatThoughtCount(template.thoughtCount)}`}
@@ -126,7 +135,7 @@ export default function TemplatesPage() {
 
           <div className="min-w-0">
             {removeFailed && (
-              <p role="alert" className="mb-3 text-sm text-red-300">
+              <p role="alert" className="drop-in mb-3 text-sm text-red-300">
                 Could not remove the template. Try again.
               </p>
             )}

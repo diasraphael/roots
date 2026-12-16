@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { plantTree, type User } from '@/test/plantTree'
 
 /** Adds a branch under the center and types its name, like a person would. */
@@ -460,6 +460,57 @@ describe('tags on thoughts', () => {
     expect(getTagNames()).toEqual(['money'])
   })
 
+  it('grows a new tag in, and shrinks it away when it is removed', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await screen.findByRole('button', { name: 'Career' })
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+
+    const card = screen.getByRole('list', { name: 'Tags' }).children[0]
+    expect(card).toHaveClass('pop-in')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the tag work' }),
+    )
+    expect(card).toHaveClass('shrink-out')
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('list', { name: 'Tags' }),
+      ).not.toBeInTheDocument(),
+    )
+  })
+
+  it('grows a tag in again when its name is added again', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await screen.findByRole('button', { name: 'Career' })
+
+    const tagBox = await openEditor(user, 'Career')
+    await user.type(tagBox, 'work{Enter}')
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the tag work' }),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('list', { name: 'Tags' }),
+      ).not.toBeInTheDocument(),
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Tag name' }),
+      'work{Enter}',
+    )
+
+    expect(screen.getByRole('list', { name: 'Tags' }).children[0]).toHaveClass(
+      'pop-in',
+    )
+  })
+
   it('adds a note to a tag later, and keeps it when the panel closes', async () => {
     const user = userEvent.setup()
     await plantTree(user)
@@ -839,6 +890,142 @@ describe('the Tamil version of a thought', () => {
 
     await user.click(getThought('Career'))
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+/** Says whether the person has asked for less motion. Tests default to none. */
+function allowMotion(isAllowed: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('reduce') ? !isAllowed : false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+describe('closing the edit panel', () => {
+  it('fades out, and cannot be used while it does', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    // Naming a thought closes its panel, which takes a moment to leave.
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Career' }))
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    const leaving = screen.getByLabelText('Edit thought')
+    expect(leaving).toHaveClass('pop-out')
+    expect(leaving).toHaveAttribute('inert')
+    // Then it is gone.
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('keeps what was typed as soon as it starts to close', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+
+    await addBranch(user, 'Career')
+
+    // The panel is still leaving, and the card already has its name.
+    expect(screen.getByLabelText('Edit thought')).toHaveClass('pop-out')
+    expect(getThought('Career')).toBeInTheDocument()
+  })
+
+  it('goes at once for someone who wants less motion', async () => {
+    allowMotion(false)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await user.click(getThought('Career'))
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument()
+  })
+
+  it('is replaced at once when another thought is opened', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await addBranch(user, 'Health')
+    await user.click(getThought('Career'))
+
+    await user.click(getThought('Health'))
+
+    expect(screen.getAllByLabelText('Edit thought')).toHaveLength(1)
+    expect(screen.getByLabelText('Edit thought')).not.toHaveClass('pop-out')
+    expect(screen.getByRole('textbox', { name: 'Thought text' })).toHaveValue(
+      'Health',
+    )
+  })
+})
+
+describe('thoughts leaving the canvas', () => {
+  async function addChildTree(user: User) {
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    // Naming a thought closes its panel, which takes a moment to leave.
+    await screen.findByRole('button', { name: 'Career' })
+    await addThoughtUnder(user, 'Career', 'Why this job?')
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+  }
+
+  it('shrinks away, and cannot be used, when its branch is hidden', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await addChildTree(user)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    const leaving = screen.getByText('Why this job?').closest('div.shrink-out')
+    expect(leaving).toHaveAttribute('inert')
+    await waitFor(() =>
+      expect(screen.queryByText('Why this job?')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('swaps at once, without shrinking, when the view changes', async () => {
+    allowMotion(true)
+    const user = userEvent.setup()
+    await plantTree(user)
+    await addBranch(user, 'Career')
+    await screen.findByRole('button', { name: 'Career' })
+    await addBranch(user, 'Health')
+    await screen.findByRole('button', { name: 'Health' })
+    await addThoughtUnder(user, 'Health', 'Sleep')
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Edit thought')).not.toBeInTheDocument(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Deep' }))
+
+    expect(document.querySelector('.shrink-out')).toBeNull()
+  })
+
+  it('is gone at once for someone who wants less motion', async () => {
+    allowMotion(false)
+    const user = userEvent.setup()
+    await addChildTree(user)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Hide everything under Career' }),
+    )
+
+    expect(screen.queryByText('Why this job?')).not.toBeInTheDocument()
   })
 })
 

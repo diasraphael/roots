@@ -144,20 +144,22 @@ export default function NewTreeForm({
       </div>
 
       {isTemplateSelected ? (
-        <p className="text-sm text-slate-300">
+        <p className="fade-in-quick text-sm text-slate-300">
           Look through the trees people have shared, and start from the one you
           like. You get a copy of your own to change.
         </p>
       ) : isImportSelected ? (
-        <FileField
-          label="Tree file"
-          accept=".json,application/json"
-          hint="A .json file downloaded from Roots."
-          error={errors.importFile}
-          onFileChange={setFileToImport}
-        />
+        <div className="fade-in-quick">
+          <FileField
+            label="Tree file"
+            accept=".json,application/json"
+            hint="A .json file downloaded from Roots."
+            error={errors.importFile}
+            onFileChange={setFileToImport}
+          />
+        </div>
       ) : (
-        <>
+        <div className="fade-in-quick space-y-4">
           <TextField
             label="Tree name"
             value={treeName}
@@ -177,7 +179,7 @@ export default function NewTreeForm({
             autoComplete="off"
             required
           />
-        </>
+        </div>
       )}
 
       <RadioCards
@@ -187,12 +189,14 @@ export default function NewTreeForm({
         onSelect={chooseStartOption}
       />
       {!isImportSelected && !isTemplateSelected && (
-        <GlowPicker
-          label="Glow"
-          colors={glowColors}
-          selectedId={glowColorId}
-          onSelect={setGlowColorId}
-        />
+        <div className="fade-in-quick">
+          <GlowPicker
+            label="Glow"
+            colors={glowColors}
+            selectedId={glowColorId}
+            onSelect={setGlowColorId}
+          />
+        </div>
       )}
 
       <div className="flex justify-end gap-3 pt-2">

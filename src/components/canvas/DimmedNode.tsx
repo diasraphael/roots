@@ -2,10 +2,13 @@ import { getBranchColor } from '@/data/branchColors'
 import { getChildKindDetails } from '@/data/nodeKinds'
 import type { ChildNodeKind } from '@/models/tree'
 import type { PlacedNode } from '@/models/treeLayout'
+import { cn } from '@/utils/cn'
 import { tint } from '@/utils/tint'
 
 type DimmedNodeProps = {
   placedNode: PlacedNode
+  /** True while the branch shrinks away. It can no longer be used. */
+  isLeaving?: boolean
   /** Called to look at this branch instead. */
   onChoose: () => void
 }
@@ -14,7 +17,11 @@ type DimmedNodeProps = {
  * A branch that is not being looked at, faded so it stays out of the way.
  * Choosing it makes it the one on show.
  */
-export default function DimmedNode({ placedNode, onChoose }: DimmedNodeProps) {
+export default function DimmedNode({
+  placedNode,
+  isLeaving = false,
+  onChoose,
+}: DimmedNodeProps) {
   const { node, x, y, branchIndex } = placedNode
   const kind = getChildKindDetails(node.kind as ChildNodeKind)
   const color = getBranchColor(branchIndex ?? 0)
@@ -22,7 +29,11 @@ export default function DimmedNode({ placedNode, onChoose }: DimmedNodeProps) {
 
   return (
     <div
-      className="absolute z-10 -translate-x-1/2 -translate-y-1/2 opacity-45 transition-opacity hover:opacity-90 focus-within:opacity-90"
+      inert={isLeaving}
+      className={cn(
+        isLeaving && 'shrink-out',
+        'glide absolute z-10 -translate-x-1/2 -translate-y-1/2 opacity-45 hover:opacity-90 focus-within:opacity-90',
+      )}
       style={{ left: x, top: y }}
     >
       <button

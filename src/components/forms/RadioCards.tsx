@@ -18,7 +18,7 @@ type RadioCardsProps = {
 }
 
 const cardClasses =
-  'block h-full rounded-xl border border-ink/10 bg-ink/[0.03] px-3.5 py-2.5 transition-colors hover:border-ink/20 peer-checked:border-gold-300/60 peer-checked:bg-gold-300/10 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-disabled:hover:border-ink/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent'
+  'block h-full rounded-xl border border-ink/10 bg-ink/[0.03] px-3.5 py-2.5 transition-[color,background-color,border-color,scale] duration-200 hover:border-ink/20 peer-checked:border-gold-300/60 peer-checked:bg-gold-300/10 motion-safe:peer-checked:scale-[1.02] peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-disabled:hover:border-ink/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent'
 
 /**
  * A group of selectable cards where exactly one can be chosen.

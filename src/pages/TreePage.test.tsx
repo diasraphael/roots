@@ -494,6 +494,29 @@ describe('TreesPage', () => {
     expect(deleteButton()).toHaveFocus()
   })
 
+  it('shrinks the row away before the tree is gone, for someone who allows motion', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: !query.includes('reduce'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const user = userEvent.setup()
+    await plantTree(user)
+    await user.click(screen.getByRole('link', { name: 'My Trees' }))
+
+    await user.click(screen.getByRole('button', { name: 'Delete tree' }))
+    await user.click(screen.getByRole('button', { name: 'Delete for good' }))
+
+    const row = screen.getByRole('list', { name: 'Saved trees' }).children[0]
+    expect(row).toHaveClass('shrink-out')
+    expect(row).toHaveAttribute('inert')
+    await waitFor(() =>
+      expect(screen.getByText(/you have no trees yet/i)).toBeInTheDocument(),
+    )
+    vi.unstubAllGlobals()
+  })
+
   it('deletes a tree for good, even after a reload', async () => {
     const user = userEvent.setup()
     const storage = createMemoryTreeStorage()

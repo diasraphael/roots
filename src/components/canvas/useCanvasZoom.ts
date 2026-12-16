@@ -1,10 +1,19 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { usePinchZoom } from '@/hooks/usePinchZoom'
+import { canAnimate } from '@/utils/motion'
 
 const MIN_ZOOM = 0.25
 const MAX_ZOOM = 2
 /** Each press of zoom in or out multiplies the zoom by this much. */
 const ZOOM_STEP = 1.2
+/** How long the buttons take to move the zoom to where it is going. */
+const ZOOM_MS = 240
 
 /**
  * Space the bars take around the canvas, in pixels. These match the padding
@@ -112,15 +121,46 @@ export function useCanvasZoom(canvasWidth: number, canvasHeight: number) {
     }
   }, [zoom, canvasWidth, canvasHeight, centerRequests])
 
-  usePinchZoom({ zoom, setZoom, minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM })
+  // The buttons slide the zoom to its new value, a step at a time, so the
+  // scrolling above follows each step and the middle stays in the middle.
+  // Where animation is not wanted, or cannot be told, the zoom just jumps.
+  const frame = useRef(0)
+  const goalZoom = useRef(zoom)
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  /** Sets the zoom at once, stopping any slide that is going on. */
+  const jumpTo = useCallback((newZoom: number) => {
+    cancelAnimationFrame(frame.current)
+    goalZoom.current = newZoom
+    setZoom(newZoom)
+  }, [])
+
+  function slideTo(newZoom: number) {
+    if (!canAnimate()) return jumpTo(newZoom)
+
+    cancelAnimationFrame(frame.current)
+    goalZoom.current = newZoom
+    const from = zoom
+    const startedAt = performance.now()
+    const step = () => {
+      const progress = Math.min(1, (performance.now() - startedAt) / ZOOM_MS)
+      const eased = 1 - (1 - progress) ** 3
+      setZoom(from + (newZoom - from) * eased)
+      if (progress < 1) frame.current = requestAnimationFrame(step)
+    }
+    frame.current = requestAnimationFrame(step)
+  }
+
+  usePinchZoom({ zoom, setZoom: jumpTo, minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM })
 
   return {
     scrollAreaRef,
     zoom,
-    zoomIn: () => setZoom(keepWithinLimits(zoom * ZOOM_STEP)),
-    zoomOut: () => setZoom(keepWithinLimits(zoom / ZOOM_STEP)),
+    // Each press counts from where the last one is going, even mid-slide.
+    zoomIn: () => slideTo(keepWithinLimits(goalZoom.current * ZOOM_STEP)),
+    zoomOut: () => slideTo(keepWithinLimits(goalZoom.current / ZOOM_STEP)),
     fitToScreen: () => {
-      setZoom(fittedZoom)
+      slideTo(fittedZoom)
       setCenterRequests((requests) => requests + 1)
     },
     /** Moves the view back to the middle of the canvas, keeping the zoom. */

@@ -33,6 +33,8 @@ type NodePanelProps = {
   onRename: (title: string) => void
   onChangeDescription: (description: string) => void
   onChangeTamil: (tamil: NodeTamil) => void
+  /** True while the panel fades out after being closed. It can no longer be used. */
+  isClosing?: boolean
   /** True while the canvas is shown in Tamil, so the panel opens on Tamil too. */
   opensInTamil?: boolean
   onChangeKind: (kind: ChildNodeKind) => void
@@ -69,6 +71,7 @@ export default function NodePanel({
   onChangeDescription,
   onChangeTamil,
   opensInTamil = false,
+  isClosing = false,
   onChangeKind,
   onAddTag,
   onRemoveTag,
@@ -167,11 +170,28 @@ export default function NodePanel({
       }
     }
   })
+  // What is typed is kept as soon as the panel starts to close, not when it
+  // has finished leaving, so the card shows the new text at once. If the panel
+  // is brought back, what is typed after that is kept when it goes for good.
+  const hasKept = useRef(false)
+  useEffect(() => {
+    if (!isClosing) {
+      hasKept.current = false
+    } else if (!isDiscarding.current && !hasKept.current) {
+      hasKept.current = true
+      keepEverything.current()
+    }
+  }, [isClosing])
   useEffect(
     () => () => {
-      if (!isDiscarding.current) keepEverything.current()
+      if (!isDiscarding.current && !hasKept.current) keepEverything.current()
     },
     [],
+  )
+
+  // The tags there when the panel opened are just there. Later ones grow in.
+  const [firstTagLabels, setFirstTagLabels] = useState(
+    () => new Set(node.tags.map((tag) => tag.label)),
   )
 
   const kind = node.kind as ChildNodeKind
@@ -278,6 +298,7 @@ export default function NodePanel({
   return (
     <aside
       aria-label="Edit thought"
+      inert={isClosing}
       // Escape closes the window without keeping what was typed and not saved.
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
@@ -287,7 +308,8 @@ export default function NodePanel({
       }}
       className={cn(
         floatingPanelClasses,
-        'pop-in absolute inset-x-3 bottom-3 z-30 flex max-h-[min(34rem,calc(100dvh-8rem))] flex-col md:inset-x-auto md:top-32 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-9rem)] md:w-88',
+        isClosing ? 'pop-out' : 'pop-in',
+        'absolute inset-x-3 bottom-3 z-30 flex max-h-[min(34rem,calc(100dvh-8rem))] flex-col md:inset-x-auto md:top-32 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-9rem)] md:w-88',
       )}
     >
       <header className="flex items-center gap-2 border-b border-ink/10 px-4 py-3">
@@ -311,7 +333,7 @@ export default function NodePanel({
           <LanguageTabs
             value={isTamil ? 'tamil' : 'english'}
             onChange={setLanguage}
-            className="self-start"
+            className="fade-in-quick self-start"
           />
         )}
 
@@ -328,7 +350,10 @@ export default function NodePanel({
             onChange={(event) => setDraftTitle(event.target.value)}
             onBlur={saveTitle}
             onKeyDown={closeOnEnter}
-            className={cn(fieldClasses, 'border-gold-300/50 font-medium')}
+            className={cn(
+              fieldClasses,
+              'fade-in-quick border-gold-300/50 font-medium',
+            )}
           />
           {showTamil && (
             <input
@@ -341,7 +366,10 @@ export default function NodePanel({
               onBlur={saveTamil}
               onKeyDown={closeOnEnter}
               placeholder="Title in Tamil"
-              className={cn(tagFieldClasses, 'border-gold-300/50 font-medium')}
+              className={cn(
+                tagFieldClasses,
+                'fade-in-quick border-gold-300/50 font-medium',
+              )}
             />
           )}
         </section>
@@ -362,7 +390,10 @@ export default function NodePanel({
             onChange={(event) => setDraftDescription(event.target.value)}
             onBlur={() => onChangeDescription(draftDescription)}
             placeholder="More about this thought…"
-            className={cn(fieldClasses, 'resize-y leading-relaxed')}
+            className={cn(
+              fieldClasses,
+              'fade-in-quick resize-y leading-relaxed',
+            )}
           />
           {showTamil && (
             <textarea
@@ -375,7 +406,10 @@ export default function NodePanel({
               onChange={(event) => setDraftTamilDescription(event.target.value)}
               onBlur={saveTamil}
               placeholder="Description in Tamil"
-              className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+              className={cn(
+                tagFieldClasses,
+                'fade-in-quick resize-y leading-relaxed',
+              )}
             />
           )}
           {!showTamil && (
@@ -447,6 +481,7 @@ export default function NodePanel({
                 <TagCard
                   key={tag.label}
                   tag={tag}
+                  isNew={!firstTagLabels.has(tag.label)}
                   draft={drafts[tag.label]}
                   onStartEdit={() => startEditing(tag)}
                   onChangeDraft={(draft) =>
@@ -456,7 +491,15 @@ export default function NodePanel({
                     }))
                   }
                   onFinishEdit={() => finishEditing(tag.label)}
-                  onRemove={() => onRemoveTag(tag.label)}
+                  onRemove={() => {
+                    // Added again later, the same name is new again.
+                    setFirstTagLabels((labels) => {
+                      const rest = new Set(labels)
+                      rest.delete(tag.label)
+                      return rest
+                    })
+                    onRemoveTag(tag.label)
+                  }}
                 />
               ))}
             </ul>
@@ -471,7 +514,7 @@ export default function NodePanel({
                 value={newTagLanguage}
                 onChange={setNewTagLanguage}
                 filled={filledNewTagLanguages}
-                className="self-start"
+                className="fade-in-quick self-start"
               />
             )}
             <div hidden={newTagLanguage !== 'english'} className="contents">
@@ -485,7 +528,7 @@ export default function NodePanel({
                 placeholder={
                   hasMostTags ? `Up to ${MAX_TAGS_PER_NODE} tags` : 'Tag name'
                 }
-                className={cn(tagFieldClasses, 'font-medium')}
+                className={cn(tagFieldClasses, 'fade-in-quick font-medium')}
               />
               <textarea
                 aria-label="Note for the new tag"
@@ -495,7 +538,10 @@ export default function NodePanel({
                 disabled={hasMostTags}
                 onChange={(event) => setDraftTagNote(event.target.value)}
                 placeholder="Note (optional)"
-                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                className={cn(
+                  tagFieldClasses,
+                  'fade-in-quick resize-y leading-relaxed',
+                )}
               />
             </div>
             <div hidden={newTagLanguage !== 'tamil'} className="contents">
@@ -507,7 +553,7 @@ export default function NodePanel({
                 disabled={hasMostTags}
                 onChange={(event) => setDraftTamilLabel(event.target.value)}
                 placeholder="Tag name in Tamil"
-                className={cn(tagFieldClasses, 'font-medium')}
+                className={cn(tagFieldClasses, 'fade-in-quick font-medium')}
               />
               <textarea
                 lang="ta"
@@ -518,7 +564,10 @@ export default function NodePanel({
                 disabled={hasMostTags}
                 onChange={(event) => setDraftTamilNote(event.target.value)}
                 placeholder="Note in Tamil (optional)"
-                className={cn(tagFieldClasses, 'resize-y leading-relaxed')}
+                className={cn(
+                  tagFieldClasses,
+                  'fade-in-quick resize-y leading-relaxed',
+                )}
               />
             </div>
             {showNewTamil &&

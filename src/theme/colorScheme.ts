@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { canAnimate } from '@/utils/motion'
 
 /*
  * Light or dark. The page follows the system by default. Pressing the theme
@@ -84,6 +85,25 @@ function showScheme(scheme: ColorScheme | null) {
   notify()
 }
 
+/** How long the colors take to change. It matches `.theme-fading` in the CSS. */
+const COLOR_FADE_MS = 350
+let colorFadeTimer: number | undefined
+
+/**
+ * Lets the colors fade to the other scheme, instead of changing at once. The
+ * CSS makes every color move smoothly while the page has the class.
+ */
+function fadeColors() {
+  if (!canAnimate()) return
+  const root = document.documentElement
+  root.classList.add('theme-fading')
+  window.clearTimeout(colorFadeTimer)
+  colorFadeTimer = window.setTimeout(
+    () => root.classList.remove('theme-fading'),
+    COLOR_FADE_MS + 50,
+  )
+}
+
 /**
  * Switches to the other scheme from the one being shown. When that is what
  * the system uses anyway, the saved choice is dropped, so the page follows
@@ -93,6 +113,7 @@ function toggleColorScheme() {
   const target: ColorScheme = getColorScheme() === 'dark' ? 'light' : 'dark'
   const isSystemChoice = target === getSystemScheme()
   saveScheme(isSystemChoice ? null : target)
+  fadeColors()
   showScheme(isSystemChoice ? null : target)
 }
 

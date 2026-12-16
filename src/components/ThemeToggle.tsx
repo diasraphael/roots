@@ -23,7 +23,7 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
         className,
       )}
     >
-      <Icon className="size-4" aria-hidden />
+      <Icon className="spin-in size-4" aria-hidden />
     </button>
   )
 }

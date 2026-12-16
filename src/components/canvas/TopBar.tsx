@@ -65,7 +65,13 @@ export default function TopBar({
           saveStatus === 'failed' ? 'text-red-300' : 'text-slate-400',
         )}
       >
-        {saveStatusText[saveStatus][savesTo]}
+        {/* Keyed by the words, so a new message fades in over the old one. */}
+        <span
+          key={saveStatusText[saveStatus][savesTo]}
+          className="fade-in-quick inline-block"
+        >
+          {saveStatusText[saveStatus][savesTo]}
+        </span>
       </p>
 
       <div className="ml-auto flex items-center gap-1 lg:ml-0">

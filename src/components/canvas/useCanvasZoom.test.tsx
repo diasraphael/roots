@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCanvasZoom } from './useCanvasZoom'
 
 /** Shows the zoom and has buttons for the rest of what the hook returns. */
@@ -33,9 +33,26 @@ describe('useCanvasZoom', () => {
   beforeEach(() => pretendTheScrollAreaSizeIs(1032, 760))
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     // Removes the pretend sizes, so other tests see the normal ones.
     delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
     delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight
+  })
+
+  it('slides to the new zoom, instead of jumping, for someone who allows motion', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: !query.includes('reduce'),
+      media: query,
+    }))
+    render(<Example />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'In' }))
+
+    // Not there yet at the first moment, and there a little later.
+    expect(screen.getByRole('status')).toHaveTextContent('100%')
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('120%'),
+    )
   })
 
   it('starts at 100%, even when the tree is bigger than the screen', () => {
