@@ -26,7 +26,7 @@ export default function LinkLayer({ links }: LinkLayerProps) {
 
   return (
     <svg
-      className="pointer-events-none absolute top-1/2 left-1/2 overflow-visible"
+      className="fade-in pointer-events-none absolute top-1/2 left-1/2 overflow-visible"
       width={1}
       height={1}
       aria-hidden="true"
